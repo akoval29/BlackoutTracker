@@ -41,7 +41,7 @@ def startup_messages(folder, version):
     except (OSError, ValueError, AttributeError):
         previous = None
     save_json_atomic(marker, {'version': version})
-    return (['app.updated'] if isinstance(previous, str) and previous != version else []) + ['audio.sound_check']
+    return ['app.updated'] if isinstance(previous, str) and previous != version else []
 
 
 def mode_message(previous, current):

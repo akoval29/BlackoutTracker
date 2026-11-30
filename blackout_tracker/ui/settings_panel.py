@@ -354,9 +354,7 @@ class SettingsPanel(QWidget):
             label.setWordWrap(True)
             label.mouseReleaseEvent = lambda event, control=checkbox: control.click() if control.isEnabled() and event.button() == Qt.MouseButton.LeftButton else None
             checkbox.setAccessibleName(label.text())
-            if message_id == 'audio.sound_check':
-                label.setText(label.text() + ' (при запуску програми)')
-            elif message_id == 'audio.disabled':
+            if message_id == 'audio.disabled':
                 label.setToolTip('Останнє підтвердження попередньою мовою при переході в беззвучний режим.')
             row.addWidget(checkbox)
             row.addWidget(label, 1)

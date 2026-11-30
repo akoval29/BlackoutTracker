@@ -261,7 +261,7 @@ class SettingsTabsTests(unittest.TestCase):
                 for ident, button in panel.message_previews.items():
                     button.click()
                     play.assert_called_with(ident, 'en')
-            self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 15)
+            self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 14)
             self.assertEqual(sum(b.isChecked() for b in panel.audio_language_buttons.values()), 1)
             self.assertEqual(len(saved), 1)
         finally:

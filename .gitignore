@@ -7,3 +7,4 @@ dist/
 token
 /secrets/
 /token.txt
+node_modules/

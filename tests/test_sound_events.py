@@ -11,6 +11,12 @@ from blackout_tracker.air_alert_audio import AirAlertAudio
 
 
 class SoundEventsTests(unittest.TestCase):
+    def test_unavailable_schedule_is_opt_in_and_sound_check_is_retired(self):
+        self.assertFalse(normalize_settings({})['notify_schedule_unavailable'])
+        self.assertTrue(normalize_settings({'notify_schedule_unavailable': True})['notify_schedule_unavailable'])
+        self.assertNotIn('notify_sound_check', normalize_settings({'notify_sound_check': True}))
+        self.assertNotIn('audio.sound_check', load_registry()['messages'])
+
     def test_scenario_switches_override_legacy_master_without_orphan_audio(self):
         from datetime import datetime, timezone
         player = Mock()
@@ -50,10 +56,10 @@ class SoundEventsTests(unittest.TestCase):
     def test_version_change_announced_once_not_first_start(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            self.assertEqual(startup_messages(folder, '1.0'), ['audio.sound_check'])
-            self.assertEqual(startup_messages(folder, '1.0'), ['audio.sound_check'])
-            self.assertEqual(startup_messages(folder, '1.1'), ['app.updated', 'audio.sound_check'])
-            self.assertEqual(startup_messages(folder, '1.1'), ['audio.sound_check'])
+            self.assertEqual(startup_messages(folder, '1.0'), [])
+            self.assertEqual(startup_messages(folder, '1.0'), [])
+            self.assertEqual(startup_messages(folder, '1.1'), ['app.updated'])
+            self.assertEqual(startup_messages(folder, '1.1'), [])
 
     def test_sound_mode_confirmation_only_on_mode_transition(self):
         old = normalize_settings({'audio_language': 'de'})
@@ -95,7 +101,7 @@ class SoundEventsTests(unittest.TestCase):
                 fragments.update(scenario_fragments('new_threats', [threat]))
             covered.update(p for f in fragments for lang in ('ua','en','de') for p in message_paths(f,lang,False))
             self.assertEqual(covered, set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
-            self.assertEqual(len(covered), 120)
+            self.assertEqual(len(covered), 117)
             panel.audio_language_buttons['none'].click()
             self.assertTrue(all(not button.isEnabled() for button in panel.scenario_previews.values()))
         finally:

@@ -20,11 +20,11 @@ SOUND_MESSAGES = {
     'notify_alert_data_outdated': 'data.alerts_outdated',
     'notify_alert_data_resumed': 'data.alerts_resumed',
     'notify_app_updated': 'app.updated',
-    'notify_sound_check': 'audio.sound_check',
     'notify_audio_enabled': 'audio.enabled',
     'notify_audio_disabled': 'audio.disabled',
 }
 DEFAULTS.update({key: True for key in SOUND_MESSAGES})
+DEFAULTS['notify_schedule_unavailable'] = False
 
 TOAST_TYPES = {'schedule': 'Зміни графіка', 'emergency': 'Екстрені відключення',
                'air_raid': 'Повітряна тривога', 'all_clear': 'Відбій тривоги'}

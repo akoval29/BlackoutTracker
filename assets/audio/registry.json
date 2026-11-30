@@ -835,42 +835,6 @@
         }
       }
     },
-    "audio.sound_check": {
-      "category": "audio",
-      "introId": null,
-      "translations": {
-        "ua": {
-          "text": "Перевірка звуку. Аудіосповіщення працюють.",
-          "path": "ua/sound_playback_test.mp3",
-          "durationSeconds": 3.705,
-          "bytes": 30381,
-          "sha256": "e47d8c5107b6cfe3f1d6b8e9f5188e0100124e317e282ce06a3916bcdd74c488",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
-        },
-        "en": {
-          "text": "Sound check. Audio notifications are working.",
-          "path": "en/sound_playback_test.mp3",
-          "durationSeconds": 3.03,
-          "bytes": 25005,
-          "sha256": "0b566f5f1df482ce2743495e8072829025766ca88b2c8278a0b5488f0c601ac2",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
-        },
-        "de": {
-          "text": "Soundtest. Die Audiobenachrichtigungen funktionieren.",
-          "path": "de/sound_playback_test.mp3",
-          "durationSeconds": 4.38,
-          "bytes": 35757,
-          "sha256": "083c7012c7335239b00debb4c16dcf86b7c6c9d1b153fa7d151fd3ba1563520d",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
-        }
-      }
-    },
     "audio.enabled": {
       "category": "audio",
       "introId": null,
@@ -1830,6 +1794,7 @@
     "de/power_scheduled_outage_end.mp3",
     "de/power_scheduled_outage_start.mp3",
     "de/power_scheduled_restore_in_5_minutes.mp3",
+    "de/sound_playback_test.mp3",
     "de/threat_ballistic_missiles.mp3",
     "de/threat_cruise_missiles.mp3",
     "de/threat_drones.mp3",
@@ -1891,6 +1856,7 @@
     "en/power_scheduled_outage_end.mp3",
     "en/power_scheduled_outage_start.mp3",
     "en/power_scheduled_restore_in_5_minutes.mp3",
+    "en/sound_playback_test.mp3",
     "en/threat_ballistic_missiles.mp3",
     "en/threat_cruise_missiles.mp3",
     "en/threat_drones.mp3",
@@ -1952,6 +1918,7 @@
     "ua/power_scheduled_outage_end.mp3",
     "ua/power_scheduled_outage_start.mp3",
     "ua/power_scheduled_restore_in_5_minutes.mp3",
+    "ua/sound_playback_test.mp3",
     "ua/threat_ballistic_missiles.mp3",
     "ua/threat_cruise_missiles.mp3",
     "ua/threat_drones.mp3",

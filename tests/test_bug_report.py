@@ -9,34 +9,50 @@ from PySide6.QtWidgets import QApplication
 from blackout_tracker.ui.bug_report_panel import BugReportPanel
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.bug_report import collect_diagnostics
+from blackout_tracker.bug_report_client import validate_report
 
 
 class BugReportTests(unittest.TestCase):
+    def test_send_without_optional_fields_and_retry(self):
+        panel = BugReportPanel()
+        try:
+            with patch.object(panel.client, 'send') as send:
+                panel.send()
+                send.assert_not_called()
+                panel.description.setPlainText('Тест проблеми')
+                panel.send()
+                payload = send.call_args.args[0]
+                self.assertIsNone(payload['email'])
+                self.assertIsNone(payload['diagnostics'])
+                self.assertFalse(panel.send_button.isEnabled())
+                panel.sent(False, 'Network failure')
+                self.assertEqual(panel.description.toPlainText(), 'Тест проблеми')
+                panel.send()
+                self.assertEqual(send.call_args.args[0], payload)
+                panel.sent(True, payload['report_id'])
+                self.assertEqual(panel.description.toPlainText(), '')
+                self.assertNotEqual(panel.report_id, payload['report_id'])
+        finally:
+            panel.deleteLater()
+
+    def test_email_validation_and_remove_diagnostics(self):
+        panel = BugReportPanel()
+        try:
+            panel.description.setPlainText('Проблема')
+            panel.email.setText('invalid')
+            self.assertIsNotNone(validate_report(panel.report()))
+            panel.email.clear()
+            self.assertIsNone(validate_report(panel.report()))
+            panel.collector = lambda: {'test': True}
+            panel.collect()
+            panel.remove_diagnostics()
+            self.assertIsNone(panel.report()['diagnostics'])
+        finally:
+            panel.deleteLater()
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
-
-    def test_collect_preview_export_and_cancel(self):
-        panel = BugReportPanel()
-        panel.collector = lambda: {'test': 'діагностика'}
-        try:
-            panel.description.setPlainText('Не працює кнопка')
-            panel.collect()
-            panel.toggle_preview()
-            panel.email.setText('test@example.com')
-            self.assertEqual(json.loads(panel.preview.toPlainText())['email'], 'test@example.com')
-            with tempfile.TemporaryDirectory() as directory:
-                path = Path(directory) / 'report.json'
-                with patch('blackout_tracker.ui.bug_report_panel.QFileDialog.getSaveFileName', return_value=(str(path), 'JSON')):
-                    panel.save()
-                report = json.loads(path.read_text(encoding='utf-8'))
-                self.assertEqual(report['diagnostics'], {'test': 'діагностика'})
-                self.assertEqual(report['description'], 'Не працює кнопка')
-                with patch('blackout_tracker.ui.bug_report_panel.QFileDialog.getSaveFileName', return_value=('', '')):
-                    panel.save()
-                self.assertEqual(panel.description.toPlainText(), 'Не працює кнопка')
-        finally:
-            panel.deleteLater()
 
     def test_runtime_diagnostics_exclude_personal_settings(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):

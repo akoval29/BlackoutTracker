@@ -55,7 +55,7 @@ class AudioTests(unittest.TestCase):
 
     def test_all_registry_translations_exist_and_match_hashes(self):
         registry = load_registry()
-        self.assertEqual(len(registry['messages']), 36)
+        self.assertEqual(len(registry['messages']), 35)
         paths = []
         for ident, message in {**registry['messages'], **registry['fragments']}.items():
             self.assertEqual(set(message['translations']), {'ua', 'en', 'de'})
@@ -67,7 +67,7 @@ class AudioTests(unittest.TestCase):
                 path = message_paths(ident, lang, False)[0]
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), translation['sha256'])
                 paths.append(path)
-        self.assertEqual(len(set(paths)), 120)
+        self.assertEqual(len(set(paths)), 117)
         self.assertEqual(set(paths), set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
 
     def test_intro_and_language_aliases(self):
