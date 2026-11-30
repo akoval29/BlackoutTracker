@@ -1,114 +1,488 @@
 {
+  "bucket": "niderlands-3bd21.appspot.com",
+  "startedAt": "2026-11-30T21:14:40.287Z",
   "deleted": [
-    "voiceAction/integration_course-uk-UA/lesson_99.99.96/повідомлено-про-загрозу-застос.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.97/повідомлено-про-загрозу-крилат.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.98/планове-відключення-електрики-.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.98/повідомлено-про-активність-стр.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.98/повідомлено-про-загрозу-застос.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/аудіосповіщення-вимкнено.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/аудіосповіщення-увімкнено.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/блекаут-трекер-оновлено.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/відбій-повітряної-тривоги-для-.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/графік-відключень-електрики-зм.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/графік-відключень-електрики-ти.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/дані-про-тривоги-застаріли-пот.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/дані-про-тривоги-тимчасово-нед.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/доступне-оновлення-програми.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/жовтий-рівень-загрози-попередж.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/за-графіком-електропостачання-.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/за-графіком-період-відключення.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/за-графіком-планове-відключенн.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/отримання-даних-про-тривоги-ві.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/перевірка-звуку-аудіосповіщенн.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/планове-відключення-електрики-.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повідомлено-про-активність-так.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повідомлено-про-загрозу-безпіл.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повідомлено-про-зліт-літака-мі.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повідомлено-про-ракетну-загроз.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повідомлено-про-роботу-протипо.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повітряна-тривога-прямуйте-в-у.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/повітряна-тривога-триває-залиш.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/попередження-про-загрозу-знято.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/рівень-загрози-змінено-на-жовт.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/рівень-загрози-підвищено-до-че.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/у-вибраному-районі-оголошено-п.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/у-вибраній-громаді-оголошено-п.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/у-частині-вибраної-області-діє.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/увага.aac",
-    "voiceAction/integration_course-uk-UA/lesson_99.99.99/червоний-рівень-загрози-повітр.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.98/a-scheduled-power-outage-will-.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.98/alert-information-is-out-of-da.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.98/an-air-raid-alert-has-been-iss.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.98/the-threat-level-has-changed-t.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/a-ballistic-missile-threat-has.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/a-cruise-missile-threat-has-be.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/a-drone-threat-has-been-report.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/a-missile-threat-has-been-repo.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/a-scheduled-power-outage-will-.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/a-threat-from-guided-aerial-bo.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/according-to-the-schedule-powe.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/air-defense-activity-has-been-.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/air-raid-alert-proceed-to-a-sh.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/alert-information-is-temporari.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/alert-information-updates-have.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/an-aerial-threat-warning-is-in.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/an-air-raid-alert-has-been-iss.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/an-app-update-is-available.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/attention.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/audio-notifications-are-disabl.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/audio-notifications-are-enable.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/blackout-tracker-has-been-upda.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/red-threat-level-air-raid-aler.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/sound-check-audio-notification.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/strategic-aircraft-activity-ha.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/tactical-aircraft-activity-has.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-air-raid-alert-has-ended-f.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-air-raid-alert-remains-in-.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-power-outage-schedule-has-.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-power-outage-schedule-is-t.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-scheduled-power-outage-is-.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-scheduled-power-outage-per.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-takeoff-of-a-mig-thirtyone.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-threat-level-has-been-rais.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/the-threat-warning-has-been-li.aac",
-    "voiceAction/integration_course-en-US/lesson_99.99.99/yellow-threat-level-a-warning-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.96/der-zeitplan-fr-stromabschaltu.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.96/es-wurde-eine-bedrohung-durch-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.97/es-wurde-eine-bedrohung-durch-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.98/die-warnmeldungen-sind-veralte.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.98/die-warnstufe-wurde-auf-gelb-g.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.98/es-wurde-eine-bedrohung-durch-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/achtung.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/audiobenachrichtigungen-sind-a.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/audiobenachrichtigungen-sind-d.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/blackout-tracker-wurde-aktuali.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/der-geplante-zeitraum-der-stro.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/der-luftalarm-besteht-weiterhi.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/der-luftalarm-fr-das-ausgewhlt.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/der-start-eines-flugzeugs-vom-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/der-zeitplan-fr-stromabschaltu.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/die-aktualisierung-der-warnmel.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/die-gefahrenwarnung-fr-das-aus.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/die-warnmeldungen-sind-vorberg.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/die-warnstufe-wurde-auf-rot-er.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/ein-update-fr-die-app-ist-verf.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/es-wurde-eine-bedrohung-durch-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/es-wurde-eine-raketenbedrohung.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/es-wurden-aktivitten-der-lufta.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/es-wurden-aktivitten-strategis.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/es-wurden-aktivitten-taktische.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/fr-einen-teil-der-ausgewhlten-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/gelbe-warnstufe-es-besteht-ein.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/im-ausgewhlten-bezirk-wurde-lu.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/in-der-ausgewhlten-gemeinde-wu.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/in-fnf-minuten-beginnt-eine-ge.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/in-zehn-minuten-beginnt-eine-g.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/laut-zeitplan-beginnt-die-gepl.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/laut-zeitplan-sollte-die-strom.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/luftalarm-begeben-sie-sich-in-.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/rote-warnstufe-luftalarm-begeb.aac",
-    "voiceAction/integration_course-de-DE/lesson_99.99.99/soundtest-die-audiobenachricht.aac"
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/увага.aac",
+      "generation": "1796071741856977"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повітряна-тривога.aac",
+      "generation": "1796071748539196"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повітряна-тривога-триває.aac",
+      "generation": "1796071755314686"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/жовтий-рівень-загрози-попередж.aac",
+      "generation": "1796071762413490"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/червоний-рівень-загрози-повітр.aac",
+      "generation": "1796071769026943"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/рівень-загрози-підвищено-до-че.aac",
+      "generation": "1796071775929291"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/рівень-загрози-змінено-на-жовт.aac",
+      "generation": "1796071782879934"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/у-частині-вибраної-області-діє.aac",
+      "generation": "1796071789901081"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/у-вибраному-районі-оголошено-п.aac",
+      "generation": "1796071796694643"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/у-вибраній-громаді-оголошено-п.aac",
+      "generation": "1796071803731089"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/прямуйте-в-укриття.aac",
+      "generation": "1796071810169128"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/залишайтеся-в-укритті.aac",
+      "generation": "1796071816876535"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/стежте-за-офіційними-повідомле.aac",
+      "generation": "1796071823382746"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/перевірте-статус-свого-району-.aac",
+      "generation": "1796071830132804"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-загрозу-безпіл.aac",
+      "generation": "1796071843590663"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-загрозу-застос.aac",
+      "generation": "1796071850197180"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-загрозу-крилат.aac",
+      "generation": "1796071856591976"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-ракетну-загроз.aac",
+      "generation": "1796071862832862"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-загрозу-керова.aac",
+      "generation": "1796071869574499"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-активність-так.aac",
+      "generation": "1796071875920528"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-активність-стр.aac",
+      "generation": "1796071882137075"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-зліт-літака-мі.aac",
+      "generation": "1796071888539039"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/повідомлено-про-роботу-протипо.aac",
+      "generation": "1796071894866411"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/відбій-повітряної-тривоги-для-.aac",
+      "generation": "1796071901152691"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.88/попередження-про-загрозу-знято.aac",
+      "generation": "1796071907404282"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/attention.aac",
+      "generation": "1796071737472056"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/air-raid-alert.aac",
+      "generation": "1796071744010370"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-air-raid-alert-is-still-in.aac",
+      "generation": "1796071750695329"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/yellow-threat-level-warning-of.aac",
+      "generation": "1796071757528753"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/red-threat-level-air-raid-aler.aac",
+      "generation": "1796071764555862"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-threat-level-has-been-rais.aac",
+      "generation": "1796071771117907"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-threat-level-has-changed-t.aac",
+      "generation": "1796071778119083"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/an-aerial-threat-warning-is-in.aac",
+      "generation": "1796071785000133"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/an-air-raid-alert-has-been-iss.aac",
+      "generation": "1796071792028314"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-selected-municipality-is-u.aac",
+      "generation": "1796071798891555"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/proceed-to-a-shelter.aac",
+      "generation": "1796071805814230"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/stay-in-a-shelter.aac",
+      "generation": "1796071812351363"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/follow-official-updates.aac",
+      "generation": "1796071818945062"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/check-the-status-of-your-distr.aac",
+      "generation": "1796071825507927"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/a-drone-threat-has-been-report.aac",
+      "generation": "1796071832153361"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/a-ballistic-missile-threat-has.aac",
+      "generation": "1796071845780656"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/a-cruise-missile-threat-has-be.aac",
+      "generation": "1796071852246860"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/a-missile-threat-has-been-repo.aac",
+      "generation": "1796071858716753"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/a-threat-from-guided-aerial-bo.aac",
+      "generation": "1796071864925357"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/tactical-aircraft-activity-has.aac",
+      "generation": "1796071871657943"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/strategic-aircraft-activity-ha.aac",
+      "generation": "1796071877991728"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-takeoff-of-a-mig-thirtyone.aac",
+      "generation": "1796071884261580"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/air-defense-activity-has-been-.aac",
+      "generation": "1796071890634297"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-air-raid-alert-has-ended-f.aac",
+      "generation": "1796071896989194"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.88/the-threat-warning-has-been-li.aac",
+      "generation": "1796071903259897"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/achtung.aac",
+      "generation": "1796071739710931"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/luftalarm.aac",
+      "generation": "1796071746309972"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/der-luftalarm-gilt-weiterhin.aac",
+      "generation": "1796071752997475"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/gelbe-warnstufe-warnung-vor-ei.aac",
+      "generation": "1796071759902808"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/rote-warnstufe-luftalarm.aac",
+      "generation": "1796071766719695"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/die-warnstufe-wurde-auf-rot-er.aac",
+      "generation": "1796071773323119"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/die-warnstufe-wurde-auf-gelb-g.aac",
+      "generation": "1796071780368818"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/in-einem-teil-der-ausgewhlten-.aac",
+      "generation": "1796071787361850"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/fr-den-ausgewhlten-bezirk-wurd.aac",
+      "generation": "1796071794290953"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/fr-die-ausgewhlte-gemeinde-wur.aac",
+      "generation": "1796071801300548"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/begeben-sie-sich-in-einen-schu.aac",
+      "generation": "1796071808019727"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/bleiben-sie-im-schutzraum.aac",
+      "generation": "1796071814504032"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/beachten-sie-die-offiziellen-m.aac",
+      "generation": "1796071821120758"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/prfen-sie-den-status-ihres-bez.aac",
+      "generation": "1796071827797145"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/eine-drohnenbedrohung-wurde-ge.aac",
+      "generation": "1796071841498780"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/eine-bedrohung-durch-ballistis.aac",
+      "generation": "1796071848116317"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/eine-bedrohung-durch-marschflu.aac",
+      "generation": "1796071854476464"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/es-wurde-eine-raketenbedrohung.aac",
+      "generation": "1796071860759467"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/eine-bedrohung-durch-gelenkte-.aac",
+      "generation": "1796071867162760"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/es-wurden-aktivitten-taktische.aac",
+      "generation": "1796071873783833"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/es-wurden-aktivitten-strategis.aac",
+      "generation": "1796071880050622"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/der-start-eines-flugzeugs-vom-.aac",
+      "generation": "1796071886370128"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/es-wurden-aktivitten-der-lufta.aac",
+      "generation": "1796071892770021"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/der-luftalarm-fr-das-ausgewhlt.aac",
+      "generation": "1796071899039084"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.88/die-gefahrenwarnung-fr-das-aus.aac",
+      "generation": "1796071905324975"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/планове-відключення-електрики-.aac",
+      "generation": "1796072944643876"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/за-графіком-планове-відключенн.aac",
+      "generation": "1796072950997914"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/графік-відключень-електрики-зм.aac",
+      "generation": "1796072957426990"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/за-графіком-електропостачання-.aac",
+      "generation": "1796072963873253"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/за-графіком-період-відключення.aac",
+      "generation": "1796072970587984"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/дані-про-тривоги-тимчасово-нед.aac",
+      "generation": "1796072976956029"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/дані-про-тривоги-застаріли-пот.aac",
+      "generation": "1796072984197734"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/отримання-даних-про-тривоги-ві.aac",
+      "generation": "1796072991986195"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/блекаут-трекер-оновлено.aac",
+      "generation": "1796072998364277"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/доступне-оновлення-програми.aac",
+      "generation": "1796073004603824"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/перевірка-звуку-аудіосповіщенн.aac",
+      "generation": "1796073010921246"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/аудіосповіщення-увімкнено.aac",
+      "generation": "1796073017205030"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.87/аудіосповіщення-вимкнено.aac",
+      "generation": "1796073023443228"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/a-scheduled-power-outage-will-.aac",
+      "generation": "1796072940401140"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/the-scheduled-power-outage-is-.aac",
+      "generation": "1796072946721871"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/the-power-outage-schedule-has-.aac",
+      "generation": "1796072953111944"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/according-to-the-schedule-powe.aac",
+      "generation": "1796072959532606"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/the-scheduled-power-outage-per.aac",
+      "generation": "1796072966034373"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/alert-information-is-temporari.aac",
+      "generation": "1796072972712172"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/alert-information-is-out-of-da.aac",
+      "generation": "1796072979091472"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/alert-information-updates-have.aac",
+      "generation": "1796072986346360"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/blackout-tracker-has-been-upda.aac",
+      "generation": "1796072994097521"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/an-app-update-is-available.aac",
+      "generation": "1796073000436608"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/sound-check-audio-notification.aac",
+      "generation": "1796073006676802"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/audio-notifications-are-enable.aac",
+      "generation": "1796073012991068"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.87/audio-notifications-are-disabl.aac",
+      "generation": "1796073019253075"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/in-fnf-minuten-beginnt-eine-ge.aac",
+      "generation": "1796072942555505"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/laut-zeitplan-beginnt-die-gepl.aac",
+      "generation": "1796072948886310"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/der-zeitplan-fr-stromabschaltu.aac",
+      "generation": "1796072955298428"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/laut-zeitplan-sollte-die-strom.aac",
+      "generation": "1796072961750465"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/der-geplante-zeitraum-der-stro.aac",
+      "generation": "1796072968130632"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/die-warnmeldungen-sind-vorberg.aac",
+      "generation": "1796072974858431"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/die-warnmeldungen-sind-veralte.aac",
+      "generation": "1796072981325334"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/die-aktualisierung-der-warnmel.aac",
+      "generation": "1796072988500352"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/blackout-tracker-wurde-aktuali.aac",
+      "generation": "1796072996237789"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/ein-update-fr-die-app-ist-verf.aac",
+      "generation": "1796073002523773"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/soundtest-die-audiobenachricht.aac",
+      "generation": "1796073008806224"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/audiobenachrichtigungen-sind-a.aac",
+      "generation": "1796073015089306"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.87/audiobenachrichtigungen-sind-d.aac",
+      "generation": "1796073021383733"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.86/планове-відключення-електрики-.aac",
+      "generation": "1796072931326031"
+    },
+    {
+      "source": "voiceAction/pro_med-uk-UA/lesson_88.88.86/графік-відключень-електрики-ти.aac",
+      "generation": "1796072938269640"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.86/a-scheduled-power-outage-will-.aac",
+      "generation": "1796072926992435"
+    },
+    {
+      "source": "voiceAction/pro_med-en-US/lesson_88.88.86/the-power-outage-schedule-is-t.aac",
+      "generation": "1796072933504114"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.86/in-zehn-minuten-beginnt-eine-g.aac",
+      "generation": "1796072929165592"
+    },
+    {
+      "source": "voiceAction/pro_med-de-DE/lesson_88.88.86/der-zeitplan-fr-stromabschaltu.aac",
+      "generation": "1796072936064271"
+    }
   ],
-  "errors": [],
-  "remaining": []
+  "remaining": [],
+  "completedAt": "2026-11-30T21:15:02.776Z"
 }

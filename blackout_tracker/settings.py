@@ -5,17 +5,26 @@ WIDGET_STYLES = {'gradient': 'Градієнт', 'capsule': 'Капсула', 's
                  'glow': 'Світний контур', 'indicator': 'Індикатор і таймер', 'card': 'Мінікартка'}
 from blackout_tracker.regions import DEFAULT_REGION, REGIONS, valid_group
 
-DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': False, 'audio_language': 'ua', 'check_updates': True}
+DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': True, 'audio_language': 'ua', 'check_updates': True}
 
 SOUND_MESSAGES = {
+    'notify_air_raid': 'alert.air_raid',
+    'notify_all_clear': 'alert.air_raid_ended',
     'notify_outage_start': 'power.scheduled_outage_start',
     'notify_restore_5_minutes': 'power.scheduled_restore_in_5_minutes',
     'notify_outage_end': 'power.scheduled_outage_end',
     'notify_schedule_changed': 'power.schedule_changed',
     'notify_schedule_unavailable': 'power.schedule_unavailable',
     'notify_update_available': 'app.update_available',
+    'notify_alert_data_unavailable': 'data.alerts_unavailable',
+    'notify_alert_data_outdated': 'data.alerts_outdated',
+    'notify_alert_data_resumed': 'data.alerts_resumed',
+    'notify_app_updated': 'app.updated',
+    'notify_sound_check': 'audio.sound_check',
+    'notify_audio_enabled': 'audio.enabled',
+    'notify_audio_disabled': 'audio.disabled',
 }
-DEFAULTS.update({key: False for key in SOUND_MESSAGES})
+DEFAULTS.update({key: True for key in SOUND_MESSAGES})
 
 TOAST_TYPES = {'schedule': 'Зміни графіка', 'emergency': 'Екстрені відключення',
                'air_raid': 'Повітряна тривога', 'all_clear': 'Відбій тривоги'}
@@ -42,6 +51,25 @@ def normalize_settings(value, group='6.1'):
     if not isinstance(value, dict):
         value = {}
     result = dict(DEFAULTS, group=group)
+    from blackout_tracker.audio import load_registry
+    fragments = value.get('audio_fragments', {})
+    fragments = fragments if isinstance(fragments, dict) else {}
+    result['audio_fragments'] = {ident: fragments.get(ident) if type(fragments.get(ident)) is bool else True
+                                 for ident in load_registry()['fragments']}
+    from blackout_tracker.air_alert_audio import SCENARIO_LABELS, THREAT_LABELS, configuration
+    scenarios = value.get('audio_scenarios', {})
+    scenarios = scenarios if isinstance(scenarios, dict) else {}
+    result['audio_scenarios'] = {}
+    for ident in SCENARIO_LABELS:
+        legacy = value.get('notify_all_clear' if ident in ('air_raid_ended', 'warning_lifted') else 'notify_air_raid', True)
+        result['audio_scenarios'][ident] = scenarios[ident] if type(scenarios.get(ident)) is bool else legacy if type(legacy) is bool else True
+    threats = value.get('audio_threats', {})
+    threats = threats if isinstance(threats, dict) else {}
+    result['audio_threats'] = {t: threats[t] if type(threats.get(t)) is bool else result['audio_fragments'].get(configuration()['threatTypeToFragmentId'][t], True) for t in THREAT_LABELS}
+    # Whole-scenario controls replace hidden per-file exclusions. Retain the
+    # legacy field for callers, with all pieces available to every recipe.
+    result['audio_fragments'] = {ident: True for ident in load_registry()['fragments']}
+    result['auto_alert_updates'] = value.get('auto_alert_updates') if type(value.get('auto_alert_updates')) is bool else True
     result['toasts'] = normalize_toasts(value.get('toasts'))
     result['toast_topmost'] = value.get('toast_topmost') if type(value.get('toast_topmost')) is bool else True
     result['toasts_enabled'] = value.get('toasts_enabled') if type(value.get('toasts_enabled')) is bool else True

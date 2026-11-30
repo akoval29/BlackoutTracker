@@ -10,6 +10,7 @@ foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-loc
     $assetArgs += @('--add-data', "${projectRoot}\assets\${file}:assets")
 }
 $assetArgs += @('--add-data', "${projectRoot}\assets\audio\registry.json:assets/audio")
+$assetArgs += @('--add-data', "${projectRoot}\assets\audio\scenarios.json:assets/audio")
 foreach ($language in @('ua', 'en', 'de')) {
     $assetArgs += @('--add-data', "${projectRoot}\assets\audio\${language}:assets/audio/${language}")
 }
@@ -50,6 +51,16 @@ foreach ($legacyName in @('siren.wav', 'blackout_in_5.wav', 'blackout_in_10.wav'
     if (Test-Path -LiteralPath $legacySound) { Remove-Item -LiteralPath $legacySound -Force }
 }
 if (Test-Path -LiteralPath $oldExecutable) { Remove-Item -LiteralPath $oldExecutable -Force }
+# Remove only explicitly retired MP3 assets, never settings or other sounds.
+$audioRoot = [IO.Path]::GetFullPath((Join-Path $destination '_internal\assets\audio'))
+$audioRegistry = Get-Content -LiteralPath (Join-Path $audioRoot 'registry.json') -Raw | ConvertFrom-Json
+foreach ($relative in $audioRegistry.retiredPaths) {
+    if ($relative -notmatch '^(ua|en|de)/[a-z0-9_]+\.mp3$') { throw 'Invalid retired audio path' }
+    $retiredSound = [IO.Path]::GetFullPath((Join-Path $audioRoot $relative))
+    if (-not $retiredSound.StartsWith($audioRoot + '\')) { throw 'Unsafe retired audio path' }
+    if (Test-Path -LiteralPath (Join-Path $projectRoot "assets\audio\$relative")) { throw 'Retired audio is still present in source assets' }
+    if (Test-Path -LiteralPath $retiredSound) { Remove-Item -LiteralPath $retiredSound -Force }
+}
 if ($running) {
     Start-Process -FilePath $executable -WorkingDirectory $destination -WindowStyle Hidden
 }

@@ -26,23 +26,43 @@ def main():
     app.setStyle('Fusion')
     app.setStyleSheet(APP_STYLESHEET)
     app.setQuitOnLastWindowClosed(False)
+    if len(sys.argv) == 3 and sys.argv[1] == '--preview-audio-self-test':
+        from blackout_tracker.audio_diagnostics import run_audio_check
+        return run_audio_check(app, sys.argv[2], preview=True)
+    if len(sys.argv) == 3 and sys.argv[1] == '--modular-audio-self-test':
+        from blackout_tracker.audio_diagnostics import run_audio_check
+        from blackout_tracker.air_alert_audio import scenario_fragments, configuration
+        from blackout_tracker.audio import message_paths
+        paths = [p for lang in ('ua', 'en', 'de') for scenario in ('air_raid_started', 'air_raid_ended')
+                 for fragment in scenario_fragments(scenario, ['drones'])
+                 for p in message_paths(fragment, lang, False)]
+        return run_audio_check(app, sys.argv[2], paths=paths, pause_ms=configuration()['pauseBetweenFragmentsMs'])
+    if len(sys.argv) == 3 and sys.argv[1] == '--air-alerts-audio-self-test':
+        from blackout_tracker.audio_diagnostics import run_audio_check
+        return run_audio_check(app, sys.argv[2], ('alert.air_raid', 'alert.air_raid_ended'))
+    if len(sys.argv) == 3 and sys.argv[1] == '--air-alerts-self-test':
+        from blackout_tracker.air_alerts_diagnostics import run_check
+        return run_check(app, sys.argv[2])
     if len(sys.argv) == 3 and sys.argv[1] == '--audio-self-test':
         from blackout_tracker.audio_diagnostics import run_audio_check
         return run_audio_check(app, sys.argv[2])
     if len(sys.argv) == 3 and sys.argv[1] == '--self-test':
         # Packaging smoke check: exercise bundled Qt, zoneinfo and widgets, then exit.
         from PySide6.QtGui import QFontDatabase
+        from blackout_tracker.audio import message_paths
         QFontDatabase.addApplicationFont('C:/Windows/Fonts/segoeui.ttf')
         report = Path(sys.argv[2]).resolve()
         report.parent.mkdir(parents=True, exist_ok=True)
         MainWindow.refresh = lambda self: None
+        from blackout_tracker.air_alerts_client import AirAlertsClient
+        AirAlertsClient.start = lambda self: None
         window = MainWindow(report.parent, '6.1')
         setup = window.settings_panel
         app.processEvents()
         window.grab().save(str(report.with_suffix('.png')))
         save_json_atomic(report, {'ok': True, 'frozen': bool(getattr(sys, 'frozen', False)),
                            'timezone': str(KYIV_TIMEZONE), 'queue': setup.queue_selector.currentText(),
-                           'qt_widgets': True, 'sound_assets': all((ASSETS_DIRECTORY / 'audio' / language / name).exists() for language in ('ua', 'en', 'de') for name in ('common_attention.mp3', 'power_outage_in_5_minutes.mp3', 'power_outage_in_10_minutes.mp3')), 'tray_available': QSystemTrayIcon.isSystemTrayAvailable()})
+                           'qt_widgets': True, 'sound_assets': all(path.exists() for language in ('ua', 'en', 'de') for ident in ('common.attention', 'power.outage_in_5_minutes', 'power.outage_in_10_minutes', 'alert.air_raid') for path in message_paths(ident, language)), 'tray_available': QSystemTrayIcon.isSystemTrayAvailable()})
         window.tray.hide()
         return 0
     folder = get_data_directory()
@@ -77,6 +97,8 @@ def main():
     activation_server.set_handler(window.reveal_compact)
     from blackout_tracker.update_controller import UpdateController
     window.updates = UpdateController(window)
+    from PySide6.QtCore import QTimer
+    QTimer.singleShot(0, window.startup_audio)
     if autostart_error:
         window.settings_panel.autostart_error.setText(autostart_error)
         window.settings_panel.autostart_error.show()

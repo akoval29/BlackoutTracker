@@ -5,6 +5,13 @@ from blackout_tracker.event_journal import EventJournal
 from blackout_tracker.ui.event_journal_panel import EventJournalPanel
 from blackout_tracker.ui.event_toast import EventToast
 import json
+import os
+from blackout_tracker.air_alerts import AirAlertsState, display_state
+from blackout_tracker.air_alert_audio import AirAlertAudio
+from blackout_tracker.sound_events import AirDataSounds, startup_messages, mode_message
+from blackout_tracker.air_alerts_client import AirAlertsClient, DEFAULT_ENDPOINT
+from blackout_tracker.ui.air_alert_card import AirAlertCard
+from blackout_tracker.locations import LOCATIONS
 import sys
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
@@ -76,6 +83,8 @@ class MainWindow(QMainWindow):
         self.drawer_clip.setObjectName('drawerClip')
         self.drawer_clip.setStyleSheet('#drawerClip { background: transparent; }')
         self.settings_panel = SettingsPanel(self.preferences)
+        from blackout_tracker.bug_report import collect_diagnostics
+        self.settings_panel.bug_report.collector = lambda: collect_diagnostics(self)
         self.settings_panel.toast_preview_requested.connect(self.event_toast.preview)
         self.settings_panel.setObjectName('settingsPanel')
         self.settings_panel.setStyleSheet('#settingsPanel { background: #2b394c; } QCheckBox { background: transparent; }')
@@ -171,6 +180,12 @@ class MainWindow(QMainWindow):
         self.details.setWidget(details_body)
         self.chart = ScheduleChart()
         details_layout.addWidget(self.chart)
+        self.air_card = AirAlertCard()
+        self.air_status_label = self.air_card.details
+        self.air_status_label.setWordWrap(True)
+        self.air_status_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.air_status_label.setStyleSheet('font-size: 12px; color: #c0ccdc;')
+        details_layout.addWidget(self.air_card)
         self.update_status_label = QLabel()
         self.update_status_label.setWordWrap(True)
         self.update_status_label.setObjectName('muted')
@@ -227,6 +242,21 @@ class MainWindow(QMainWindow):
         self.audio_player.activity_changed.connect(self.audio_activity_changed)
         self.audio_active = self.audio_player.is_active
         self.overlay.set_audio_active(self.audio_active)
+        self.air_state = AirAlertsState()
+        self.air_audio = AirAlertAudio(self.audio_player)
+        self.air_data_sounds = AirDataSounds()
+        self.air_payload = None
+        self.air_client = AirAlertsClient(os.environ.get('BT_AIR_ALERTS_URL', DEFAULT_ENDPOINT), self)
+        self.air_client.received.connect(self.receive_air_alerts)
+        self.air_client.select(self.preferences.get('alert_location_uid'))
+        self.air_timer = QTimer(self)
+        self.air_timer.timeout.connect(self.update_air_alerts)
+        self.air_timer.start(1000)
+        QApplication.instance().aboutToQuit.connect(self.air_client.stop)
+        self.update_air_alerts()
+        self.settings_panel.alert_update_button.clicked.connect(self.air_client.refresh)
+        if self.preferences.get('auto_alert_updates', True):
+            self.air_client.start()
         self.tick()
         self.dock_screen = QApplication.primaryScreen()
         self.dock_screen.availableGeometryChanged.connect(self.anchor)
@@ -374,6 +404,8 @@ class MainWindow(QMainWindow):
         super().hideEvent(event)
 
     def outside_pressed(self, point):
+        if QApplication.activeModalWidget() is not None:
+            return
         if not self.isVisible():
             return
         widgets = [self.main_panel]
@@ -499,10 +531,67 @@ class MainWindow(QMainWindow):
         elif old_selection != (self.region, self.group):
             self.refresh()
 
+    def receive_air_alerts(self, payload):
+        self.air_payload = payload
+        self.update_air_alerts()
+
+    def update_air_alerts(self):
+        self.air_state.select(self.preferences.get('alert_location_uid'))
+        state = self.air_state.evaluate(self.air_payload)
+        displayed = display_state(state, self.preferences.get('auto_alert_updates', True))
+        if state['status'] != 'unselected' and not self.air_client.endpoint and self.air_payload is None:
+            state['text'] = 'Сервер тривог ще не підключено'
+        text = displayed['text']
+        if state.get('updated'):
+            checked = datetime.fromisoformat(state['updated'].replace('Z', '+00:00')).astimezone(KYIV_TIMEZONE)
+            text += '\nОновлено: ' + checked.strftime('%d.%m %H:%M:%S')
+        if state.get('started_at'):
+            started = datetime.fromisoformat(state['started_at'].replace('Z', '+00:00')).astimezone(KYIV_TIMEZONE)
+            text += '\nПочаток: ' + started.strftime('%d.%m %H:%M')
+        if state['status'] in ('stale', 'unavailable') and self.air_state.active:
+            text += '\nОстанній підтверджений стан: тривога. Відбій не підтверджено.'
+        self.settings_panel.location_note.setTextFormat(Qt.TextFormat.PlainText)
+        self.settings_panel.location_note.setText(text)
+        self.air_status_label.setText('Повітряні тривоги · Alerts.in.ua\n' + text)
+        color = '#ffbd78' if state['status'] in ('active', 'partial', 'stale', 'unavailable') else '#c0ccdc'
+        self.settings_panel.location_note.setStyleSheet(f'color: {color}; font-size: 12px;')
+        location = LOCATIONS.get(self.preferences.get('alert_location_uid'), {}).get('name', '')
+        self.air_card.present(displayed['status'], location, text)
+        self.settings_panel.air_alert_card.present(displayed['status'], location, text)
+        self.event_journal.observe_air(state, self.preferences.get('alert_location_uid'), datetime.now(KYIV_TIMEZONE))
+        self.journal_panel.refresh(self.event_journal)
+        if state['event']:
+            title = 'Відбій повітряної тривоги' if state['event'] == 'all_clear' else state['text']
+            self.event_toast.enqueue([{'toast_kind': state['event'], 'title': title, 'description': location + '\n' + text}])
+        self.air_audio.update(state, self.preferences.get('alert_location_uid'), self.preferences)
+        from blackout_tracker.audio import message_paths, fragment_pause_ms
+        monitor = self.air_data_sounds
+        before = (monitor.uid, monitor.mode)
+        message = monitor.evaluate(state, self.preferences.get('alert_location_uid'), self.preferences.get('auto_alert_updates', True))
+        scope = (monitor.uid, monitor.mode)
+        if scope != before:
+            self.audio_player.cancel_tag('air-data')
+        key = next((k for k, v in SOUND_MESSAGES.items() if v == message), None)
+        if message and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
+            language = self.preferences['audio_language']
+            self.audio_player.enqueue(message_paths(message, language, enabled_fragments=self.preferences.get('audio_fragments')),
+                                      tag='air-data', pause_ms=fragment_pause_ms(),
+                                      guard=lambda: (monitor.uid, monitor.mode) == scope and self.preferences.get(key, False)
+                                      and self.preferences['audio_language'] == language)
+
     def play_notification(self, message_id):
         key = next((key for key, value in SOUND_MESSAGES.items() if value == message_id), None)
         if key and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
-            play_message(message_id, self.preferences['audio_language'])
+            play_message(message_id, self.preferences['audio_language'], enabled_fragments=self.preferences.get('audio_fragments'))
+
+    def startup_audio(self):
+        from blackout_tracker.version import VERSION
+        try:
+            messages = startup_messages(self.folder, VERSION)
+        except OSError:
+            return
+        for message in messages:
+            self.play_notification(message)
 
     def tick(self):
         now = datetime.now(KYIV_TIMEZONE)
@@ -557,7 +646,7 @@ class MainWindow(QMainWindow):
                 self.overlay.hide()
             self.sync_widget_button()
             if sound is not None:
-                play_warning(sound, self.preferences['audio_language'])
+                play_warning(sound, self.preferences['audio_language'], enabled_fragments=self.preferences.get('audio_fragments'))
 
     def audio_activity_changed(self, active):
         if self.quitting:
@@ -666,6 +755,7 @@ class MainWindow(QMainWindow):
         self.anchor(animate=True)
 
     def apply_settings(self, updated):
+        previous_preferences = self.preferences
         updated = dict(updated)
         updated['overlay_enabled'] = self.preferences['overlay_enabled']
         updated['overlay_coordinates'] = self.preferences.get('overlay_coordinates')
@@ -689,8 +779,18 @@ class MainWindow(QMainWindow):
         self.preferences = updated
         self.group = updated['group']
         self.event_toast.configure(updated)
+        self.air_client.select(updated.get('alert_location_uid'))
+        self.update_air_alerts()
+        if updated.get('auto_alert_updates', True):
+            if not self.air_client.timer.isActive():
+                self.air_client.start()
+        else:
+            self.air_client.timer.stop()
         if updated['audio_language'] == 'none':
             self.audio_player.stop()
+        confirmation = mode_message(previous_preferences, updated)
+        if confirmation:
+            play_message(*confirmation, enabled_fragments=updated.get('audio_fragments'))
         self.region = updated['region']
         self.poll_timer.start(updated['refresh_minutes'] * 60_000)
         if group_changed:

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "v2.alert.red_level",
+    "language": "ua",
+    "path": "ua/air_alert_red_level.mp3",
+    "previousText": "Червоний рівень загрози. Повітряна тривога!",
+    "text": "Червоний рівень загрози.",
+    "cutAtSeconds": 1.553708,
+    "sha256": "e0fc1365710a38b290ab89fee8ae7b1e30d101b33a47566f2962a545650bc65c"
+  },
+  {
+    "id": "v2.alert.raised_to_red",
+    "language": "ua",
+    "path": "ua/air_alert_level_raised_to_red.mp3",
+    "previousText": "Рівень загрози підвищено до червоного. Повітряна тривога!",
+    "text": "Рівень загрози підвищено до червоного.",
+    "cutAtSeconds": 2.377875,
+    "sha256": "5bdba72050eefba5646179562902ef935b6af94e65689d0d4e014df1aa8f1b43"
+  },
+  {
+    "id": "v2.alert.red_level",
+    "language": "en",
+    "path": "en/air_alert_red_level.mp3",
+    "previousText": "Red threat level. Air raid alert!",
+    "text": "Red threat level.",
+    "cutAtSeconds": 1.170583,
+    "sha256": "4cdadecee59c93d3a96798e549838835b564986e88f3183b2dba0c1c84afa80c"
+  },
+  {
+    "id": "v2.alert.raised_to_red",
+    "language": "en",
+    "path": "en/air_alert_level_raised_to_red.mp3",
+    "previousText": "The threat level has been raised to red. Air raid alert!",
+    "text": "The threat level has been raised to red.",
+    "cutAtSeconds": 2.148708,
+    "sha256": "081084f09f74abe7692b838c98ed1bab512814888bd21d24215ea10fb56d08e3"
+  },
+  {
+    "id": "v2.alert.red_level",
+    "language": "de",
+    "path": "de/air_alert_red_level.mp3",
+    "previousText": "Rote Warnstufe. Luftalarm!",
+    "text": "Rote Warnstufe.",
+    "cutAtSeconds": 1.389875,
+    "sha256": "6f003fac4a8e714760e894248dce4e8046a1a5d22b257f1021912443bf2b219a"
+  },
+  {
+    "id": "v2.alert.raised_to_red",
+    "language": "de",
+    "path": "de/air_alert_level_raised_to_red.mp3",
+    "previousText": "Die Warnstufe wurde auf Rot erhöht. Luftalarm!",
+    "text": "Die Warnstufe wurde auf Rot erhöht.",
+    "cutAtSeconds": 2.363625,
+    "sha256": "8c080100078fc710fe40ed06495b98e6a41cb65736914060ba7625b791c682e8"
+  }
+]

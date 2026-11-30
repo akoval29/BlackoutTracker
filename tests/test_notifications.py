@@ -77,7 +77,7 @@ class AlertTests(unittest.TestCase):
 
     def test_legacy_disabled_sound_is_preserved(self):
         self.assertFalse(normalize_settings({'sound_enabled':False})['notify_5_minutes'])
-        self.assertFalse(normalize_settings({})['notify_10_minutes'])
+        self.assertTrue(normalize_settings({})['notify_10_minutes'])
 
 
 class ScheduleSoundTests(unittest.TestCase):
@@ -147,13 +147,13 @@ class SoundIntegrationTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
         from blackout_tracker.ui.main_window import MainWindow
-        window = SimpleNamespace(preferences=normalize_settings({}))
+        window = SimpleNamespace(preferences=normalize_settings({'notify_schedule_changed': False}))
         with patch('blackout_tracker.ui.main_window.play_message') as play:
             MainWindow.play_notification(window, 'power.schedule_changed')
             play.assert_not_called()
             window.preferences['notify_schedule_changed'] = True
             MainWindow.play_notification(window, 'power.schedule_changed')
-            play.assert_called_once_with('power.schedule_changed', 'ua')
+            play.assert_called_once_with('power.schedule_changed', 'ua', enabled_fragments=window.preferences['audio_fragments'])
             play.reset_mock()
             window.preferences['audio_language'] = 'none'
             MainWindow.play_notification(window, 'power.schedule_changed')

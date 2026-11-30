@@ -1,0 +1,92 @@
+[
+  {
+    "position": 1,
+    "messageId": "power.outage_in_5_minutes",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 2,
+    "messageId": "power.outage_in_10_minutes",
+    "part": 2,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 3,
+    "messageId": "power.scheduled_outage_start",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 4,
+    "messageId": "power.schedule_changed",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 5,
+    "messageId": "power.schedule_unavailable",
+    "part": 2,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 6,
+    "messageId": "power.scheduled_restore_in_5_minutes",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 7,
+    "messageId": "power.scheduled_outage_end",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 8,
+    "messageId": "data.alerts_unavailable",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 9,
+    "messageId": "data.alerts_outdated",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 10,
+    "messageId": "data.alerts_resumed",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 11,
+    "messageId": "app.updated",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 12,
+    "messageId": "app.update_available",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 13,
+    "messageId": "audio.sound_check",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 14,
+    "messageId": "audio.enabled",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  },
+  {
+    "position": 15,
+    "messageId": "audio.disabled",
+    "part": 1,
+    "reason": "No replacement in lesson_88.88.88"
+  }
+]

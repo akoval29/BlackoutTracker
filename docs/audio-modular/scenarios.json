@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "status": "active",
+  "languages": [
+    "ua",
+    "en",
+    "de"
+  ],
+  "pauseBetweenFragmentsMs": 800,
+  "threatTypeToFragmentId": {
+    "drones": "v2.threat.drones",
+    "ballistic_missiles": "v2.threat.ballistic_missiles",
+    "cruise_missiles": "v2.threat.cruise_missiles",
+    "unspecified_missiles": "v2.threat.unspecified_missiles",
+    "guided_aerial_bombs": "v2.threat.guided_aerial_bombs",
+    "tactic_aircraft_activity": "v2.activity.tactical_aircraft",
+    "strategic_aircraft_activity": "v2.activity.strategic_aircraft",
+    "mig31k_departure": "v2.activity.mig31k_takeoff",
+    "air_defense": "v2.activity.air_defense"
+  },
+  "unknownThreatPolicy": "Не озвучувати припущення. Залишити загальний підтверджений статус.",
+  "slots": {
+    "newThreats": {
+      "type": "list_of_fragment_ids",
+      "allowedFragmentIds": [
+        "v2.threat.drones",
+        "v2.threat.ballistic_missiles",
+        "v2.threat.cruise_missiles",
+        "v2.threat.unspecified_missiles",
+        "v2.threat.guided_aerial_bombs",
+        "v2.activity.tactical_aircraft",
+        "v2.activity.strategic_aircraft",
+        "v2.activity.mig31k_takeoff",
+        "v2.activity.air_defense"
+      ],
+      "maxFragmentsPerAnnouncement": 3,
+      "emptyAllowedExcept": [
+        "new_threats"
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "air_raid_started",
+      "condition": "Початок підтвердженої повітряної тривоги без відомого рівня.",
+      "journalEvent": "air_raid",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ]
+    },
+    {
+      "id": "red_started",
+      "condition": "Перший підтверджений червоний рівень для вибраної території.",
+      "journalEvent": "air_raid",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid"
+        },
+        {
+          "fragmentId": "v2.alert.red_level"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ]
+    },
+    {
+      "id": "yellow_started",
+      "condition": "Перший підтверджений жовтий рівень; не називати його червоним.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.yellow_level"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.official_updates"
+        }
+      ]
+    },
+    {
+      "id": "raised_to_red",
+      "condition": "Поточне підтверджене попередження змінило рівень з жовтого на червоний.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid"
+        },
+        {
+          "fragmentId": "v2.alert.raised_to_red"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ]
+    },
+    {
+      "id": "changed_to_yellow",
+      "condition": "Поточне підтверджене попередження змінило рівень з червоного на жовтий; це не відбій.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.changed_to_yellow"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.official_updates"
+        }
+      ]
+    },
+    {
+      "id": "partial_region",
+      "condition": "Вибрано область, є лише часткове попередження; особистий статус невідомий.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.partial_region"
+        },
+        {
+          "fragmentId": "v2.instruction.check_local_status"
+        }
+      ]
+    },
+    {
+      "id": "district_started",
+      "condition": "Альтернативне формулювання початку: є прямий запис тривоги для вибраного району, не лише успадкований від області.",
+      "journalEvent": "air_raid",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.district"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ]
+    },
+    {
+      "id": "community_started",
+      "condition": "Альтернативне формулювання початку: є прямий запис тривоги для вибраної громади, не лише успадкований.",
+      "journalEvent": "air_raid",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.community"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ]
+    },
+    {
+      "id": "new_threats",
+      "condition": "Під час чинного попередження з’явилися нові підтверджені типи загроз; обов’язково хоча б один фрагмент у newThreats.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "slot": "newThreats"
+        }
+      ]
+    },
+    {
+      "id": "ongoing_on_startup",
+      "condition": "При запуску вже є підтверджена активна повітряна тривога; один раз, не періодичне нагадування.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.ongoing"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.stay_sheltered"
+        }
+      ]
+    },
+    {
+      "id": "air_raid_ended",
+      "condition": "Свіжі повні дані підтвердили завершення повітряної тривоги на всіх застосовних рівнях території.",
+      "journalEvent": "all_clear",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid_ended"
+        }
+      ]
+    },
+    {
+      "id": "warning_lifted",
+      "condition": "Свіжі повні дані підтвердили зняття попередження; сценарій не підміняє відбій активної повітряної тривоги.",
+      "journalEvent": null,
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.warning_lifted"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    "Конфігурація сценаріїв програвача. Журнал ведеться незалежно.",
+    "Одна мова на весь сценарій. Фрагменти — завершені речення; порядок за потреби може відрізнятися між мовами.",
+    "Обирати один сценарій: зміна рівня має пріоритет над уточненням загроз. Не дублювати початок загальним, районним і громадським повідомленнями.",
+    "Нові загрози включати у сценарій початку або зміни рівня; не запускати одночасно окремий new_threats.",
+    "Для жовтого рівня використовувати yellow_started; районні й громадські записи не мають підміняти повідомлення про жовте попередження.",
+    "Без явного alert_level не вигадувати колір; без threats не вигадувати тип загрози.",
+    "Об’єднувати однакові типи загроз з області, району й громади. Не повторювати їх на кожному опитуванні.",
+    "Загроза може повторно озвучитися лише після підтвердженого завершення та нового початку. Втрата даних не означає завершення.",
+    "Відсутність threats у відповіді не використовувати як доказ відбою. Відбій визначає окрема логіка загального стану.",
+    "До трьох нових типів у повідомленні; усі підтверджені типи показувати в UI. Не вважати невимовлені типи вже озвученими.",
+    "Усі фрагменти одного сценарію відтворювати послідовно без вставок інших повідомлень; Увага звучить один раз.",
+    "Перед відтворенням перевіряти актуальність, локацію й стан. Скасувати застарілі повідомлення після відбою або зміни локації.",
+    "Застарілі, неповні та недоступні дані не запускають сценарії початку, зміни рівня, загроз або відбою.",
+    "journalEvent — семантична підказка, не команда запису. Журнал ведеться незалежно від звуку та зберігає лише підтверджені переходи тривога/відбій, без технічних подій і повторів."
+  ]
+}

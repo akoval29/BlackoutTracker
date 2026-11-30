@@ -3,37 +3,57 @@ from collections import deque
 from functools import lru_cache
 import json
 import logging
-from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, QUrl, Signal
+from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, QUrl, Signal, Qt
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from blackout_tracker.resources import ASSETS_DIRECTORY
 
 log = logging.getLogger(__name__)
 AUDIO_DIRECTORY = ASSETS_DIRECTORY / 'audio'
 
+
+@lru_cache(maxsize=1)
+def fragment_pause_ms():
+    return json.loads((AUDIO_DIRECTORY / 'scenarios.json').read_text(encoding='utf-8'))['pauseBetweenFragmentsMs']
+
 @lru_cache(maxsize=1)
 def load_registry():
     registry = json.loads((AUDIO_DIRECTORY / 'registry.json').read_text(encoding='utf-8'))
-    if registry['schemaVersion'] != 1:
+    if registry['schemaVersion'] not in (1, 2):
         raise ValueError('Unsupported audio registry version')
     return registry
 
-def message_paths(message_id, language='ua', include_intro=True):
+def message_paths(message_id, language='ua', include_intro=True, enabled_fragments=None):
     """Resolve the whole sequence before queueing; never play half a request."""
     registry = load_registry()
     language = {'uk': 'ua', **{v: k for k, v in registry['localeMap'].items()}}.get(language, language)
     if language not in registry['languages']:
         raise ValueError(f'Unsupported audio language: {language}')
-    message = registry['messages'][message_id]
-    ids = ([message['introId']] if include_intro and message['introId'] else []) + [message_id]
+    entries = {**registry.get('fragments', {}), **registry['messages']}
+    message = entries[message_id]
+    ids = ([message['introId']] if include_intro and message.get('introId') else []) + [message_id]
     root = AUDIO_DIRECTORY.resolve()
     paths = []
-    for ident in ids:
-        path = (root / registry['messages'][ident]['translations'][language]['path']).resolve()
+
+    def resolve(ident, ancestors=()):
+        if ident in ancestors:
+            raise ValueError('Cyclic audio recipe')
+        entry = entries[ident]
+        if enabled_fragments is not None and enabled_fragments.get(ident, True) is False:
+            return
+        if 'fragmentIds' in entry:
+            if not entry['fragmentIds']:
+                raise ValueError('Empty audio recipe')
+            for fragment in entry['fragmentIds']:
+                resolve(fragment, (*ancestors, ident))
+            return
+        path = (root / entry['translations'][language]['path']).resolve()
         if not path.is_relative_to(root) or path.suffix.lower() != '.mp3':
             raise ValueError('Invalid audio path')
         if not path.is_file():
             raise FileNotFoundError(path)
         paths.append(path)
+    for ident in ids:
+        resolve(ident)
     return paths
 
 class AudioPlayer(QObject):
@@ -50,29 +70,59 @@ class AudioPlayer(QObject):
         self._pending = deque()
         self._active = None
         self._path = None
+        self._item = None
         self._advancing = False
         self.is_active = False
         self._timeout = QTimer(self)
         self._timeout.setSingleShot(True)
         self._timeout.timeout.connect(self._timed_out)
+        self._advance_timer = QTimer(self)
+        self._advance_timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._advance_timer.setSingleShot(True)
+        self._advance_timer.timeout.connect(self._next)
 
     def stop(self):
+        for item in [*self._pending, self._item]:
+            if item and item.get('cancel'):
+                item['cancel']()
         self._pending.clear()
         self._timeout.stop()
+        self._advance_timer.stop()
         player = self._active
         self._active = None
+        self._item = None
         self._advancing = False
         if player is not None:
             player.stop()
             player.deleteLater()
         self._set_activity(False)
 
-    def enqueue(self, paths):
+    def enqueue(self, paths, *, tag=None, guard=None, pause_ms=0, on_complete=None, on_cancel=None):
         if QThread.currentThread() != self.thread():
             raise RuntimeError('Audio must be queued on the Qt application thread')
-        self._pending.extend(paths)
+        paths = list(paths)
+        self._pending.extend(dict(path=path, tag=tag, guard=guard, pause=pause_ms,
+                                  cancel=on_cancel if i == len(paths)-1 else None,
+                                  complete=on_complete if i == len(paths)-1 else None)
+                             for i, path in enumerate(paths))
         if self._active is None and not self._advancing:
             self._next()
+
+    def cancel_tag(self, tag):
+        for item in [*self._pending, self._item]:
+            if item and item['tag'] == tag and item.get('cancel'):
+                item['cancel']()
+        self._pending = deque(item for item in self._pending if item['tag'] != tag)
+        if self._item and self._item['tag'] == tag:
+            self._timeout.stop()
+            self._advance_timer.stop()
+            player, self._active = self._active, None
+            self._item = None
+            if player is not None:
+                player.stop()
+                player.deleteLater()
+            self._advancing = True
+            self._advance_timer.start(0)
 
     def _next(self):
         self._advancing = False
@@ -80,7 +130,11 @@ class AudioPlayer(QObject):
             self._set_activity(False)
             self.drained.emit()
             return
-        self._path = self._pending.popleft()
+        self._item = self._pending.popleft()
+        if self._item['guard'] and not self._item['guard']():
+            self.cancel_tag(self._item['tag'])
+            return
+        self._path = self._item['path']
         # New instance isolates late error/end signals from the following clip.
         player = self._factory(self)
         self._active = player
@@ -127,7 +181,13 @@ class AudioPlayer(QObject):
             self.clip_failed.emit(path, error)
         else:
             self.clip_finished.emit(path)
-        QTimer.singleShot(0, self._next)
+            if self._item['complete']:
+                self._item['complete']()
+            self._item['cancel'] = None
+        if error and self._item['tag'] is not None:
+            self.cancel_tag(self._item['tag'])
+        else:
+            self._advance_timer.start(self._item['pause'])
 
 def get_player():
     app = QCoreApplication.instance()
@@ -137,17 +197,22 @@ def get_player():
         app._notification_audio = AudioPlayer(app)
     return app._notification_audio
 
-def play_message(message_id, language='ua', include_intro=True):
+def play_message(message_id, language='ua', include_intro=True, enabled_fragments=None):
     if language == 'none':
         return
-    get_player().enqueue(message_paths(message_id, language, include_intro))
+    paths = message_paths(message_id, language, include_intro, enabled_fragments)
+    if paths:
+        get_player().enqueue(paths, pause_ms=fragment_pause_ms())
 
-def play_warning(minutes=5, language='ua'):
+def play_warning(minutes=5, language='ua', enabled_fragments=None):
     """Existing alert and preview buttons keep this entry point."""
     if minutes not in (5, 10):
         raise ValueError('Unsupported notification interval')
     try:
-        play_message(f'power.outage_in_{minutes}_minutes', language)
+        if enabled_fragments is None:
+            play_message(f'power.outage_in_{minutes}_minutes', language)
+        else:
+            play_message(f'power.outage_in_{minutes}_minutes', language, enabled_fragments=enabled_fragments)
         return True
     except (OSError, ValueError, KeyError, RuntimeError):
         log.exception('Cannot queue outage audio')

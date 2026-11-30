@@ -1,17 +1,32 @@
 """Muted end-to-end MP3 check, also callable from a frozen application."""
 import json
+from time import perf_counter
 from pathlib import Path
 from PySide6.QtCore import QTimer
-from blackout_tracker.audio import AudioPlayer, message_paths
+from blackout_tracker.audio import AudioPlayer, message_paths, fragment_pause_ms
 
 
-def run_audio_check(app, report_path):
+def run_audio_check(app, report_path, messages=None, paths=None, pause_ms=0, preview=False):
     player = AudioPlayer(app)
     player.output.setMuted(True)
-    paths = [path for language in ('ua', 'en', 'de')
-             for minutes in (5, 10)
-             for path in message_paths(f'power.outage_in_{minutes}_minutes', language)]
+    messages = messages or ('power.outage_in_5_minutes', 'power.outage_in_10_minutes')
+    paths = paths if paths is not None else [path for language in ('ua', 'en', 'de')
+             for message in messages for path in message_paths(message, language)]
+    if preview:
+        from blackout_tracker.ui.settings_panel import SettingsPanel
+        from blackout_tracker.settings import normalize_settings
+        app._notification_audio = player
+        panel = SettingsPanel(normalize_settings({'audio_language': 'ua'}))
+        paths = message_paths('alert.air_raid', 'ua')
+        pause_ms = fragment_pause_ms()
     result = {'expected': [str(p) for p in paths], 'started': [], 'finished': [], 'errors': [], 'activity': []}
+    finished_times = []
+    result['gapsMs'] = []
+    def started(_path):
+        if finished_times:
+            result['gapsMs'].append(round((perf_counter() - finished_times[-1])*1000, 1))
+    player.clip_started.connect(started)
+    player.clip_finished.connect(lambda _path: finished_times.append(perf_counter()))
     player.activity_changed.connect(result['activity'].append)
     player.clip_started.connect(result['started'].append)
     player.clip_finished.connect(result['finished'].append)
@@ -24,7 +39,9 @@ def run_audio_check(app, report_path):
             return
         completed = True
         result['ok'] = (not timed_out and not result['errors'] and result['finished'] == result['expected']
-                        and result['activity'] == [True, False])
+                        and result['activity'] == [True, False]
+                        and all(gap >= pause_ms - 10 for gap in result['gapsMs']))
+        result['pauseMs'] = pause_ms
         result['timedOut'] = timed_out
         target = Path(report_path)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -33,5 +50,5 @@ def run_audio_check(app, report_path):
 
     player.drained.connect(finish)
     QTimer.singleShot(90000, lambda: finish(True))
-    QTimer.singleShot(0, lambda: player.enqueue(paths))
+    QTimer.singleShot(0, lambda: panel.scenario_previews['air_raid_started'].click() if preview else player.enqueue(paths, pause_ms=pause_ms))
     return app.exec()

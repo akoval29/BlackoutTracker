@@ -9,9 +9,11 @@ from blackout_tracker.ui.side_selector import SideSelector
 from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for, valid_group
 from blackout_tracker.audio import play_warning, play_message, load_registry
 from blackout_tracker.settings import SOUND_MESSAGES
+from blackout_tracker.air_alert_audio import SCENARIO_LABELS, THREAT_LABELS, play_scenario
 from blackout_tracker.version import VERSION
 from blackout_tracker.settings import WIDGET_STYLES, TOAST_TYPES, TOAST_POSITIONS, normalize_toasts
 from blackout_tracker.locations import children, location_path
+from blackout_tracker.ui.air_alert_card import AirAlertCard
 from blackout_tracker.ui.collapsible_panel import CollapsiblePanel
 from blackout_tracker.ui.tab_transition import TabTransition
 from blackout_tracker.ui.duration_input import DurationInput
@@ -31,7 +33,7 @@ class SettingsPanel(QWidget):
         title = QLabel('Налаштування')
         title.setStyleSheet('font-size: 20px; font-weight: 600;')
         header = QHBoxLayout()
-        header.setSpacing(14)
+        header.setSpacing(10)
         header.addWidget(title)
         self.tabs = QTabBar()
         self.tabs.setAccessibleName('Розділи налаштувань')
@@ -43,10 +45,10 @@ class SettingsPanel(QWidget):
         self.tabs.setStyleSheet(
             'QTabBar { background: transparent; }'
             'QTabBar::tab { color: #c0ccdc; background: transparent; font-size: 12px; '
-            'padding: 8px 10px; border-bottom: 2px solid transparent; }'
+            'padding: 7px 6px; border-bottom: 2px solid transparent; }'
             'QTabBar::tab:selected { color: #86e9cf; background: #304158; border-bottom-color: #86e9cf; }'
             'QTabBar::tab:hover { background: #34465e; }')
-        for name in ('Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас'):
+        for name in ('Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас', 'Повідомити про баг'):
             self.tabs.addTab(name)
         header.addWidget(self.tabs, 1)
         layout.addLayout(header)
@@ -127,10 +129,11 @@ class SettingsPanel(QWidget):
             self.location_selectors.append(selector)
             layout.addWidget(selector)
         layout.addWidget(location_hint)
-        self.location_note = QLabel('Довідник Alerts.in.ua. Отримання тривог ще не підключено.')
+        self.air_alert_card = AirAlertCard()
+        self.location_note = self.air_alert_card.details
         self.location_note.setWordWrap(True)
         self.location_note.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(self.location_note)
+        layout.addWidget(self.air_alert_card)
         self.region_selector = SideSelector('Регіон графіка', self)
         self.region_selector.setAccessibleName('Регіон графіка відключень')
         for key, title in REGIONS.items():
@@ -333,21 +336,28 @@ class SettingsPanel(QWidget):
             sound_row.addWidget(preview)
             layout.addLayout(sound_row)
         alert_layout = audio_group('Тривоги')
-        pending = QLabel('Сповіщення про тривоги ще не підключені.')
+        pending = QLabel('Сповіщення за актуальними даними Alerts.in.ua для вибраної локації.')
         pending.setWordWrap(True)
         pending.setStyleSheet('color: #9baac0; font-size: 12px;')
         alert_layout.addWidget(pending)
         app_layout = audio_group('Програма')
+        data_layout = audio_group('Доступність даних про тривоги')
         self.message_previews = {}
         self.sound_controls = {}
         for key, message_id in SOUND_MESSAGES.items():
-            layout = power_layout if message_id.startswith('power.') else app_layout
+            if message_id in ('alert.air_raid', 'alert.air_raid_ended'):
+                continue
+            layout = power_layout if message_id.startswith('power.') else alert_layout if message_id.startswith('alert.') else data_layout if message_id.startswith('data.') else app_layout
             row = QHBoxLayout()
             checkbox = QCheckBox()
             label = QLabel(load_registry()['messages'][message_id]['translations']['ua']['text'])
             label.setWordWrap(True)
             label.mouseReleaseEvent = lambda event, control=checkbox: control.click() if control.isEnabled() and event.button() == Qt.MouseButton.LeftButton else None
             checkbox.setAccessibleName(label.text())
+            if message_id == 'audio.sound_check':
+                label.setText(label.text() + ' (при запуску програми)')
+            elif message_id == 'audio.disabled':
+                label.setToolTip('Останнє підтвердження попередньою мовою при переході в беззвучний режим.')
             row.addWidget(checkbox)
             row.addWidget(label, 1)
             self.sound_controls[key] = checkbox
@@ -359,6 +369,41 @@ class SettingsPanel(QWidget):
             self.message_previews[message_id] = preview
             row.addWidget(preview)
             layout.addLayout(row)
+        self.scenario_controls = {}
+        self.scenario_previews = {}
+        self.threat_controls = {}
+        self.threat_previews = {}
+
+        def scenario_row(target, ident, title, controls, previews, scenario, threats=()):
+            row = QHBoxLayout()
+            checkbox = QCheckBox()
+            label = QLabel(title)
+            label.setWordWrap(True)
+            label.mouseReleaseEvent = lambda event: checkbox.click() if checkbox.isEnabled() and event.button() == Qt.MouseButton.LeftButton else None
+            checkbox.setAccessibleName(title)
+            checkbox.toggled.connect(self.changed)
+            controls[ident] = checkbox
+            row.addWidget(checkbox)
+            row.addWidget(label, 1)
+            button = QPushButton('Прослухати')
+            button.setFixedWidth(96)
+            button.setStyleSheet('font-size: 12px; padding: 7px;')
+            button.clicked.connect(lambda checked=False: self.preview_scenario(scenario, threats))
+            previews[ident] = button
+            row.addWidget(button)
+            target.addLayout(row)
+
+        for ident, title in SCENARIO_LABELS.items():
+            scenario_row(alert_layout, ident, title, self.scenario_controls, self.scenario_previews,
+                         ident, ('drones',) if ident == 'new_threats' else ())
+        threat_layout = audio_group('Варіанти повідомлень про загрози')
+        note = QLabel('Типи загроз додаються до початку тривоги або зміни рівня. Нові загрози можуть звучати окремо. Приклад загального сценарію нових загроз — безпілотники.')
+        note.setWordWrap(True)
+        note.setStyleSheet('color: #9baac0; font-size: 12px;')
+        threat_layout.addWidget(note)
+        for ident, title in THREAT_LABELS.items():
+            scenario_row(threat_layout, ident, title, self.threat_controls, self.threat_previews,
+                         'new_threats', (ident,))
         layout = audio_layout
         hint = QLabel('Сповіщення про електрику працюють за графіком. Увімкніть потрібні повідомлення; кнопка «Прослухати» відтворює обраний запис.')
         hint.setWordWrap(True)
@@ -406,18 +451,16 @@ class SettingsPanel(QWidget):
         layout.addWidget(self.update_button)
         alert_updates, layout = update_group('Оновлення повітряних тривог')
         self.updates_grid.addWidget(alert_updates, 1, 0)
-        alert_status = QLabel('Отримання повітряних тривог ще не підключено. '
-                              'Вибрана локація збережена; налаштування оновлення стануть доступними після підключення джерела.')
+        alert_status = QLabel('Перевірка кожні 15 секунд через спільний серверний кеш. '
+                              'Джерело: Alerts.in.ua. Можливі затримки оновлення даних.')
         alert_status.setWordWrap(True)
         alert_status.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(alert_status)
         self.auto_alert_updates = QCheckBox('Оновлювати автоматично')
-        self.auto_alert_updates.setEnabled(False)
-        self.auto_alert_updates.setToolTip('Потрібне підключення джерела повітряних тривог.')
+        self.auto_alert_updates.setToolTip('Автоматично перевіряти стан тривог кожні 15 секунд.')
         layout.addWidget(self.auto_alert_updates)
         self.alert_update_button = QPushButton('Перевірити зараз')
-        self.alert_update_button.setEnabled(False)
-        self.alert_update_button.setToolTip('Потрібне підключення джерела повітряних тривог.')
+        self.alert_update_button.setToolTip('Отримати стан тривог зі спільного кешу сервера.')
         layout.addWidget(self.alert_update_button)
         layout = section(f'BlackoutTracker · {VERSION}', 5)
         about = QLabel(
@@ -509,7 +552,7 @@ class SettingsPanel(QWidget):
             controls.addWidget(preview)
             body.addLayout(controls)
             if kind in ('air_raid', 'all_clear'):
-                hint = QLabel('Поки лише приклад: отримання тривог ще не підключено.')
+                hint = QLabel('Для вибраної локації, за актуальними даними Alerts.in.ua.')
                 hint.setWordWrap(True)
                 hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
                 body.addWidget(hint)
@@ -542,6 +585,10 @@ class SettingsPanel(QWidget):
         display_row.addWidget(self.toast_topmost)
         layout.addLayout(display_row)
         self.toasts_enabled.toggled.connect(self.sync_toast_controls)
+        from blackout_tracker.ui.bug_report_panel import BugReportPanel
+        layout = section('Повідомити про баг', 6)
+        self.bug_report = BugReportPanel(self)
+        layout.addWidget(self.bug_report)
         layout = self.root_layout
         self.error = QLabel()
         self.error.setWordWrap(True)
@@ -554,7 +601,7 @@ class SettingsPanel(QWidget):
         self.load(preferences)
         self.region_selector.currentIndexChanged.connect(self.region_changed)
         for signal in (self.queue_selector.currentTextChanged, self.interval.valueChanged,
-                       self.position.currentIndexChanged, self.widget_display.currentIndexChanged, self.widget_style.currentIndexChanged, self.widget_scale.valueChanged, self.topmost.toggled, self.notify_5.toggled, self.notify_10.toggled, self.auto_updates.toggled):
+                       self.position.currentIndexChanged, self.widget_display.currentIndexChanged, self.widget_style.currentIndexChanged, self.widget_scale.valueChanged, self.topmost.toggled, self.notify_5.toggled, self.notify_10.toggled, self.auto_updates.toggled, self.auto_alert_updates.toggled):
             signal.connect(self.changed)
         self.audio_language_group.buttonToggled.connect(self.audio_mode_changed)
         self.sync_audio_controls()
@@ -631,6 +678,13 @@ class SettingsPanel(QWidget):
 
     def selected_location(self):
         return next((s.currentData() for s in reversed(self.location_selectors) if s.currentData()), None)
+
+    def preview_scenario(self, scenario_id, threats=()):
+        try:
+            play_scenario(scenario_id, self.selected_audio_language(), threats)
+        except (OSError, ValueError, KeyError, RuntimeError):
+            self.error.setText('Не вдалося відтворити аудіо.')
+            self.error.show()
 
     def preview_message(self, message_id):
         try:
@@ -752,11 +806,18 @@ class SettingsPanel(QWidget):
             self.interval.setValue(preferences['refresh_minutes'])
             for key, checkbox in self.sound_controls.items():
                 checkbox.setChecked(preferences.get(key, False))
+            self.legacy_audio_fragments = dict(preferences.get('audio_fragments', {}))
+            self.legacy_alert_switches = {key: preferences.get(key, True) for key in ('notify_air_raid', 'notify_all_clear')}
+            for key, checkbox in self.scenario_controls.items():
+                checkbox.setChecked(preferences.get('audio_scenarios', {}).get(key, True))
+            for key, checkbox in self.threat_controls.items():
+                checkbox.setChecked(preferences.get('audio_threats', {}).get(key, True))
             self.notify_5.setChecked(preferences['notify_5_minutes'])
             self.notify_10.setChecked(preferences['notify_10_minutes'])
             self.audio_language_buttons.get(preferences.get('audio_language'), self.audio_language_buttons['ua']).setChecked(True)
             self.sync_audio_controls()
             self.auto_updates.setChecked(preferences.get('check_updates', True))
+            self.auto_alert_updates.setChecked(preferences.get('auto_alert_updates', True))
             self.toast_position.setCurrentIndex(self.toast_position.findData(preferences.get('toast_position', 'bottom-right')))
             self.toast_topmost.setChecked(preferences.get('toast_topmost', True))
             self.toasts_enabled.setChecked(preferences.get('toasts_enabled', True))
@@ -784,6 +845,10 @@ class SettingsPanel(QWidget):
 
     def values(self):
         return {**{key: checkbox.isChecked() for key, checkbox in self.sound_controls.items()}, 'toast_position': self.toast_position.currentData(),
+                **self.legacy_alert_switches,
+                'audio_fragments': self.legacy_audio_fragments,
+                'audio_scenarios': {key: checkbox.isChecked() for key, checkbox in self.scenario_controls.items()},
+                'audio_threats': {key: checkbox.isChecked() for key, checkbox in self.threat_controls.items()},
                 'toasts_enabled': self.toasts_enabled.isChecked(),
                 'toast_topmost': self.toast_topmost.isChecked(),
                 'toasts': {kind: {'enabled': enabled.isChecked(), 'seconds': seconds.value()}
@@ -792,6 +857,7 @@ class SettingsPanel(QWidget):
                 'refresh_minutes': self.interval.value(), 'notify_5_minutes': self.notify_5.isChecked(),
                 'notify_10_minutes': self.notify_10.isChecked(), 'overlay_position': self.position.currentData() or self.last_overlay_preset,
                 'audio_language': self.selected_audio_language(), 'check_updates': self.auto_updates.isChecked(),
+                'auto_alert_updates': self.auto_alert_updates.isChecked(),
                 'overlay_scale': self.widget_scale.value(), 'overlay_style': self.widget_style.currentData(),
                 'overlay_display': self.widget_display.currentData()}
 

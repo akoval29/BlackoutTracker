@@ -16,6 +16,16 @@ def event(title, status='scheduled'):
 
 
 class ToastTests(unittest.TestCase):
+    def test_air_alert_and_clear_respect_independent_switches(self):
+        preferences = normalize_settings({'toasts': {'air_raid': {'enabled': False}, 'all_clear': {'enabled': True}}})
+        self.toast.configure(preferences)
+        self.toast.enqueue([{'toast_kind': kind, 'title': title, 'description': 'м. Київ · Alerts.in.ua'}
+                            for kind, title in [('air_raid', 'Повітряна тривога'), ('all_clear', 'Відбій повітряної тривоги')]])
+        self.assertEqual(len(self.toast.active), 1)
+        card = self.toast.active[0]
+        self.assertEqual(card.category.text(), 'ВІДБІЙ ТРИВОГИ')
+        self.assertIn('Київ', card.description.text())
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])

@@ -28,7 +28,7 @@ class SettingsTabsTests(unittest.TestCase):
             self.assertEqual(panel.toast_position.currentData(), 'top-left')
             self.assertEqual(prefs['toast_position'], 'top-left')
             self.assertEqual([panel.tabs.tabText(i) for i in range(panel.tabs.count())],
-                             ['Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас'])
+                             ['Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас', 'Повідомити про баг'])
             self.assertFalse(enabled.isChecked())
             self.assertFalse(seconds.isEnabled())
             self.assertTrue(panel.toast_controls['emergency'][0].isChecked())
@@ -229,7 +229,7 @@ class SettingsTabsTests(unittest.TestCase):
                 bar.setValue(bar.maximum())
                 self.app.processEvents()
                 self.assertEqual([widget.mapToGlobal(QPoint()) for widget in headings], positions)
-                outer.resize(700, 1000)
+                outer.resize(700, 3000 if index == 3 else 1000)
                 self.app.processEvents()
                 self.app.processEvents()
                 self.assertEqual(bar.maximum(), 0)
@@ -261,7 +261,7 @@ class SettingsTabsTests(unittest.TestCase):
                 for ident, button in panel.message_previews.items():
                     button.click()
                     play.assert_called_with(ident, 'en')
-            self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 8)
+            self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 15)
             self.assertEqual(sum(b.isChecked() for b in panel.audio_language_buttons.values()), 1)
             self.assertEqual(len(saved), 1)
         finally:
@@ -277,6 +277,8 @@ class SettingsTabsTests(unittest.TestCase):
             preferences = normalize_settings(panel.values())
             panel.load(preferences)
             for key, ident in SOUND_MESSAGES.items():
+                if key not in panel.sound_controls:
+                    continue
                 self.assertTrue(preferences[key])
                 self.assertTrue(panel.sound_controls[key].isChecked())
                 self.assertEqual(panel.sound_controls[key].accessibleName(),

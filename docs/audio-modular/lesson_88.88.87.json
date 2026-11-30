@@ -1,0 +1,93 @@
+[
+  {
+    "text": {
+      "ua": "Планове відключення електрики через п'ять хвилин!",
+      "en": "A scheduled power outage will begin in five minutes!",
+      "de": "In fünf Minuten beginnt eine geplante Stromabschaltung!"
+    }
+  },
+  {
+    "text": {
+      "ua": "За графіком планове відключення електрики починається зараз!",
+      "en": "The scheduled power outage is due to begin now!",
+      "de": "Laut Zeitplan beginnt die geplante Stromabschaltung jetzt!"
+    }
+  },
+  {
+    "text": {
+      "ua": "Графік відключень електрики змінився. Перевірте оновлений розклад у застосунку.",
+      "en": "The power outage schedule has changed. Check the updated schedule in the app.",
+      "de": "Der Zeitplan für Stromabschaltungen hat sich geändert. Prüfen Sie den aktualisierten Zeitplan in der App."
+    }
+  },
+  {
+    "text": {
+      "ua": "За графіком електропостачання мають відновити через п'ять хвилин.",
+      "en": "According to the schedule, power should be restored in five minutes.",
+      "de": "Laut Zeitplan sollte die Stromversorgung in fünf Minuten wiederhergestellt werden."
+    }
+  },
+  {
+    "text": {
+      "ua": "За графіком період відключення електрики завершився.",
+      "en": "The scheduled power outage period has ended.",
+      "de": "Der geplante Zeitraum der Stromabschaltung ist beendet."
+    }
+  },
+  {
+    "text": {
+      "ua": "Дані про тривоги тимчасово недоступні. Перевірте офіційні повідомлення.",
+      "en": "Alert information is temporarily unavailable. Check official updates.",
+      "de": "Die Warnmeldungen sind vorübergehend nicht verfügbar. Prüfen Sie die offiziellen Meldungen."
+    }
+  },
+  {
+    "text": {
+      "ua": "Дані про тривоги застаріли. Поточний статус не підтверджено. Перевірте офіційні повідомлення.",
+      "en": "Alert information is out of date. The current status is unconfirmed. Check official updates.",
+      "de": "Die Warnmeldungen sind veraltet. Der aktuelle Status ist nicht bestätigt. Prüfen Sie die offiziellen Meldungen."
+    }
+  },
+  {
+    "text": {
+      "ua": "Отримання даних про тривоги відновлено.",
+      "en": "Alert information updates have resumed.",
+      "de": "Die Aktualisierung der Warnmeldungen wurde wieder aufgenommen."
+    }
+  },
+  {
+    "text": {
+      "ua": "Блекаут Трекер оновлено!",
+      "en": "Blackout Tracker has been updated!",
+      "de": "Blackout Tracker wurde aktualisiert!"
+    }
+  },
+  {
+    "text": {
+      "ua": "Доступне оновлення програми.",
+      "en": "An app update is available.",
+      "de": "Ein Update für die App ist verfügbar."
+    }
+  },
+  {
+    "text": {
+      "ua": "Перевірка звуку. Аудіосповіщення працюють.",
+      "en": "Sound check. Audio notifications are working.",
+      "de": "Soundtest. Die Audiobenachrichtigungen funktionieren."
+    }
+  },
+  {
+    "text": {
+      "ua": "Аудіосповіщення увімкнено.",
+      "en": "Audio notifications are enabled.",
+      "de": "Audiobenachrichtigungen sind aktiviert."
+    }
+  },
+  {
+    "text": {
+      "ua": "Аудіосповіщення вимкнено.",
+      "en": "Audio notifications are disabled.",
+      "de": "Audiobenachrichtigungen sind deaktiviert."
+    }
+  }
+]

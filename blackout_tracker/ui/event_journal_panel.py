@@ -86,7 +86,7 @@ class EventJournalPanel(QWidget):
                 widget.hide()
                 widget.deleteLater()
         if not journal.events:
-            self.cards.addWidget(text_label('Подій ще немає. Тут з’являться зміни графіка та екстрені відключення.',
+            self.cards.addWidget(text_label('Подій ще немає. Тут з’являться зміни графіка, тривоги та відбої.',
                                            'color: #c0ccdc; font-size: 13px; padding: 10px 0px;'))
         for event in reversed(journal.events):
             self.cards.addWidget(self.event_card(event))
@@ -110,6 +110,17 @@ class EventJournalPanel(QWidget):
             row.addWidget(text_label(value, 'color: #c0ccdc; font-size: 12px;'))
         row.itemAt(1).widget().setAlignment(Qt.AlignmentFlag.AlignRight)
         layout.addLayout(row)
+        if event.get('kind') == 'air_alert':
+            color = '#ff9b9b' if event.get('toast_kind') == 'air_raid' else '#86e9cf'
+            card.setStyleSheet('#eventCard { background: #2b3d53; border: 1px solid #526985; '
+                              f'border-left: 3px solid {color}; border-radius: 9px; }}')
+            layout.addWidget(text_label(event['title'], f'color: {color}; font-size: 15px; font-weight: 600;'))
+            layout.addWidget(text_label(event['location_name'], 'color: #d5dfed; font-size: 13px;'))
+            if event.get('started_at'):
+                started = datetime.fromisoformat(event['started_at'].replace('Z', '+00:00')).astimezone(KYIV_TIMEZONE)
+                layout.addWidget(text_label('Початок за джерелом: ' + started.strftime('%d.%m %H:%M'), 'color: #c0ccdc; font-size: 12px;'))
+            layout.addWidget(text_label(event['description'], 'color: #9fb5d0; font-size: 11px;'))
+            return card
         color = '#ffbd78' if event['after']['status'] == 'emergency' else '#86e9cf'
         layout.addWidget(text_label(event['title'], f'color: {color}; font-size: 15px; font-weight: 600;'))
         region = REGIONS.get(event['region'], event['region'])

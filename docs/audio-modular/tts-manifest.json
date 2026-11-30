@@ -1,0 +1,174 @@
+{
+  "tts-all.json": [
+    {
+      "position": 1,
+      "fragmentId": "v2.common.attention"
+    },
+    {
+      "position": 2,
+      "fragmentId": "v2.alert.air_raid"
+    },
+    {
+      "position": 3,
+      "fragmentId": "v2.alert.ongoing"
+    },
+    {
+      "position": 4,
+      "fragmentId": "v2.alert.yellow_level"
+    },
+    {
+      "position": 5,
+      "fragmentId": "v2.alert.red_level"
+    },
+    {
+      "position": 6,
+      "fragmentId": "v2.alert.raised_to_red"
+    },
+    {
+      "position": 7,
+      "fragmentId": "v2.alert.changed_to_yellow"
+    },
+    {
+      "position": 8,
+      "fragmentId": "v2.alert.partial_region"
+    },
+    {
+      "position": 9,
+      "fragmentId": "v2.alert.district"
+    },
+    {
+      "position": 10,
+      "fragmentId": "v2.alert.community"
+    },
+    {
+      "position": 11,
+      "fragmentId": "v2.instruction.shelter"
+    },
+    {
+      "position": 12,
+      "fragmentId": "v2.instruction.stay_sheltered"
+    },
+    {
+      "position": 13,
+      "fragmentId": "v2.instruction.official_updates"
+    },
+    {
+      "position": 14,
+      "fragmentId": "v2.instruction.check_local_status"
+    },
+    {
+      "position": 15,
+      "fragmentId": "v2.threat.drones"
+    },
+    {
+      "position": 16,
+      "fragmentId": "v2.threat.ballistic_missiles"
+    },
+    {
+      "position": 17,
+      "fragmentId": "v2.threat.cruise_missiles"
+    },
+    {
+      "position": 18,
+      "fragmentId": "v2.threat.unspecified_missiles"
+    },
+    {
+      "position": 19,
+      "fragmentId": "v2.threat.guided_aerial_bombs"
+    },
+    {
+      "position": 20,
+      "fragmentId": "v2.activity.tactical_aircraft"
+    },
+    {
+      "position": 21,
+      "fragmentId": "v2.activity.strategic_aircraft"
+    },
+    {
+      "position": 22,
+      "fragmentId": "v2.activity.mig31k_takeoff"
+    },
+    {
+      "position": 23,
+      "fragmentId": "v2.activity.air_defense"
+    },
+    {
+      "position": 24,
+      "fragmentId": "v2.alert.air_raid_ended"
+    },
+    {
+      "position": 25,
+      "fragmentId": "v2.alert.warning_lifted"
+    }
+  ],
+  "tts-new-only.json": [
+    {
+      "position": 1,
+      "fragmentId": "v2.alert.air_raid"
+    },
+    {
+      "position": 2,
+      "fragmentId": "v2.alert.ongoing"
+    },
+    {
+      "position": 3,
+      "fragmentId": "v2.alert.yellow_level"
+    },
+    {
+      "position": 4,
+      "fragmentId": "v2.alert.red_level"
+    },
+    {
+      "position": 5,
+      "fragmentId": "v2.alert.raised_to_red"
+    },
+    {
+      "position": 6,
+      "fragmentId": "v2.alert.changed_to_yellow"
+    },
+    {
+      "position": 7,
+      "fragmentId": "v2.alert.partial_region"
+    },
+    {
+      "position": 8,
+      "fragmentId": "v2.alert.district"
+    },
+    {
+      "position": 9,
+      "fragmentId": "v2.alert.community"
+    },
+    {
+      "position": 10,
+      "fragmentId": "v2.instruction.shelter"
+    },
+    {
+      "position": 11,
+      "fragmentId": "v2.instruction.stay_sheltered"
+    },
+    {
+      "position": 12,
+      "fragmentId": "v2.instruction.official_updates"
+    },
+    {
+      "position": 13,
+      "fragmentId": "v2.instruction.check_local_status"
+    },
+    {
+      "position": 14,
+      "fragmentId": "v2.threat.drones"
+    },
+    {
+      "position": 15,
+      "fragmentId": "v2.threat.ballistic_missiles"
+    },
+    {
+      "position": 16,
+      "fragmentId": "v2.threat.cruise_missiles"
+    },
+    {
+      "position": 17,
+      "fragmentId": "v2.threat.guided_aerial_bombs"
+    }
+  ]
+}

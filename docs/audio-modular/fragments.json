@@ -1,0 +1,227 @@
+[
+  {
+    "id": "v2.common.attention",
+    "text": {
+      "ua": "Увага!",
+      "en": "Attention!",
+      "de": "Achtung!"
+    },
+    "existingAudioId": "common.attention"
+  },
+  {
+    "id": "v2.alert.air_raid",
+    "text": {
+      "ua": "Повітряна тривога!",
+      "en": "Air raid alert!",
+      "de": "Luftalarm!"
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.ongoing",
+    "text": {
+      "ua": "Повітряна тривога триває.",
+      "en": "The air raid alert is still in effect.",
+      "de": "Der Luftalarm gilt weiterhin."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.yellow_level",
+    "text": {
+      "ua": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку.",
+      "en": "Yellow threat level. Warning of a possible aerial threat.",
+      "de": "Gelbe Warnstufe. Warnung vor einer möglichen Bedrohung aus der Luft."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.red_level",
+    "text": {
+      "ua": "Червоний рівень загрози.",
+      "en": "Red threat level.",
+      "de": "Rote Warnstufe."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.raised_to_red",
+    "text": {
+      "ua": "Рівень загрози підвищено до червоного.",
+      "en": "The threat level has been raised to red.",
+      "de": "Die Warnstufe wurde auf Rot erhöht."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.changed_to_yellow",
+    "text": {
+      "ua": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним.",
+      "en": "The threat level has changed to yellow. The warning remains in effect.",
+      "de": "Die Warnstufe wurde auf Gelb geändert. Die Warnung gilt weiterhin."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.partial_region",
+    "text": {
+      "ua": "У частині вибраної області діє попередження про повітряну небезпеку.",
+      "en": "An aerial threat warning is in effect in part of the selected region.",
+      "de": "In einem Teil der ausgewählten Region gilt eine Warnung vor einer Bedrohung aus der Luft."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.district",
+    "text": {
+      "ua": "У вибраному районі оголошено повітряну тривогу!",
+      "en": "An air raid alert has been issued for the selected district!",
+      "de": "Für den ausgewählten Bezirk wurde Luftalarm ausgelöst!"
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.alert.community",
+    "text": {
+      "ua": "У вибраній громаді оголошено повітряну тривогу!",
+      "en": "The selected municipality is under an air raid alert!",
+      "de": "Für die ausgewählte Gemeinde wurde Luftalarm ausgelöst!"
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.instruction.shelter",
+    "text": {
+      "ua": "Прямуйте в укриття!",
+      "en": "Proceed to a shelter!",
+      "de": "Begeben Sie sich in einen Schutzraum!"
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.instruction.stay_sheltered",
+    "text": {
+      "ua": "Залишайтеся в укритті.",
+      "en": "Stay in a shelter.",
+      "de": "Bleiben Sie im Schutzraum."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.instruction.official_updates",
+    "text": {
+      "ua": "Стежте за офіційними повідомленнями.",
+      "en": "Follow official updates.",
+      "de": "Beachten Sie die offiziellen Mitteilungen."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.instruction.check_local_status",
+    "text": {
+      "ua": "Перевірте статус свого району або громади.",
+      "en": "Check the status of your district or municipality.",
+      "de": "Prüfen Sie den Status Ihres Bezirks oder Ihrer Gemeinde."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.threat.drones",
+    "text": {
+      "ua": "Повідомлено про загрозу безпілотників.",
+      "en": "A drone threat has been reported.",
+      "de": "Eine Drohnenbedrohung wurde gemeldet."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.threat.ballistic_missiles",
+    "text": {
+      "ua": "Повідомлено про загрозу застосування балістичних ракет.",
+      "en": "A ballistic missile threat has been reported.",
+      "de": "Eine Bedrohung durch ballistische Raketen wurde gemeldet."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.threat.cruise_missiles",
+    "text": {
+      "ua": "Повідомлено про загрозу крилатих ракет.",
+      "en": "A cruise missile threat has been reported.",
+      "de": "Eine Bedrohung durch Marschflugkörper wurde gemeldet."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.threat.unspecified_missiles",
+    "text": {
+      "ua": "Повідомлено про ракетну загрозу.",
+      "en": "A missile threat has been reported.",
+      "de": "Es wurde eine Raketenbedrohung gemeldet."
+    },
+    "existingAudioId": "threat.unspecified_missiles"
+  },
+  {
+    "id": "v2.threat.guided_aerial_bombs",
+    "text": {
+      "ua": "Повідомлено про загрозу керованих авіаційних бомб.",
+      "en": "A threat from guided aerial bombs has been reported.",
+      "de": "Eine Bedrohung durch gelenkte Fliegerbomben wurde gemeldet."
+    },
+    "existingAudioId": null
+  },
+  {
+    "id": "v2.activity.tactical_aircraft",
+    "text": {
+      "ua": "Повідомлено про активність тактичної авіації.",
+      "en": "Tactical aircraft activity has been reported.",
+      "de": "Es wurden Aktivitäten taktischer Militärflugzeuge gemeldet."
+    },
+    "existingAudioId": "activity.tactical_aircraft"
+  },
+  {
+    "id": "v2.activity.strategic_aircraft",
+    "text": {
+      "ua": "Повідомлено про активність стратегічної авіації.",
+      "en": "Strategic aircraft activity has been reported.",
+      "de": "Es wurden Aktivitäten strategischer Militärflugzeuge gemeldet."
+    },
+    "existingAudioId": "activity.strategic_aircraft"
+  },
+  {
+    "id": "v2.activity.mig31k_takeoff",
+    "text": {
+      "ua": "Повідомлено про зліт літака МіГ тридцять один ка.",
+      "en": "The takeoff of a MiG thirty-one K aircraft has been reported.",
+      "de": "Der Start eines Flugzeugs vom Typ MiG einunddreißig K wurde gemeldet."
+    },
+    "existingAudioId": "activity.mig31k_takeoff"
+  },
+  {
+    "id": "v2.activity.air_defense",
+    "text": {
+      "ua": "Повідомлено про роботу протиповітряної оборони.",
+      "en": "Air defense activity has been reported.",
+      "de": "Es wurden Aktivitäten der Luftabwehr gemeldet."
+    },
+    "existingAudioId": "activity.air_defense"
+  },
+  {
+    "id": "v2.alert.air_raid_ended",
+    "text": {
+      "ua": "Відбій повітряної тривоги для вибраної території.",
+      "en": "The air raid alert has ended for your selected area.",
+      "de": "Der Luftalarm für das ausgewählte Gebiet wurde aufgehoben."
+    },
+    "existingAudioId": "alert.air_raid_ended"
+  },
+  {
+    "id": "v2.alert.warning_lifted",
+    "text": {
+      "ua": "Попередження про загрозу знято для вибраної території.",
+      "en": "The threat warning has been lifted for your selected area.",
+      "de": "Die Gefahrenwarnung für das ausgewählte Gebiet wurde aufgehoben."
+    },
+    "existingAudioId": "alert.warning_lifted"
+  }
+]

@@ -24,6 +24,15 @@ class FakePlayer(QObject):
     def stop(self): self.playing = False
 
 class AudioTests(unittest.TestCase):
+    def test_messages_and_warning_previews_use_configured_pause(self):
+        from blackout_tracker.audio import fragment_pause_ms
+        with patch('blackout_tracker.audio.get_player') as get:
+            for language in ('ua', 'en', 'de'):
+                play_message('alert.air_raid', language)
+                get().enqueue.assert_called_with(message_paths('alert.air_raid', language), pause_ms=fragment_pause_ms())
+                play_warning(5, language)
+                get().enqueue.assert_called_with(message_paths('power.outage_in_5_minutes', language), pause_ms=fragment_pause_ms())
+
     def test_silent_mode_never_queues_audio(self):
         with patch('blackout_tracker.audio.get_player') as player:
             play_warning(5, 'none')
@@ -48,21 +57,27 @@ class AudioTests(unittest.TestCase):
         registry = load_registry()
         self.assertEqual(len(registry['messages']), 36)
         paths = []
-        for ident, message in registry['messages'].items():
+        for ident, message in {**registry['messages'], **registry['fragments']}.items():
             self.assertEqual(set(message['translations']), {'ua', 'en', 'de'})
             for lang, translation in message['translations'].items():
+                resolved = message_paths(ident, lang, False)
+                if 'fragmentIds' in message:
+                    self.assertEqual(resolved, [p for fragment in message['fragmentIds'] for p in message_paths(fragment, lang, False)])
+                    continue
                 path = message_paths(ident, lang, False)[0]
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), translation['sha256'])
                 paths.append(path)
-        self.assertEqual(len(set(paths)), 108)
+        self.assertEqual(len(set(paths)), 120)
+        self.assertEqual(set(paths), set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
 
     def test_intro_and_language_aliases(self):
         for lang, alias in [('ua', 'uk-UA'), ('en', 'en-US'), ('de', 'de-DE')]:
             paths = message_paths('power.outage_in_5_minutes', alias)
-            self.assertEqual(paths, [AUDIO_DIRECTORY.resolve() / lang / 'common_attention.mp3',
-                                    AUDIO_DIRECTORY.resolve() / lang / 'power_outage_in_5_minutes.mp3'])
+            self.assertEqual(paths, [message_paths('common.attention', lang, False)[0],
+                                    AUDIO_DIRECTORY.resolve() / lang / 'power_outage_starts_in_5_minutes.mp3'])
         self.assertEqual(len(message_paths('app.updated')), 1)
-        self.assertEqual(len(message_paths('alert.air_raid', include_intro=False)), 1)
+        self.assertEqual(len(message_paths('alert.air_raid', include_intro=False)), 2)
+        self.assertEqual(message_paths('alert.air_raid'), [message_paths(ident, include_intro=False)[0] for ident in ('v2.common.attention', 'v2.alert.air_raid', 'v2.instruction.shelter')])
         with self.assertRaises(ValueError): message_paths('app.updated', 'xx')
         with self.assertRaises(KeyError): message_paths('missing')
 
@@ -117,3 +132,26 @@ class AudioTests(unittest.TestCase):
                 self.assertTrue(play_warning(minutes))
                 play.assert_called_with(f'power.outage_in_{minutes}_minutes', 'ua')
         with self.assertRaises(ValueError): play_warning(7)
+
+    def test_cancelling_alert_preserves_other_queued_audio(self):
+        player = self.make_player()
+        player.enqueue([Path('attention.mp3'), Path('old-alert.mp3')], tag='air-alert')
+        player.enqueue([Path('power.mp3')])
+        player.cancel_tag('air-alert')
+        self.app.processEvents()
+        self.assertEqual(player._path, Path('power.mp3'))
+        self.assertEqual(len(player._pending), 0)
+        player.stop()
+
+    def test_guard_rechecked_before_following_fragment(self):
+        player = self.make_player()
+        valid = [True]
+        done = []
+        player.enqueue([Path('intro.mp3'), Path('stale.mp3')], tag='air-alert',
+                       guard=lambda: valid[0], on_complete=lambda: done.append(True))
+        valid[0] = False
+        player._finish(player._active)
+        self.app.processEvents()
+        self.app.processEvents()
+        self.assertIsNone(player._active)
+        self.assertFalse(done)

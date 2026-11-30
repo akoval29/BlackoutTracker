@@ -1,0 +1,16 @@
+[
+  {
+    "text": {
+      "ua": "Планове відключення електрики через десять хвилин!",
+      "en": "A scheduled power outage will begin in ten minutes!",
+      "de": "In zehn Minuten beginnt eine geplante Stromabschaltung!"
+    }
+  },
+  {
+    "text": {
+      "ua": "Графік відключень електрики тимчасово недоступний.",
+      "en": "The power outage schedule is temporarily unavailable.",
+      "de": "Der Zeitplan für Stromabschaltungen ist vorübergehend nicht verfügbar."
+    }
+  }
+]
