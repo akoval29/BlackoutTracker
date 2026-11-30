@@ -3,6 +3,7 @@ from blackout_tracker.event_journal import EventJournal
 from blackout_tracker.ui.event_journal_panel import EventJournalPanel
 from blackout_tracker.ui.event_toast import EventToast
 import json
+import sys
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
 from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
@@ -12,12 +13,13 @@ from blackout_tracker.ui.schedule_chart import ScheduleChart
 from blackout_tracker.ui.side_selector import SideSelector
 from blackout_tracker.ui.outside_click_monitor import OutsideClickMonitor
 from blackout_tracker.regions import DEFAULT_REGION, REGIONS
-from blackout_tracker.schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, parse_timestamp
+from blackout_tracker.schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, parse_timestamp, widget_color
 from blackout_tracker.resources import load_app_icon
 from blackout_tracker.storage import save_json_atomic
 from blackout_tracker.ui.settings_panel import SettingsPanel
 from blackout_tracker.audio import play_warning, get_player
 from blackout_tracker.ui.countdown_widget import CountdownWidget
+from blackout_tracker.ui.taskbar_timer import TaskbarTimer
 from blackout_tracker.schedule_worker import ScheduleFetchWorker
 
 
@@ -30,11 +32,15 @@ class MainWindow(QMainWindow):
         self.group = self.preferences['group']
         self.event_journal = EventJournal(folder / 'events.json')
         self.event_toast = EventToast(self)
+        self.event_toast.configure(self.preferences)
         self.alerts = AlertState()
         self.overlay = CountdownWidget()
+        self.taskbar_timer = TaskbarTimer(self)
         self.audio_active = False
         self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.preferences['overlay_topmost'])
         self.overlay.dismissed.connect(self.dismiss_overlay)
+        self.overlay.activated.connect(self.toggle_from_overlay)
+        self.overlay.dragged.connect(self.save_overlay_coordinates)
         self.widget_manually_enabled = self.preferences['overlay_enabled']
         self.schedule = None
         self.schedule_worker = None
@@ -66,6 +72,7 @@ class MainWindow(QMainWindow):
         self.drawer_clip.setObjectName('drawerClip')
         self.drawer_clip.setStyleSheet('#drawerClip { background: transparent; }')
         self.settings_panel = SettingsPanel(self.preferences)
+        self.settings_panel.toast_preview_requested.connect(self.event_toast.preview)
         self.settings_panel.setObjectName('settingsPanel')
         self.settings_panel.setStyleSheet('#settingsPanel { background: #2b394c; } QCheckBox { background: transparent; }')
         self.drawer_pages = QStackedWidget(self.drawer_clip)
@@ -86,7 +93,7 @@ class MainWindow(QMainWindow):
         self.drawer_pages.addWidget(self.settings_scroll)
         self.drawer_pages.addWidget(self.journal_panel)
         self.settings_panel.saved.connect(self.apply_settings)
-        self.settings_panel.position_requested.connect(self.show_overlay)
+        self.settings_panel.position_requested.connect(self.select_overlay_preset)
         self.drawer_clip.hide()
         layout = QVBoxLayout(root)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
@@ -344,6 +351,10 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
+        if self.taskbar_timer.changing:
+            if hasattr(self, 'outside_clicks') and not self.isMinimized():
+                self.outside_clicks.start()
+            return
         if not self.expanded:
             self.panel_height = 0.0
             self.anchor(animate=True)
@@ -361,6 +372,8 @@ class MainWindow(QMainWindow):
         if not self.isVisible():
             return
         widgets = [self.main_panel]
+        if self.overlay.isVisible():
+            widgets.append(self.overlay)
         if self.drawer_clip.isVisible():
             widgets.append(self.drawer_clip)
         for selector in self.settings_panel.findChildren(SideSelector):
@@ -371,7 +384,37 @@ class MainWindow(QMainWindow):
         for widget in widgets:
             if QRect(widget.mapToGlobal(QPoint()), widget.size()).contains(point):
                 return
-        self.hide_to_tray()
+        # A taskbar window uses normal Windows activation/minimization.
+        # Outside clicks only dismiss the tray-only popup mode.
+        if not self.taskbar_timer.enabled:
+            self.hide_to_tray()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        taskbar = getattr(self, 'taskbar_timer', None)
+        if (event.type() == QEvent.Type.WindowStateChange and taskbar
+                and taskbar.enabled and not taskbar.changing
+                and event.oldState() & Qt.WindowState.WindowMinimized
+                and not self.isMinimized()):
+            QTimer.singleShot(0, self.reveal_compact)
+
+    def nativeEvent(self, event_type, message):
+        taskbar = getattr(self, 'taskbar_timer', None)
+        if (sys.platform == 'win32' and taskbar and taskbar.enabled
+                and not taskbar.changing and not getattr(self, '_native_minimizing', False)):
+            import ctypes
+            from ctypes import wintypes
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message == 0x0112:  # WM_SYSCOMMAND
+                command = msg.wParam & 0xFFF0
+                if command == 0xF020 and not self.isMinimized():  # SC_MINIMIZE
+                    self.hide_to_tray()
+                    return True, 0
+                if command == 0xF120 and self.isMinimized():  # SC_RESTORE
+                    self.panel_height = 0.0
+                    self.drawer_reveal = 0.0
+                    self.arrange_panels()
+        return super().nativeEvent(event_type, message)
 
     def eventFilter(self, watched, event):
         if self.isVisible() and event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
@@ -465,7 +508,7 @@ class MainWindow(QMainWindow):
         else:
             self.countdown.setText('∞')
             self.target.setText('Очікуємо наступну відому подію')
-        countdown_size = 56 if self.countdown.text() == '∞' else 40
+        countdown_size = 40
         self.countdown.setStyleSheet(f'font-size: {countdown_size}px; font-weight: 650; color: {color};')
         self.tray.setToolTip(f'{REGIONS[self.region]} · Черга {self.group}\n{label}\n{self.countdown.text()}')
         self.chart.set_schedule(self.schedule, now)
@@ -480,8 +523,12 @@ class MainWindow(QMainWindow):
         if not self.quitting:
             notify_minutes = tuple(minutes for minutes in (5, 10) if self.preferences[f'notify_{minutes}_minutes'])
             visible, sound = self.alerts.evaluate(self.schedule, now, self.group, self.widget_manually_enabled, notify_minutes)
-            if (visible and self.widget_manually_enabled) or self.audio_active:
-                self.overlay.present(label, self.countdown.text(), color, self.preferences['overlay_position'])
+            display = self.preferences.get('overlay_display', 'widget')
+            enabled = (visible and self.widget_manually_enabled) or self.audio_active
+            self.taskbar_timer.present(self.countdown.text(), widget_color(self.schedule, now),
+                                       enabled and display in ('taskbar', 'both'))
+            if enabled and display in ('widget', 'both'):
+                self.overlay.present(label, self.countdown.text(), widget_color(self.schedule, now), self.preferences['overlay_position'], self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), self.preferences.get('overlay_style', 'gradient'))
             else:
                 self.overlay.hide()
             self.sync_widget_button()
@@ -497,12 +544,22 @@ class MainWindow(QMainWindow):
         self.tick()
 
     def sync_widget_button(self):
-        visible = self.overlay.isVisible()
+        visible = self.overlay.isVisible() or self.taskbar_timer.enabled
         self.widget_button.setText('Віджет: вкл' if visible else 'Віджет: викл')
         self.widget_button.setToolTip('Приховати віджет' if visible else 'Показати віджет')
 
-    def set_overlay_enabled(self, enabled):
-        updated = dict(self.preferences, overlay_enabled=enabled)
+    def save_overlay_coordinates(self, x, y):
+        if self.set_overlay_enabled(True, overlay_coordinates=[x, y]):
+            self.overlay.last_position = (self.preferences['overlay_position'], (x, y))
+            self.settings_panel.load_overlay_position(self.preferences)
+
+    def select_overlay_preset(self):
+        if self.set_overlay_enabled(True, overlay_coordinates=None):
+            self.alerts.dismissed = None
+            self.tick()
+
+    def set_overlay_enabled(self, enabled, **changes):
+        updated = dict(self.preferences, overlay_enabled=enabled, **changes)
         try:
             save_json_atomic(self.folder / 'settings.json', updated)
         except OSError as exc:
@@ -518,6 +575,8 @@ class MainWindow(QMainWindow):
             self.tick()
             return
         self.alerts.dismiss()
+        self.taskbar_timer.present(self.countdown.text(), self.taskbar_timer.last_color or '#5ee0af', False)
+        self.overlay.hide()
         self.sync_widget_button()
 
     def show_overlay(self):
@@ -527,7 +586,7 @@ class MainWindow(QMainWindow):
         self.tick()
 
     def toggle_overlay(self):
-        if self.overlay.isVisible():
+        if self.overlay.isVisible() or self.taskbar_timer.enabled:
             self.overlay.hide()
             self.dismiss_overlay()
         else:
@@ -585,8 +644,10 @@ class MainWindow(QMainWindow):
     def apply_settings(self, updated):
         updated = dict(updated)
         updated['overlay_enabled'] = self.preferences['overlay_enabled']
+        updated['overlay_coordinates'] = self.preferences.get('overlay_coordinates')
         if updated['overlay_position'] != self.preferences['overlay_position']:
             updated['overlay_enabled'] = True
+            updated['overlay_coordinates'] = None
         try:
             save_json_atomic(self.folder / 'settings.json', updated)
         except OSError as exc:
@@ -603,6 +664,9 @@ class MainWindow(QMainWindow):
             self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, updated['overlay_topmost'])
         self.preferences = updated
         self.group = updated['group']
+        self.event_toast.configure(updated)
+        if updated['audio_language'] == 'none':
+            self.audio_player.stop()
         self.region = updated['region']
         self.poll_timer.start(updated['refresh_minutes'] * 60_000)
         if group_changed:
@@ -615,6 +679,12 @@ class MainWindow(QMainWindow):
         self.tick()
         if group_changed:
             self.refresh()
+
+    def toggle_from_overlay(self):
+        if self.isVisible() and not self.isMinimized() and not self.hiding_to_tray:
+            self.hide_to_tray()
+        else:
+            self.reveal_compact()
 
     def reveal_compact(self):
         self.panel_animation.stop()
@@ -644,7 +714,8 @@ class MainWindow(QMainWindow):
             self.reveal()
 
     def hide_to_tray(self):
-        if not QSystemTrayIcon.isSystemTrayAvailable() or not self.isVisible() or self.hiding_to_tray:
+        if ((not self.taskbar_timer.enabled and not QSystemTrayIcon.isSystemTrayAvailable())
+                or not self.isVisible() or self.isMinimized() or self.hiding_to_tray):
             return
         for selector in self.settings_panel.findChildren(SideSelector):
             selector.menu.dismiss(animated=False)
@@ -662,7 +733,14 @@ class MainWindow(QMainWindow):
     def finish_tray_animation(self):
         if not self.hiding_to_tray:
             return
-        self.hide()
+        if self.taskbar_timer.enabled:
+            self._native_minimizing = True
+            try:
+                self.showMinimized()
+            finally:
+                self._native_minimizing = False
+        else:
+            self.hide()
         self.hiding_to_tray = False
         self.settings_open = False
         self.expanded = False
@@ -680,6 +758,7 @@ class MainWindow(QMainWindow):
             event.ignore()
 
     def quit_app(self):
+        self.taskbar_timer.enabled = False
         self.pending_drawer_page = None
         self.quitting = True
         if hasattr(self, 'updates') and self.updates.worker is not None:

@@ -3,7 +3,7 @@ import json
 import unittest
 from datetime import datetime
 from pathlib import Path
-from blackout_tracker.schedule import KYIV_TIMEZONE, parse_schedule_response, get_schedule_state, is_schedule_fresh
+from blackout_tracker.schedule import KYIV_TIMEZONE, parse_schedule_response, get_schedule_state, is_schedule_fresh, widget_color
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,6 +18,12 @@ class ScheduleTests(unittest.TestCase):
 
     def test_half_hour_intervals(self):
         self.assertEqual(self.schedule['days'][1]['intervals'], [[420, 690, 'off'], [1020, 1260, 'off']])
+
+    def test_widget_colors_switch_only_at_outage_boundaries(self):
+        for hour, minute in ((5, 0), (6, 30), (6, 59), (11, 30)):
+            self.assertEqual(widget_color(self.schedule, self.at(26, hour, minute)), '#5ee0af')
+        for hour, minute in ((7, 0), (9, 0), (11, 29)):
+            self.assertEqual(widget_color(self.schedule, self.at(26, hour, minute)), '#f87171')
 
     def test_boundaries(self):
         self.assertIn('відключення', get_schedule_state(self.schedule, self.at(25, 10, 29))[0])

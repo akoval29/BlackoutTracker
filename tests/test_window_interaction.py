@@ -47,6 +47,116 @@ class WindowInteractionTests(unittest.TestCase):
                 window.tray.hide()
                 window.deleteLater()
 
+    def test_overlay_click_toggles_main_window(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.ui.main_window.QSystemTrayIcon.isSystemTrayAvailable', return_value=True):
+            window = MainWindow(Path(directory), '6.1')
+            try:
+                window.hide()
+                window.overlay.activated.emit()
+                window.outside_clicks.stop()
+                window.panel_animation.setCurrentTime(260)
+                self.assertTrue(window.isVisible())
+                self.assertFalse(window.expanded)
+                window.outside_pressed(window.overlay.geometry().center())
+                self.assertFalse(window.hiding_to_tray)
+                window.overlay.activated.emit()
+                window.panel_animation.setCurrentTime(260)
+                self.assertFalse(window.isVisible())
+                window.overlay.activated.emit()
+                window.outside_clicks.stop()
+                self.assertTrue(window.isVisible())
+            finally:
+                window.hide()
+                window.overlay.hide()
+                window.tray.hide()
+                window.deleteLater()
+
+    def test_taskbar_display_modes_and_activation(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):
+            window = MainWindow(Path(directory), '6.1')
+            try:
+                selector = window.settings_panel.widget_display
+                selector.setCurrentIndex(selector.findData('taskbar'))
+                self.assertTrue(window.taskbar_timer.enabled)
+                self.assertTrue(window.isMinimized())
+                self.assertFalse(window.overlay.isVisible())
+                self.assertNotIsInstance(window.taskbar_timer, type(window.overlay))
+                self.assertEqual(load_settings(Path(directory) / 'settings.json', '6.1')['overlay_display'], 'taskbar')
+                window.showNormal()
+                self.app.processEvents()
+                window.outside_clicks.stop()
+                self.assertFalse(window.isMinimized())
+                self.assertFalse(window.expanded)
+                window.outside_pressed(QPoint(-10000, -10000))
+                self.assertFalse(window.isMinimized())
+                window.panel_animation.setCurrentTime(260)
+                window.hide_to_tray()
+                self.assertFalse(window.isMinimized())
+                window.panel_animation.setCurrentTime(130)
+                self.assertGreater(window.panel_height, 0)
+                window.panel_animation.setCurrentTime(260)
+                self.assertTrue(window.isMinimized())
+                self.assertTrue(window.isVisible())
+                window.showNormal()
+                self.app.processEvents()
+                window.outside_clicks.stop()
+                window.panel_animation.setCurrentTime(260)
+                height = window.panel_height
+                window.toggle_overlay()
+                self.assertEqual(window.panel_height, height)
+                self.assertFalse(window.isMinimized())
+                window.show_overlay()
+                self.assertEqual(window.panel_height, height)
+                selector.setCurrentIndex(selector.findData('both'))
+                self.assertTrue(window.overlay.isVisible())
+                window.overlay.dismiss()
+                self.assertFalse(window.overlay.isVisible())
+                window.show_overlay()
+                selector.setCurrentIndex(selector.findData('widget'))
+                self.assertTrue(window.overlay.isVisible())
+                self.assertFalse(window.taskbar_timer.enabled)
+                self.assertEqual(window.windowType(), Qt.WindowType.Tool)
+            finally:
+                window.hide()
+                window.overlay.hide()
+                window.tray.hide()
+                window.deleteLater()
+
+    def test_custom_position_persists_and_preset_resets_it(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):
+            windows = []
+            try:
+                first = MainWindow(Path(directory), '6.1')
+                windows.append(first)
+                first.save_overlay_coordinates(120, 100)
+                first.settings_panel.widget_scale.setValue(150)
+                first.settings_panel.widget_style.setCurrentIndex(first.settings_panel.widget_style.findData('capsule'))
+                self.assertEqual(first.overlay.widget_style, 'capsule')
+                self.assertEqual(first.overlay.timer.font().pixelSize(), 22)
+                self.assertEqual(first.settings_panel.position.currentIndex(), -1)
+                first.apply_settings(first.settings_panel.values())
+                first.overlay.hide()
+                second = MainWindow(Path(directory), '6.1')
+                windows.append(second)
+                self.assertEqual(second.preferences['overlay_coordinates'], [120, 100])
+                self.assertEqual(second.preferences['overlay_scale'], 150)
+                self.assertEqual(second.preferences['overlay_style'], 'capsule')
+                self.assertEqual(second.overlay.widget_style, 'capsule')
+                self.assertEqual(second.settings_panel.widget_scale.value(), 150)
+                self.assertEqual(second.overlay.pos(), QPoint(120, 100))
+                self.assertEqual(second.settings_panel.position.currentIndex(), -1)
+                second.settings_panel.position.setCurrentIndex(0)
+                second.settings_panel.position.activated.emit(second.settings_panel.position.currentIndex())
+                self.assertIsNone(load_settings(Path(directory) / 'settings.json', '6.1')['overlay_coordinates'])
+                second.overlay.position_animation.setCurrentTime(500)
+                self.assertNotEqual(second.overlay.pos(), QPoint(120, 100))
+            finally:
+                for window in windows:
+                    window.hide()
+                    window.overlay.hide()
+                    window.tray.hide()
+                    window.deleteLater()
+
     def test_audio_temporarily_reveals_widget_and_restores_preferences(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):
             window = MainWindow(Path(directory), '6.1')

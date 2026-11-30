@@ -19,6 +19,10 @@ class JournalScrollingTests(unittest.TestCase):
             try:
                 window.show()
                 QTest.qWait(300)
+                # Capture the settled geometry, not a penultimate animation frame
+                # when the full Qt test suite is under load.
+                window.panel_animation.setCurrentTime(window.panel_animation.duration())
+                app.processEvents()
                 main_geometry = window.main_panel.geometry()
                 window.configure()
                 QTest.qWait(300)

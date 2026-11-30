@@ -4,3 +4,6 @@ build/
 dist/
 *.spec
 *.log
+token
+/secrets/
+/token.txt

@@ -1,2 +1,2 @@
 """Single source of truth for application and portable archive versions."""
-VERSION = '1.1.0'
+VERSION = '1.2.0'

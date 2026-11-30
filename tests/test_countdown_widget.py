@@ -1,5 +1,7 @@
 import os
 import unittest
+from types import SimpleNamespace
+from PySide6.QtCore import QPoint, QPointF, Qt
 from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -12,7 +14,112 @@ class OverlayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
-        cls.app.setStyleSheet(APP_STYLESHEET)
+        if cls.app.styleSheet() != APP_STYLESHEET:
+            cls.app.setStyleSheet(APP_STYLESHEET)
+
+    def test_all_styles_scale_and_keep_custom_position(self):
+        from blackout_tracker.settings import WIDGET_STYLES
+        widget = CountdownWidget()
+        try:
+            for style in WIDGET_STYLES:
+                with self.subTest(style=style):
+                    widget.hide()
+                    widget.present('До відключення', '01:00:00', '#5ee0af', coordinates=[100, 100], style=style)
+                    small = widget.size()
+                    widget.present('До відключення', '01:00:00', '#f87171', coordinates=[100, 100], scale=200, style=style)
+                    self.assertGreater(widget.width(), small.width())
+                    self.assertGreater(widget.height(), small.height())
+                    self.assertEqual(widget.pos(), QPoint(100, 100))
+                    self.assertEqual(widget.caption.isVisible(), style == 'card')
+                    self.assertFalse(widget.grab().isNull())
+        finally:
+            widget.hide()
+            widget.deleteLater()
+
+    def test_scale_resizes_background_and_infinity_uses_timer_font(self):
+        widget = CountdownWidget()
+        try:
+            widget.present('Timer', '01:00:00', '#5ee0af')
+            size = widget.size()
+            font = widget.timer.font().pixelSize()
+            widget.present('Timer', '∞', '#5ee0af')
+            self.assertEqual(widget.timer.font().pixelSize(), font)
+            self.assertEqual(widget.size(), size)
+            widget.present('Timer', '∞', '#5ee0af', scale=200)
+            self.assertEqual(widget.timer.font().pixelSize(), font * 2)
+            self.assertGreater(widget.width(), size.width())
+            self.assertGreater(widget.height(), size.height())
+            self.assertEqual(widget.layout().contentsMargins().left(), 52)
+        finally:
+            widget.hide()
+            widget.deleteLater()
+
+    def test_drag_survives_ticks_click_activates_and_cross_dismisses(self):
+        widget = CountdownWidget()
+        moved, dismissed = [], []
+        widget.dragged.connect(lambda x, y: moved.append([x, y]))
+        widget.dismissed.connect(lambda: dismissed.append(True))
+        activated = []
+        widget.activated.connect(lambda: activated.append(True))
+        def event(point):
+            return SimpleNamespace(button=lambda: Qt.MouseButton.LeftButton,
+                                   globalPosition=lambda: QPointF(point), accept=lambda: None)
+        try:
+            widget.present('Timer', '01:00:00', '#5ee0af', 'top-left')
+            origin = widget.pos()
+            press = origin + QPoint(10, 10)
+            widget.mousePressEvent(event(press))
+            widget.mouseMoveEvent(event(press + QPoint(120, 80)))
+            widget.present('Timer', '00:59:59', '#5ee0af', 'top-left')
+            self.assertEqual(widget.pos(), origin + QPoint(120, 80))
+            widget.mouseReleaseEvent(event(press + QPoint(120, 80)))
+            self.assertEqual(moved, [[widget.x(), widget.y()]])
+            self.assertFalse(dismissed)
+            widget.hide()
+            widget.present('Timer', '00:59:58', '#5ee0af', 'bottom', moved[0])
+            self.assertEqual(widget.pos(), QPoint(*moved[0]))
+            widget.mousePressEvent(event(widget.pos()))
+            widget.mouseReleaseEvent(event(widget.pos()))
+            self.assertEqual(activated, [True])
+            self.assertFalse(dismissed)
+            self.assertTrue(widget.isVisible())
+            widget.animate_hover(True)
+            widget.hover_animation.setCurrentTime(180)
+            self.assertEqual(widget.close_opacity.opacity(), 1)
+            widget.close_button.click()
+            self.assertEqual(dismissed, [True])
+            self.assertFalse(widget.isVisible())
+        finally:
+            widget.hide()
+            widget.deleteLater()
+
+    def test_topmost_check_once_per_minute_only_when_enabled_and_visible(self):
+        widget = CountdownWidget()
+        try:
+            self.assertEqual(widget.topmost_timer.interval(), 60000)
+            with patch('blackout_tracker.ui.countdown_widget.restore_topmost') as restore:
+                widget.check_topmost()
+                restore.assert_not_called()
+                widget.present('Timer', '01:00:00', '#5ee0af')
+                widget.check_topmost()
+                restore.assert_called_once()
+                widget.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, False)
+                widget.show()
+                widget.check_topmost()
+                restore.assert_called_once()
+        finally:
+            widget.hide()
+            widget.deleteLater()
+
+    def test_offscreen_coordinates_are_clamped(self):
+        widget = CountdownWidget()
+        try:
+            widget.present('Timer', '01:00:00', '#5ee0af', coordinates=[-100000, -100000])
+            self.assertTrue(any(screen.availableGeometry().contains(widget.geometry())
+                                for screen in self.app.screens()))
+        finally:
+            widget.hide()
+            widget.deleteLater()
 
     def test_audio_rings_repeat_follow_widget_and_stop(self):
         widget = CountdownWidget()

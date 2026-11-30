@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QApplication
 from PySide6.QtMultimedia import QMediaPlayer
-from blackout_tracker.audio import AudioPlayer, AUDIO_DIRECTORY, load_registry, message_paths, play_warning
+from blackout_tracker.audio import AudioPlayer, AUDIO_DIRECTORY, load_registry, message_paths, play_warning, play_message
 
 class FakeOutput(QObject):
     pass
@@ -24,6 +24,22 @@ class FakePlayer(QObject):
     def stop(self): self.playing = False
 
 class AudioTests(unittest.TestCase):
+    def test_silent_mode_never_queues_audio(self):
+        with patch('blackout_tracker.audio.get_player') as player:
+            play_warning(5, 'none')
+            play_message('alert.air_raid', 'none')
+            player.assert_not_called()
+
+    def test_stop_cancels_current_audio_and_queue(self):
+        player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
+        player.enqueue([Path('first.mp3'), Path('second.mp3')])
+        active = player._active
+        player.stop()
+        self.assertFalse(active.playing)
+        self.assertFalse(player.is_active)
+        self.assertFalse(player._pending)
+        self.assertIsNone(player._active)
+        player.deleteLater()
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])

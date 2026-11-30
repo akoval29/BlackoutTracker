@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read application version' }
 # Build a clean portable payload separately; never package or delete the user's data folder.
 $stage = 'build\portable-staging'
 $assetArgs = @()
-foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg')) {
+foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-locations.json')) {
     $assetArgs += @('--add-data', "${projectRoot}\assets\${file}:assets")
 }
 $assetArgs += @('--add-data', "${projectRoot}\assets\audio\registry.json:assets/audio")
@@ -26,22 +26,30 @@ if ($LASTEXITCODE -ne 0) { throw 'License collection failed' }
 Set-Content -LiteralPath (Join-Path $payload 'portable.flag') -Value 'portable'
 New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
 Compress-Archive -Path $payload -DestinationPath "dist\BlackoutTracker-$version-win-x64.zip" -Force
+# Publish both assets: the versioned name is used by existing updaters;
+# the stable name provides a permanent /releases/latest/download/ link.
+Copy-Item -LiteralPath "dist\BlackoutTracker-$version-win-x64.zip" -Destination 'dist\BlackoutTracker-win-x64.zip' -Force
 # Refresh the immediately runnable folder, keeping its data/ preferences and cache.
 $destination = Join-Path $projectRoot 'dist\BlackoutTracker'
 $executable = Join-Path $destination 'Blackout tracker.exe'
 $oldExecutable = Join-Path $destination 'BlackoutTracker.exe'
 $running = Get-Process -Name 'BlackoutTracker','Blackout tracker' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable -or $_.Path -eq $oldExecutable }
 if ($running) {
-    Write-Warning 'Portable ZIP is ready. Close BlackoutTracker before refreshing dist\BlackoutTracker; existing files and data were preserved.'
-} else {
-    New-Item -ItemType Directory -Force -Path $destination | Out-Null
-    Get-ChildItem -LiteralPath $payload -Force | Copy-Item -Destination $destination -Recurse -Force
-    # Remove only the three retired sounds from an existing portable installation.
-    $resolvedDestination = [IO.Path]::GetFullPath($destination)
-    foreach ($legacyName in @('siren.wav', 'blackout_in_5.wav', 'blackout_in_10.wav')) {
-        $legacySound = [IO.Path]::GetFullPath((Join-Path $destination "_internal\assets\$legacyName"))
-        if (-not $legacySound.StartsWith($resolvedDestination + '\')) { throw 'Unsafe legacy sound path' }
-        if (Test-Path -LiteralPath $legacySound) { Remove-Item -LiteralPath $legacySound -Force }
-    }
-    if (Test-Path -LiteralPath $oldExecutable) { Remove-Item -LiteralPath $oldExecutable -Force }
+    # The user requested automatic restart after local rebuilds.
+    # Only stop instances from this exact portable destination.
+    $running | Stop-Process -Force
+    $running | ForEach-Object { $_.WaitForExit() }
+}
+New-Item -ItemType Directory -Force -Path $destination | Out-Null
+Get-ChildItem -LiteralPath $payload -Force | Copy-Item -Destination $destination -Recurse -Force
+# Remove only the three retired sounds from an existing portable installation.
+$resolvedDestination = [IO.Path]::GetFullPath($destination)
+foreach ($legacyName in @('siren.wav', 'blackout_in_5.wav', 'blackout_in_10.wav')) {
+    $legacySound = [IO.Path]::GetFullPath((Join-Path $destination "_internal\assets\$legacyName"))
+    if (-not $legacySound.StartsWith($resolvedDestination + '\')) { throw 'Unsafe legacy sound path' }
+    if (Test-Path -LiteralPath $legacySound) { Remove-Item -LiteralPath $legacySound -Force }
+}
+if (Test-Path -LiteralPath $oldExecutable) { Remove-Item -LiteralPath $oldExecutable -Force }
+if ($running) {
+    Start-Process -FilePath $executable -WorkingDirectory $destination -WindowStyle Hidden
 }

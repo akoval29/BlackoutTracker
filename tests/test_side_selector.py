@@ -3,8 +3,9 @@ import unittest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 from blackout_tracker.ui.settings_panel import SettingsPanel
+from blackout_tracker.ui.side_selector import SideSelector
 from blackout_tracker.ui.theme import APP_STYLESHEET
 from blackout_tracker.settings import normalize_settings
 
@@ -13,7 +14,38 @@ class SideSelectTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
-        cls.app.setStyleSheet(APP_STYLESHEET)
+        if cls.app.styleSheet() != APP_STYLESHEET:
+            cls.app.setStyleSheet(APP_STYLESHEET)
+
+    def test_nested_settings_menus_anchor_to_visible_drawer(self):
+        owner = QWidget()
+        owner.setGeometry(300, 40, 450, 550)
+        owner.main_panel = QWidget(owner)
+        owner.main_panel.setGeometry(300, 0, 150, 550)
+        owner.drawer_clip = QWidget(owner)
+        owner.drawer_clip.setGeometry(0, 0, 300, 550)
+        panel = SettingsPanel(normalize_settings({}))
+        panel.setParent(owner.drawer_clip)
+        # Inner page offsets (margins/scrolling) must not move the popup anchor.
+        panel.setGeometry(25, -20, 360, 570)
+        owner.show()
+        self.app.processEvents()
+        try:
+            for selector in panel.findChildren(SideSelector):
+                panel.tabs.setCurrentIndex(0 if selector in (panel.region_selector, panel.queue_selector) else 3)
+                self.app.processEvents()
+                for _ in range(2):
+                    selector.showPopup()
+                    selector.menu.panel_animation.setCurrentTime(260)
+                    self.app.processEvents()
+                    self.assertIs(selector.menu.parentWidget(), owner)
+                    self.assertEqual(selector.menu.geometry(), selector.menu.target)
+                    self.assertEqual(selector.menu.geometry().right() + 1,
+                                     owner.drawer_clip.mapToGlobal(QPoint()).x())
+                    selector.menu.dismiss(animated=False)
+        finally:
+            owner.close()
+            owner.deleteLater()
 
     def test_both_menus_open_left_and_apply_selection(self):
         panel = SettingsPanel(normalize_settings({}))
@@ -25,7 +57,7 @@ class SideSelectTests(unittest.TestCase):
         panel.saved.connect(saved.append)
         try:
             for selector in (panel.region_selector, panel.queue_selector, panel.position):
-                panel.tabs.setCurrentIndex(2 if selector is panel.position else 0)
+                panel.tabs.setCurrentIndex(3 if selector is panel.position else 0)
                 self.app.processEvents()
                 selector.showPopup()
                 QTest.qWait(400)
@@ -84,7 +116,7 @@ class SideSelectTests(unittest.TestCase):
         panel.show()
         try:
             selector = panel.position
-            panel.tabs.setCurrentIndex(2)
+            panel.tabs.setCurrentIndex(3)
             self.app.processEvents()
             self.assertEqual([selector.itemData(i) for i in range(selector.count())],
                              ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
@@ -108,7 +140,7 @@ class SideSelectTests(unittest.TestCase):
         self.app.processEvents()
         try:
             for selector in (panel.region_selector, panel.queue_selector, panel.position):
-                panel.tabs.setCurrentIndex(2 if selector is panel.position else 0)
+                panel.tabs.setCurrentIndex(3 if selector is panel.position else 0)
                 self.app.processEvents()
                 selector.showPopup()
                 menu = selector.menu

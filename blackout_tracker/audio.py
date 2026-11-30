@@ -56,6 +56,17 @@ class AudioPlayer(QObject):
         self._timeout.setSingleShot(True)
         self._timeout.timeout.connect(self._timed_out)
 
+    def stop(self):
+        self._pending.clear()
+        self._timeout.stop()
+        player = self._active
+        self._active = None
+        self._advancing = False
+        if player is not None:
+            player.stop()
+            player.deleteLater()
+        self._set_activity(False)
+
     def enqueue(self, paths):
         if QThread.currentThread() != self.thread():
             raise RuntimeError('Audio must be queued on the Qt application thread')
@@ -127,6 +138,8 @@ def get_player():
     return app._notification_audio
 
 def play_message(message_id, language='ua', include_intro=True):
+    if language == 'none':
+        return
     get_player().enqueue(message_paths(message_id, language, include_intro))
 
 def play_warning(minutes=5, language='ua'):

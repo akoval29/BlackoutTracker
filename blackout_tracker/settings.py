@@ -1,14 +1,54 @@
 """Defaults and validation for persisted user settings."""
 import json
+from blackout_tracker.locations import LOCATIONS
+WIDGET_STYLES = {'gradient': 'Градієнт', 'capsule': 'Капсула', 'stripe': 'Смужка стану',
+                 'glow': 'Світний контур', 'indicator': 'Індикатор і таймер', 'card': 'Мінікартка'}
 from blackout_tracker.regions import DEFAULT_REGION, REGIONS, valid_group
 
 DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': False, 'audio_language': 'ua', 'check_updates': True}
+
+TOAST_TYPES = {'schedule': 'Зміни графіка', 'emergency': 'Екстрені відключення',
+               'air_raid': 'Повітряна тривога', 'all_clear': 'Відбій тривоги'}
+
+
+TOAST_POSITIONS = {'top-left': 'Зверху ліворуч', 'top-center': 'Зверху по центру',
+                   'top-right': 'Зверху праворуч', 'bottom-left': 'Знизу ліворуч',
+                   'bottom-center': 'Знизу по центру', 'bottom-right': 'Знизу праворуч'}
+
+
+def normalize_toasts(value):
+    value = value if isinstance(value, dict) else {}
+    result = {}
+    for kind in TOAST_TYPES:
+        item = value.get(kind, {})
+        item = item if isinstance(item, dict) else {}
+        seconds = item.get('seconds', 6)
+        result[kind] = {'enabled': item.get('enabled') if type(item.get('enabled')) is bool else True,
+                        'seconds': seconds if type(seconds) is int and 3 <= seconds <= 30 else 6}
+    return result
 
 
 def normalize_settings(value, group='6.1'):
     if not isinstance(value, dict):
         value = {}
     result = dict(DEFAULTS, group=group)
+    result['toasts'] = normalize_toasts(value.get('toasts'))
+    result['toast_topmost'] = value.get('toast_topmost') if type(value.get('toast_topmost')) is bool else True
+    result['toasts_enabled'] = value.get('toasts_enabled') if type(value.get('toasts_enabled')) is bool else True
+    position = value.get('toast_position')
+    result['toast_position'] = position if isinstance(position, str) and position in TOAST_POSITIONS else 'bottom-right'
+    uid = value.get('alert_location_uid')
+    result['alert_location_uid'] = uid if isinstance(uid, str) and uid in LOCATIONS else None
+    mode = value.get('overlay_display', 'widget')
+    result['overlay_display'] = mode if mode in ('widget', 'taskbar', 'both') else 'widget'
+    style = value.get('overlay_style')
+    result['overlay_style'] = style if isinstance(style, str) and style in WIDGET_STYLES else 'gradient'
+    scale = value.get('overlay_scale', 100)
+    result['overlay_scale'] = scale if type(scale) is int and 75 <= scale <= 200 else 100
+    coordinates = value.get('overlay_coordinates')
+    result['overlay_coordinates'] = (list(coordinates) if isinstance(coordinates, (list, tuple))
+                                     and len(coordinates) == 2
+                                     and all(type(n) is int for n in coordinates) else None)
     if value.get('region') in REGIONS:
         result['region'] = value['region']
     result['group'] = valid_group(result['region'], group)
@@ -17,7 +57,7 @@ def normalize_settings(value, group='6.1'):
             result[key] = value[key]
     if 'notify_5_minutes' not in value and type(value.get('sound_enabled')) is bool:
         result['notify_5_minutes'] = value['sound_enabled']
-    if value.get('audio_language') in ('ua', 'en', 'de'):
+    if value.get('audio_language') in ('ua', 'en', 'de', 'none'):
         result['audio_language'] = value['audio_language']
     if value.get('overlay_position') in ('top', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'bottom'):
         result['overlay_position'] = value['overlay_position']

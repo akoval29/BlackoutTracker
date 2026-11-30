@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QWidget, QScroll
 
 
 def direction_icon(position):
+    position = {'top-center': 'top', 'bottom-center': 'bottom'}.get(position, position)
     dx, dy = {'top-left': (-1, -1), 'top': (0, -1), 'top-right': (1, -1),
               'bottom-left': (-1, 1), 'bottom': (0, 1), 'bottom-right': (1, 1)}[position]
     length = math.hypot(dx, dy)
@@ -50,16 +51,22 @@ class SelectorPopup(QFrame):
     def open_choices(self):
         selector = self.selector
         panel = selector.panel
-        main = getattr(panel.window(), 'main_panel', panel)
+        owner = panel.window()
+        # Settings can be reparented into a scrolled page after construction.
+        # Bind the native popup to the final window before using global geometry.
+        if self.parentWidget() is not owner:
+            self.setParent(owner, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        main = getattr(owner, 'main_panel', panel)
+        anchor = getattr(owner, 'drawer_clip', panel)
         main_top = main.mapToGlobal(QPoint()).y()
-        area = selector.screen().availableGeometry()
+        area = anchor.screen().availableGeometry()
         height_limit = max(1, min(main.height(), area.height()))
         row_height = 36
         rows = max(1, (height_limit - 24) // row_height)
         columns = max(1, math.ceil(selector.count() / rows))
         cell_width = max(76, max((selector.fontMetrics().horizontalAdvance(selector.itemText(i))
                                   for i in range(selector.count())), default=80) + (48 if getattr(selector, "menu_columns", None) else 28))
-        edge = panel.mapToGlobal(QPoint()).x()
+        edge = anchor.mapToGlobal(QPoint()).x()
         available_width = max(1, edge - area.left())
         columns = min(columns, max(1, available_width // cell_width))
         if getattr(selector, 'menu_columns', None):
@@ -103,6 +110,9 @@ class SelectorPopup(QFrame):
         self.setGeometry(self.target)
         self.animate_panel(0.0)
         self.show()
+        # Native window creation can apply an owner's default placement.
+        # Reassert the screen-space target before the first visible frame.
+        self.setGeometry(self.target)
         self.panel_animation.setStartValue(0.0)
         self.panel_animation.setEndValue(1.0)
         self.panel_animation.start()
@@ -164,7 +174,7 @@ class SideSelector(QComboBox):
         painter = QStylePainter(self)
         option = QStyleOptionComboBox()
         self.initStyleOption(option)
-        option.currentText = f'{self.label}: {self.currentText()}'
+        option.currentText = f'{self.label}: {self.currentText() if self.currentIndex() >= 0 else self.placeholderText()}'
         painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
         painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
 
@@ -193,6 +203,7 @@ class SideSelector(QComboBox):
                 if not self.menu.visible_geometry().contains(point) and not own_rect.contains(point):
                     self.menu.dismiss()
             elif event.type() in (QEvent.Type.Hide, QEvent.Type.Move, QEvent.Type.Resize):
-                if watched in (self.panel, self.panel.window(), getattr(self.panel.window(), 'main_panel', None)):
+                if watched in (self.panel, self.panel.window(), getattr(self.panel.window(), 'main_panel', None),
+                               getattr(self.panel.window(), 'drawer_clip', None)):
                     self.menu.dismiss(animated=False)
         return super().eventFilter(watched, event)

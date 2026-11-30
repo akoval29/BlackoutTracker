@@ -110,7 +110,7 @@ with patch.object(MainWindow, 'refresh'):
         assert sound.call_count == 1
         app.processEvents()
         window.overlay.grab().save(str(folder / 'overlay.png'))
-        QTest.mouseClick(window.overlay, Qt.MouseButton.LeftButton)
+        window.overlay.close_button.click()
         window.tick()
         assert not window.overlay.isVisible()
         assert sound.call_count == 1

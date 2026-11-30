@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/akoval29/BlackoutTracker/releases/latest"><strong>⬇ Завантажити для Windows</strong></a>
+  <a href="https://github.com/akoval29/BlackoutTracker/releases/latest/download/BlackoutTracker-win-x64.zip"><strong>⬇ Завантажити для Windows</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/akoval29/BlackoutTracker/issues">Повідомити про проблему</a>
 </p>
@@ -46,7 +46,7 @@ BlackoutTracker показує, скільки часу залишилося д�
 
 ## Почни за хвилину
 
-1. Відкрий [останній реліз](https://github.com/akoval29/BlackoutTracker/releases/latest) і завантаж ZIP **BlackoutTracker-…-win-x64.zip** у розділі **Assets**.
+1. [Завантаж останню portable-версію для Windows](https://github.com/akoval29/BlackoutTracker/releases/latest/download/BlackoutTracker-win-x64.zip). Опис змін — на [сторінці останнього релізу](https://github.com/akoval29/BlackoutTracker/releases/latest).
 2. Розпакуй **всю папку** в зручне місце.
 3. Запусти **Blackout tracker.exe** та обери регіон і чергу.
 

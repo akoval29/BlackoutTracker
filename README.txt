@@ -91,7 +91,8 @@ powershell -ExecutionPolicy Bypass -File tools/build_portable.ps1
 Тестові дані: tests/fixtures. Знімки перевірок і проміжна збірка: build.
 Готова portable-папка та архів: dist. ZIP не містить персональних налаштувань.
 Для ізольованого запуску можна задати BLACKOUT_DATA_DIR.
-Збірка зберігає data і не перезаписує запущений застосунок.
+Збірка зберігає data. Запущений застосунок із dist автоматично зупиняється
+перед заміною файлів і запускається знову після успішного оновлення.
 
 PySide6 / Qt використовуються як динамічні бібліотеки за LGPLv3.
 Ліцензії сторонніх компонентів постачаються в папці licenses.
@@ -113,11 +114,17 @@ SHA-256 перевіряється за digest GitHub; це контроль ц�
 1. Змініть VERSION у blackout_tracker/version.py, наприклад на 0.14.0.
 2. Запустіть тести й tools/build_portable.ps1.
 3. Створіть GitHub Release з тегом v0.14.0 на коміті цієї збірки.
-4. Прикріпіть dist/BlackoutTracker-0.14.0-win-x64.zip у Assets без перейменування.
+4. Прикріпіть ОБИДВА файли у Assets без перейменування:
+   dist/BlackoutTracker-0.14.0-win-x64.zip — для вже встановлених програм;
+   dist/BlackoutTracker-win-x64.zip — ідентична копія для постійного прямого посилання.
+   Скрипт збірки створює обидва ZIP автоматично.
 5. Опублікуйте стабільний реліз і позначте його Latest. Опис релізу відображається в програмі.
 Назва самого релізу довільна. Значення має tag_name, а не назва, дата чи останній коміт.
 Основний формат тегів — vMAJOR.MINOR.PATCH; також підтримуються 0.14.0 і старі v0.14.
-Цифри в назві ZIP мають точно збігатися з тегом без початкової v.
+Цифри в назві версійного ZIP мають точно збігатися з тегом без початкової v.
+Постійне пряме посилання для користувачів:
+https://github.com/akoval29/BlackoutTracker/releases/latest/download/BlackoutTracker-win-x64.zip
+У кожному новому Latest-релізі обов'язково має бути BlackoutTracker-win-x64.zip.
 ZIP повинен містити папку BlackoutTracker з Blackout tracker.exe, _internal,
 Updater.exe, portable.flag, README.txt і licenses. Скрипт збірки робить це автоматично.
 Не додавайте data. Не використовуйте автоматичний GitHub Source code.zip.

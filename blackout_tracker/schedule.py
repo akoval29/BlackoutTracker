@@ -90,6 +90,18 @@ def format_time(minutes):
 
 
 
+def widget_color(schedule, now):
+    """Use red during a scheduled outage and green otherwise."""
+    minute = now.hour * 60 + now.minute + now.second / 60
+    for day in (schedule or {}).get('days', []):
+        if day['date'] == now.date().isoformat():
+            if any(start <= minute < end and kind == 'off'
+                   for start, end, kind in day['intervals']):
+                return '#f87171'
+            break
+    return '#5ee0af'
+
+
 def outage_color(seconds):
     # Continuous green-to-red countdown, clamped at 60 and 10 minutes.
     progress = max(0.0, min(1.0, (3600 - seconds) / 3000))
