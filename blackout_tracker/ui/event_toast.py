@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QTimer, QObject, QRect
 from PySide6.QtGui import QRegion
 from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QApplication
 from blackout_tracker.event_journal import event_summary
+from blackout_tracker.resources import load_app_icon
 from blackout_tracker.ui.panel_animation import create_panel_animation
 from blackout_tracker.settings import normalize_toasts, TOAST_TYPES, TOAST_POSITIONS
 
@@ -36,6 +37,13 @@ class ToastCard(QWidget):
         self.body.setContentsMargins(18, 12, 16, 16)
         self.body.setSpacing(10)
         row = QHBoxLayout()
+        row.setSpacing(8)
+        self.logo = QLabel()
+        self.logo.setFixedSize(22, 22)
+        self.logo.setPixmap(load_app_icon().pixmap(22, 22))
+        self.logo.setAccessibleName('BlackoutTracker')
+        self.logo.setStyleSheet('background: transparent;')
+        row.addWidget(self.logo)
         self.category = QLabel()
         row.addWidget(self.category)
         row.addStretch()
@@ -77,7 +85,7 @@ class ToastCard(QWidget):
         accent = '#ffbd78' if emergency or kind in ('emergency', 'air_raid') else '#86e9cf'
         category = {'schedule': 'ГРАФІК ВІДКЛЮЧЕНЬ', 'emergency': 'ЕКСТРЕНІ ВІДКЛЮЧЕННЯ',
                     'air_raid': 'ПОВІТРЯНА ТРИВОГА', 'all_clear': 'ВІДБІЙ ТРИВОГИ'}[kind]
-        self.category.setText(('ПРИКЛАД · ' if event.get('preview') else '') + category + ' · BT')
+        self.category.setText(('ПРИКЛАД · ' if event.get('preview') else '') + category)
         self.category.setStyleSheet(f'background: transparent; color: {accent}; font-size: 11px; font-weight: 600;')
         self.card.setStyleSheet(
             '#toastCard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #304158,stop:1 #202b3b); '

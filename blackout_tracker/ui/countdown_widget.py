@@ -1,9 +1,32 @@
-from blackout_tracker.ui.styled_button import StyledButton as QPushButton
-from PySide6.QtCore import Qt, Signal, QPoint, QRectF, QPropertyAnimation, QVariantAnimation, QEasingCurve, QTimer
+from PySide6.QtCore import Qt, Signal, QPoint, QPointF, QRectF, QPropertyAnimation, QVariantAnimation, QEasingCurve, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect
+from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect, QAbstractButton
 from blackout_tracker.windows_topmost import restore_topmost
 from blackout_tracker.ui.ripple_animation import RippleAnimation
+
+
+class WidgetCloseButton(QAbstractButton):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.symbol_size = 11
+        self.stroke = 1.5
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        self.setToolTip('Приховати віджет')
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self.underMouse() or self.isDown():
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(248, 113, 113, 48 if self.isDown() else 28))
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5)
+        pen = QPen(QColor('#f87171' if self.underMouse() else '#dce7f5'), self.stroke)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        center = QRectF(self.rect()).center()
+        half = max(1, (self.symbol_size - self.stroke) / 2)
+        painter.drawLine(center + QPointF(-half, -half), center + QPointF(half, half))
+        painter.drawLine(center + QPointF(-half, half), center + QPointF(half, -half))
 
 
 class AnimatedTimerLabel(QLabel):
@@ -74,8 +97,7 @@ class CountdownWidget(QWidget):
         self.text_animation.setEndValue(1.0)
         self.text_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.text_animation.valueChanged.connect(self.animate_text)
-        self.close_button = QPushButton('×', self)
-        self.close_button.setFlat(True)
+        self.close_button = WidgetCloseButton(self)
         self.close_button.setAccessibleName('Приховати віджет')
         self.close_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -231,7 +253,9 @@ class CountdownWidget(QWidget):
         self.setFixedSize(width + left_inset + right_inset, metrics.height() + 2 * vertical + caption_height)
         self.close_button.setGeometry(self.width() - close_size - round(2*self.widget_scale),
                                       (self.height()-close_size)//2, close_size, close_size)
-        self.close_button.setStyleSheet(f'QPushButton {{ color: #f2f6fc; background: transparent; border: none; font-size: {round(17*self.widget_scale)}px; padding: 0; }} QPushButton:hover {{ color: #f87171; }}')
+        self.close_button.symbol_size = metrics.capHeight()
+        self.close_button.stroke = max(1.2, 1.5 * self.widget_scale)
+        self.close_button.update()
         self.close_button.raise_()
         self.update()
         self.setAccessibleName(f'{label}: {countdown}')

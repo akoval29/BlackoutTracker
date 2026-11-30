@@ -39,6 +39,29 @@ APP_STYLESHEET = APP_STYLESHEET.replace('CHECKMARK_ASSET', (ASSETS_DIRECTORY / '
 
 DIVIDER_COLOR = '#72e0bd'
 
+WIDGET_SCALE_SLIDER_STYLE = '''
+QSlider { background: transparent; min-height: 30px; }
+QSlider::groove:horizontal {
+    height: 8px; border: 1px solid #172333; border-radius: 4px;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #162131, stop:1 #354960);
+    margin: 0px 10px;
+}
+QSlider::sub-page:horizontal {
+    border: 1px solid #497f79; border-radius: 4px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #39786d, stop:1 #72e0bd);
+}
+QSlider::handle:horizontal {
+    width: 18px; margin: -6px -1px; border-radius: 10px;
+    border: 1px solid #a2f5de;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #c7ffeb, stop:0.45 #78e1c4, stop:1 #419b87);
+}
+QSlider::handle:horizontal:hover { background: #a2f5de; border-color: #e1fff4; }
+QSlider::handle:horizontal:pressed { background: #4fbea0; border: 2px solid #d5fff0; }
+QSlider::handle:horizontal:focus { border: 2px solid #f2f6fc; }
+QSlider::sub-page:horizontal:disabled { background: #4a607c; border-color: #526985; }
+QSlider::handle:horizontal:disabled { background: #7186a0; border-color: #8ba5c6; }
+'''
+
 GRADIENT_DIVIDER_STYLE = (
     'border: none; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, '
     f'stop:0 {DIVIDER_COLOR}, stop:1 rgba(114,224,189,0));'

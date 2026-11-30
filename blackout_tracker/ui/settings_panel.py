@@ -1,5 +1,5 @@
 from blackout_tracker.ui.styled_button import StyledButton as QPushButton
-from blackout_tracker.ui.theme import DIVIDER_COLOR, GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE
+from blackout_tracker.ui.theme import DIVIDER_COLOR, GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE, WIDGET_SCALE_SLIDER_STYLE
 import sys
 from PySide6.QtCore import Signal, Qt, QSize, QEvent
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QWheelEvent
@@ -242,6 +242,8 @@ class SettingsPanel(QWidget):
         self.widget_scale_label = QLabel()
         layout.addWidget(self.widget_scale_label)
         self.widget_scale = QSlider(Qt.Orientation.Horizontal)
+        self.widget_scale.setStyleSheet(WIDGET_SCALE_SLIDER_STYLE)
+        self.widget_scale.setMinimumHeight(32)
         self.widget_scale.setRange(75, 200)
         self.widget_scale.setSingleStep(5)
         self.widget_scale.setPageStep(25)
