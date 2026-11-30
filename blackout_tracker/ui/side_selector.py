@@ -1,9 +1,10 @@
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
 import math
 from PySide6.QtCore import QPoint, QPointF, QRect, Qt, QEvent
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QRegion
 from blackout_tracker.ui.panel_animation import create_panel_animation, arrange_reveal
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QWidget, QScrollArea,
-    QGridLayout, QPushButton, QStylePainter, QStyleOptionComboBox, QStyle)
+    QGridLayout, QStylePainter, QStyleOptionComboBox, QStyle)
 
 
 def direction_icon(position):
@@ -83,8 +84,7 @@ class SelectorPopup(QFrame):
             button.setCheckable(True)
             button.setChecked(index == selector.currentIndex())
             button.setFixedHeight(32)
-            button.setStyleSheet('QPushButton { padding: 4px 8px; font-size: 12px; }'
-                                'QPushButton:checked { background: #376254; border-color: #5ee0af; }')
+            button.setStyleSheet('QPushButton { padding: 4px 8px; font-size: 12px; }')
             button.clicked.connect(lambda checked=False, i=index: self.choose(i))
             grid.addWidget(button, index // columns, index % columns)
             self.buttons.append(button)

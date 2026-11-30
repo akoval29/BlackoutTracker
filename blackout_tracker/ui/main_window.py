@@ -1,3 +1,5 @@
+from blackout_tracker.ui.theme import MAIN_CARD_DIVIDER_STYLE
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
 from blackout_tracker.ui.panel_animation import create_panel_animation, arrange_reveal
 from blackout_tracker.event_journal import EventJournal
 from blackout_tracker.ui.event_journal_panel import EventJournalPanel
@@ -6,9 +8,9 @@ import json
 import sys
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
-from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
-from blackout_tracker.settings import load_settings
-from blackout_tracker.notifications import AlertState
+from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
+from blackout_tracker.settings import load_settings, SOUND_MESSAGES
+from blackout_tracker.notifications import AlertState, ScheduleSounds
 from blackout_tracker.ui.schedule_chart import ScheduleChart
 from blackout_tracker.ui.side_selector import SideSelector
 from blackout_tracker.ui.outside_click_monitor import OutsideClickMonitor
@@ -17,7 +19,7 @@ from blackout_tracker.schedule import KYIV_TIMEZONE, get_schedule_state, is_sche
 from blackout_tracker.resources import load_app_icon
 from blackout_tracker.storage import save_json_atomic
 from blackout_tracker.ui.settings_panel import SettingsPanel
-from blackout_tracker.audio import play_warning, get_player
+from blackout_tracker.audio import play_warning, play_message, get_player
 from blackout_tracker.ui.countdown_widget import CountdownWidget
 from blackout_tracker.ui.taskbar_timer import TaskbarTimer
 from blackout_tracker.schedule_worker import ScheduleFetchWorker
@@ -34,6 +36,8 @@ class MainWindow(QMainWindow):
         self.event_toast = EventToast(self)
         self.event_toast.configure(self.preferences)
         self.alerts = AlertState()
+        self.schedule_sounds = ScheduleSounds()
+        self.schedule_checked = False
         self.overlay = CountdownWidget()
         self.taskbar_timer = TaskbarTimer(self)
         self.audio_active = False
@@ -136,7 +140,7 @@ class MainWindow(QMainWindow):
         cardlayout.addWidget(self.subtitle)
         divider = QFrame()
         divider.setFixedHeight(1)
-        divider.setStyleSheet('background: #60758f; border: none;')
+        divider.setStyleSheet(MAIN_CARD_DIVIDER_STYLE)
         cardlayout.addWidget(divider)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -190,6 +194,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.details, 1)
         self.details.hide()
         self.expand_button = QPushButton('Показати графік ↓')
+        self.expand_button.setFlat(True)
         self.expand_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.expand_button.setStyleSheet(
             'QPushButton { background: transparent; color: #c0ccdc; font-size: 12px; '
@@ -461,6 +466,10 @@ class MainWindow(QMainWindow):
         self.journal_panel.refresh(self.event_journal)
         self.event_toast.enqueue(events)
         self.schedule, self.offline = schedule, False
+        self.schedule_checked = True
+        if is_schedule_fresh(schedule, datetime.now(KYIV_TIMEZONE)) and any(
+                event['title'] == 'Змінено графік' for event in events):
+            self.play_notification('power.schedule_changed')
         self.settings_panel.set_refresh_status('success')
         self.warning.setText(schedule.get('warning', ''))
         self.warning.setToolTip('')
@@ -474,6 +483,7 @@ class MainWindow(QMainWindow):
         if self.schedule_worker is not None and (self.schedule_worker.region, self.schedule_worker.group) != (self.region, self.group):
             return
         self.offline = True
+        self.schedule_checked = True
         self.settings_panel.set_refresh_status('error')
         self.warning.setText('Немає оновлення. Показано збережений графік.' if self.schedule else f"Джерела недоступні. Повторимо через {self.preferences['refresh_minutes']} хв.")
         self.warning.setToolTip(message)
@@ -489,9 +499,18 @@ class MainWindow(QMainWindow):
         elif old_selection != (self.region, self.group):
             self.refresh()
 
+    def play_notification(self, message_id):
+        key = next((key for key, value in SOUND_MESSAGES.items() if value == message_id), None)
+        if key and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
+            play_message(message_id, self.preferences['audio_language'])
+
     def tick(self):
         now = datetime.now(KYIV_TIMEZONE)
         label, target, color = get_schedule_state(self.schedule, now)
+        if target is not None:
+            color = widget_color(self.schedule, now)
+        emergency = any(day['date'] == now.date().isoformat() and day['status'] == 'emergency'
+                        for day in (self.schedule or {}).get('days', []))
         stale = bool(self.schedule) and not is_schedule_fresh(self.schedule, now)
         if stale or self.offline:
             color = '#8190a8'
@@ -506,8 +525,8 @@ class MainWindow(QMainWindow):
             self.countdown.setText(f'{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}')
             self.target.setText(f'{target:%d.%m о %H:%M} · за графіком')
         else:
-            self.countdown.setText('∞')
-            self.target.setText('Очікуємо наступну відому подію')
+            self.countdown.setText('—' if emergency else '∞')
+            self.target.setText('Час фактичного відновлення невідомий' if emergency else 'Очікуємо наступну відому подію')
         countdown_size = 40
         self.countdown.setStyleSheet(f'font-size: {countdown_size}px; font-weight: 650; color: {color};')
         self.tray.setToolTip(f'{REGIONS[self.region]} · Черга {self.group}\n{label}\n{self.countdown.text()}')
@@ -521,14 +540,19 @@ class MainWindow(QMainWindow):
             self.update_status_label.setText(f"Перевірка графіка кожні {self.preferences['refresh_minutes']} хв")
         QTimer.singleShot(0, self.update_content_height)
         if not self.quitting:
+            if self.schedule_checked:
+                for message in self.schedule_sounds.evaluate(self.schedule, now):
+                    self.play_notification(message)
             notify_minutes = tuple(minutes for minutes in (5, 10) if self.preferences[f'notify_{minutes}_minutes'])
             visible, sound = self.alerts.evaluate(self.schedule, now, self.group, self.widget_manually_enabled, notify_minutes)
             display = self.preferences.get('overlay_display', 'widget')
             enabled = (visible and self.widget_manually_enabled) or self.audio_active
-            self.taskbar_timer.present(self.countdown.text(), widget_color(self.schedule, now),
+            widget_text = 'Екстрені' if emergency else self.countdown.text()
+            widget_tint = '#8190a8' if stale or self.offline else widget_color(self.schedule, now)
+            self.taskbar_timer.present(widget_text, widget_tint,
                                        enabled and display in ('taskbar', 'both'))
             if enabled and display in ('widget', 'both'):
-                self.overlay.present(label, self.countdown.text(), widget_color(self.schedule, now), self.preferences['overlay_position'], self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), self.preferences.get('overlay_style', 'gradient'))
+                self.overlay.present(label, widget_text, widget_tint, self.preferences['overlay_position'], self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), self.preferences.get('overlay_style', 'gradient'))
             else:
                 self.overlay.hide()
             self.sync_widget_button()
@@ -671,6 +695,8 @@ class MainWindow(QMainWindow):
         self.poll_timer.start(updated['refresh_minutes'] * 60_000)
         if group_changed:
             self.alerts = AlertState()
+            self.schedule_sounds = ScheduleSounds()
+            self.schedule_checked = False
             self.overlay.dismissed.disconnect()
             self.overlay.dismissed.connect(self.dismiss_overlay)
             self.offline = False

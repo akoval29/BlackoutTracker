@@ -1,8 +1,9 @@
 """Readable event cards in an independently scrollable side panel."""
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
 from copy import deepcopy
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QScrollArea, QPushButton
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QScrollArea
 from blackout_tracker.event_journal import describe_day
 from blackout_tracker.regions import REGIONS
 from blackout_tracker.schedule import KYIV_TIMEZONE

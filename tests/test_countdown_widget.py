@@ -17,6 +17,21 @@ class OverlayTests(unittest.TestCase):
         if cls.app.styleSheet() != APP_STYLESHEET:
             cls.app.setStyleSheet(APP_STYLESHEET)
 
+    def test_emergency_text_fits_every_style(self):
+        from blackout_tracker.settings import WIDGET_STYLES
+        widget = CountdownWidget()
+        try:
+            for style in WIDGET_STYLES:
+                widget.present('Екстрені відключення · графік орієнтовний', 'Екстрені',
+                               '#f6ad55', style=style)
+                self.app.processEvents()
+                self.assertEqual(widget.timer.text(), 'Екстрені')
+                self.assertGreaterEqual(widget.timer.width(), widget.timer.fontMetrics().horizontalAdvance('Екстрені'))
+                self.assertIn('Світло не гарантоване', widget.toolTip())
+        finally:
+            widget.close()
+            widget.deleteLater()
+
     def test_all_styles_scale_and_keep_custom_position(self):
         from blackout_tracker.settings import WIDGET_STYLES
         widget = CountdownWidget()

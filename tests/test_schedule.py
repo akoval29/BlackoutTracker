@@ -42,6 +42,9 @@ class ScheduleTests(unittest.TestCase):
     def test_emergency(self):
         self.schedule['days'][0]['status'] = 'emergency'
         self.assertIsNone(get_schedule_state(self.schedule, self.at(25, 12))[1])
+        for hour in (10, 12, 18):
+            self.assertEqual(widget_color(self.schedule, self.at(25, hour)), '#f6ad55')
+        self.assertIn('орієнтовний', get_schedule_state(self.schedule, self.at(25, 12))[0])
 
     def test_stale(self):
         self.assertTrue(is_schedule_fresh(self.schedule, self.at(25, 22, 48)))

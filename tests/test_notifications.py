@@ -78,3 +78,93 @@ class AlertTests(unittest.TestCase):
     def test_legacy_disabled_sound_is_preserved(self):
         self.assertFalse(normalize_settings({'sound_enabled':False})['notify_5_minutes'])
         self.assertFalse(normalize_settings({})['notify_10_minutes'])
+
+
+class ScheduleSoundTests(unittest.TestCase):
+    def setUp(self):
+        from blackout_tracker.notifications import ScheduleSounds
+        self.state = ScheduleSounds()
+        self.now = datetime(2026, 11, 25, 10, 0, tzinfo=KYIV_TIMEZONE)
+        self.schedule = {'region': 'kyiv-region', 'group': '6.1', 'stale': False,
+                         'checked': self.now.isoformat(), 'days': [
+                             {'date': '2026-11-25', 'status': 'scheduled',
+                              'intervals': [[600, 620, 'off']]}]}
+
+    def evaluate(self, seconds):
+        return self.state.evaluate(self.schedule, self.now + timedelta(seconds=seconds))
+
+    def test_boundaries_and_restore_warning_once(self):
+        self.assertEqual(self.evaluate(-1), [])
+        self.assertEqual(self.evaluate(0), ['power.scheduled_outage_start'])
+        self.assertEqual(self.evaluate(1), [])
+        self.assertEqual(self.evaluate(900), ['power.scheduled_restore_in_5_minutes'])
+        self.assertEqual(self.evaluate(901), [])
+        self.evaluate(1199)
+        self.assertEqual(self.evaluate(1200), ['power.scheduled_outage_end'])
+        self.assertEqual(self.evaluate(1201), [])
+
+    def test_startup_sleep_and_schedule_edits_do_not_announce_boundaries(self):
+        self.assertEqual(self.evaluate(1), [])
+        self.assertEqual(self.evaluate(1201), [])
+        self.evaluate(-1)
+        self.schedule['days'][0]['intervals'][0][1] = 630
+        self.assertEqual(self.evaluate(0), [])
+
+    def test_unavailable_once_until_recovered_and_emergency_suppresses_timing(self):
+        self.schedule['stale'] = True
+        self.assertEqual(self.evaluate(0), ['power.schedule_unavailable'])
+        self.assertEqual(self.evaluate(1), [])
+        self.schedule['stale'] = False
+        self.assertEqual(self.evaluate(2), [])
+        self.schedule['days'][0]['status'] = 'emergency'
+        self.assertEqual(self.evaluate(900), [])
+        self.schedule['stale'] = True
+        self.assertEqual(self.evaluate(901), ['power.schedule_unavailable'])
+
+    def test_midnight_continuation_is_not_restoration(self):
+        self.now = self.now.replace(hour=23, minute=59, second=59)
+        self.schedule['checked'] = self.now.isoformat()
+        self.schedule['days'][0]['intervals'] = [[1380, 1440, 'off']]
+        self.schedule['days'].append({'date': '2026-11-26', 'status': 'scheduled',
+                                      'intervals': [[0, 60, 'off']]})
+        self.assertEqual(self.evaluate(0), [])
+        self.assertEqual(self.evaluate(1), [])
+
+    def test_unknown_next_day_and_possible_outage_do_not_claim_restoration(self):
+        self.schedule['days'][0]['intervals'][0][2] = 'maybe'
+        self.assertEqual(self.evaluate(-1), [])
+        self.assertEqual(self.evaluate(0), [])
+        self.assertEqual(self.evaluate(900), [])
+        self.now = self.now.replace(hour=23, minute=59)
+        self.schedule['checked'] = self.now.isoformat()
+        self.schedule['days'][0]['intervals'] = [[1380, 1440, 'off']]
+        self.assertEqual(self.evaluate(0), [])
+        self.assertEqual(self.evaluate(60), ['power.schedule_unavailable'])
+
+
+class SoundIntegrationTests(unittest.TestCase):
+    def test_master_language_and_individual_switch_gate_playback(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from blackout_tracker.ui.main_window import MainWindow
+        window = SimpleNamespace(preferences=normalize_settings({}))
+        with patch('blackout_tracker.ui.main_window.play_message') as play:
+            MainWindow.play_notification(window, 'power.schedule_changed')
+            play.assert_not_called()
+            window.preferences['notify_schedule_changed'] = True
+            MainWindow.play_notification(window, 'power.schedule_changed')
+            play.assert_called_once_with('power.schedule_changed', 'ua')
+            play.reset_mock()
+            window.preferences['audio_language'] = 'none'
+            MainWindow.play_notification(window, 'power.schedule_changed')
+            play.assert_not_called()
+
+    def test_update_audio_once_per_version(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from blackout_tracker.update_controller import UpdateController
+        controller = SimpleNamespace(announced_versions=set(), window=Mock(), panel=Mock(), action=Mock())
+        release = SimpleNamespace(version='2.0.0', notes='Changes')
+        UpdateController.checked(controller, release)
+        UpdateController.checked(controller, release)
+        controller.window.play_notification.assert_called_once_with('app.update_available')

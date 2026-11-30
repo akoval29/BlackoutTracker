@@ -3,7 +3,9 @@ import unittest
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import Qt, QRect
+from PySide6.QtCore import Qt, QRect, QEvent, QPointF
+from PySide6.QtGui import QEnterEvent
+from PySide6.QtTest import QTest
 from blackout_tracker.ui.event_toast import EventToast
 from blackout_tracker.settings import normalize_settings, TOAST_POSITIONS
 
@@ -114,6 +116,43 @@ class ToastTests(unittest.TestCase):
         self.assertFalse(self.toast.active)
         self.assertFalse(card.timer.isActive())
         self.assertFalse(card.isVisible())
+
+    def test_hover_pauses_remaining_time_without_resetting_other_cards(self):
+        self.toast.enqueue([event('Перша'), event('Друга')])
+        first, second = self.toast.active
+        for card in self.toast.active:
+            card.animation.setCurrentTime(320)
+        first.timer.start(900)
+        QTest.qWait(80)
+        enter = QEnterEvent(QPointF(10, 10), QPointF(10, 10), QPointF(10, 10))
+        QApplication.sendEvent(first, enter)
+        remaining = first.remaining_ms
+        self.assertGreater(remaining, 0)
+        self.assertLess(remaining, 900)
+        self.assertFalse(first.timer.isActive())
+        self.assertTrue(second.timer.isActive())
+        QTest.qWait(100)
+        self.assertEqual(first.remaining_ms, remaining)
+        QApplication.sendEvent(first, QEvent(QEvent.Type.Leave))
+        self.assertTrue(first.timer.isActive())
+        self.assertEqual(first.timer.interval(), remaining)
+        self.assertIsNone(first.remaining_ms)
+        QApplication.sendEvent(first, enter)
+        first.close_button.click()
+        QApplication.sendEvent(first, QEvent(QEvent.Type.Leave))
+        self.assertFalse(first.timer.isActive())
+        self.assertEqual(first.state, 'leaving')
+
+    def test_hover_during_entrance_delays_reading_timer(self):
+        self.toast.enqueue([event('Перша')])
+        card = self.toast.active[0]
+        QApplication.sendEvent(card, QEnterEvent(QPointF(), QPointF(), QPointF()))
+        card.animation.setCurrentTime(320)
+        self.assertFalse(card.timer.isActive())
+        self.assertEqual(card.remaining_ms, 6000)
+        QApplication.sendEvent(card, QEvent(QEvent.Type.Leave))
+        self.assertTrue(card.timer.isActive())
+        self.assertEqual(card.timer.interval(), 6000)
 
     def test_invalid_position_defaults(self):
         for value in (None, [], 'unknown'):

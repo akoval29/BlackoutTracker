@@ -32,7 +32,7 @@ class SideSelectTests(unittest.TestCase):
         self.app.processEvents()
         try:
             for selector in panel.findChildren(SideSelector):
-                panel.tabs.setCurrentIndex(0 if selector in (panel.region_selector, panel.queue_selector) else 3)
+                panel.tabs.setCurrentIndex(0 if selector in (panel.region_selector, panel.queue_selector) else 1)
                 self.app.processEvents()
                 for _ in range(2):
                     selector.showPopup()
@@ -57,7 +57,7 @@ class SideSelectTests(unittest.TestCase):
         panel.saved.connect(saved.append)
         try:
             for selector in (panel.region_selector, panel.queue_selector, panel.position):
-                panel.tabs.setCurrentIndex(3 if selector is panel.position else 0)
+                panel.tabs.setCurrentIndex(1 if selector is panel.position else 0)
                 self.app.processEvents()
                 selector.showPopup()
                 QTest.qWait(400)
@@ -116,7 +116,7 @@ class SideSelectTests(unittest.TestCase):
         panel.show()
         try:
             selector = panel.position
-            panel.tabs.setCurrentIndex(3)
+            panel.tabs.setCurrentIndex(1)
             self.app.processEvents()
             self.assertEqual([selector.itemData(i) for i in range(selector.count())],
                              ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
@@ -140,7 +140,7 @@ class SideSelectTests(unittest.TestCase):
         self.app.processEvents()
         try:
             for selector in (panel.region_selector, panel.queue_selector, panel.position):
-                panel.tabs.setCurrentIndex(3 if selector is panel.position else 0)
+                panel.tabs.setCurrentIndex(1 if selector is panel.position else 0)
                 self.app.processEvents()
                 selector.showPopup()
                 menu = selector.menu

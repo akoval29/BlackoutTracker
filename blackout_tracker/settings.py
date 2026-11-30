@@ -7,6 +7,16 @@ from blackout_tracker.regions import DEFAULT_REGION, REGIONS, valid_group
 
 DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': False, 'audio_language': 'ua', 'check_updates': True}
 
+SOUND_MESSAGES = {
+    'notify_outage_start': 'power.scheduled_outage_start',
+    'notify_restore_5_minutes': 'power.scheduled_restore_in_5_minutes',
+    'notify_outage_end': 'power.scheduled_outage_end',
+    'notify_schedule_changed': 'power.schedule_changed',
+    'notify_schedule_unavailable': 'power.schedule_unavailable',
+    'notify_update_available': 'app.update_available',
+}
+DEFAULTS.update({key: False for key in SOUND_MESSAGES})
+
 TOAST_TYPES = {'schedule': 'Зміни графіка', 'emergency': 'Екстрені відключення',
                'air_raid': 'Повітряна тривога', 'all_clear': 'Відбій тривоги'}
 
@@ -52,7 +62,7 @@ def normalize_settings(value, group='6.1'):
     if value.get('region') in REGIONS:
         result['region'] = value['region']
     result['group'] = valid_group(result['region'], group)
-    for key in ('overlay_enabled', 'overlay_topmost', 'notify_5_minutes', 'notify_10_minutes', 'check_updates'):
+    for key in ('overlay_enabled', 'overlay_topmost', 'notify_5_minutes', 'notify_10_minutes', 'check_updates', *SOUND_MESSAGES):
         if type(value.get(key)) is bool:
             result[key] = value[key]
     if 'notify_5_minutes' not in value and type(value.get('sound_enabled')) is bool:

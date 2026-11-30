@@ -1,8 +1,9 @@
 """Independent toast cards, stacked within the available desktop area."""
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
 from collections import deque
 from PySide6.QtCore import Qt, QTimer, QObject, QRect
 from PySide6.QtGui import QRegion
-from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QApplication
+from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QApplication
 from blackout_tracker.event_journal import event_summary
 from blackout_tracker.ui.panel_animation import create_panel_animation
 from blackout_tracker.settings import normalize_toasts, TOAST_TYPES, TOAST_POSITIONS
@@ -27,6 +28,8 @@ class ToastCard(QWidget):
         self.current_event = None
         self.state = 'hidden'
         self.reveal = 0.0
+        self.hovered = False
+        self.remaining_ms = None
         self.card = QFrame(self)
         self.card.setObjectName('toastCard')
         self.body = QVBoxLayout(self.card)
@@ -37,6 +40,7 @@ class ToastCard(QWidget):
         row.addWidget(self.category)
         row.addStretch()
         self.close_button = QPushButton('×')
+        self.close_button.setFlat(True)
         self.close_button.setAccessibleName('Закрити повідомлення')
         self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.close_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -144,6 +148,20 @@ class ToastCard(QWidget):
         visible = self.card.geometry().intersected(self.rect())
         self.setMask(QRegion(visible if not visible.isEmpty() else QRect(-1, -1, 1, 1)))
 
+    def enterEvent(self, event):
+        self.hovered = True
+        if self.state == 'visible' and self.timer.isActive():
+            self.remaining_ms = max(1, self.timer.remainingTime())
+            self.timer.stop()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.hovered = False
+        if self.state == 'visible' and self.remaining_ms is not None:
+            self.timer.start(self.remaining_ms)
+            self.remaining_ms = None
+        super().leaveEvent(event)
+
     def show_next(self):
         if self.state in ('hidden', 'leaving'):
             return
@@ -154,7 +172,10 @@ class ToastCard(QWidget):
     def finish_animation(self):
         if self.state == 'entering':
             self.state = 'visible'
-            self.timer.start()
+            if self.hovered:
+                self.remaining_ms = self.timer.interval()
+            else:
+                self.timer.start()
         elif self.state == 'leaving':
             self.hide()
             self.state = 'hidden'

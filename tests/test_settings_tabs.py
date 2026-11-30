@@ -28,16 +28,80 @@ class SettingsTabsTests(unittest.TestCase):
             self.assertEqual(panel.toast_position.currentData(), 'top-left')
             self.assertEqual(prefs['toast_position'], 'top-left')
             self.assertEqual([panel.tabs.tabText(i) for i in range(panel.tabs.count())],
-                             ['Моя локація', 'Звук', 'Сповіщення', 'Віджет', 'Оновлення', 'Про нас'])
+                             ['Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас'])
             self.assertFalse(enabled.isChecked())
             self.assertFalse(seconds.isEnabled())
             self.assertTrue(panel.toast_controls['emergency'][0].isChecked())
         finally:
             panel.deleteLater()
 
+    def test_toast_switches_disable_content_without_losing_values(self):
+        panel = SettingsPanel(normalize_settings({}))
+        try:
+            enabled, seconds = panel.toast_controls['schedule']
+            seconds.setValue(15)
+            enabled.setChecked(False)
+            self.assertTrue(enabled.isEnabled())
+            self.assertFalse(panel.toast_rows['schedule'].isEnabled())
+            self.assertFalse(panel.toast_previews['schedule'].isEnabled())
+            self.assertTrue(panel.toast_row_effects['schedule'].isEnabled())
+            panel.toasts_enabled.setChecked(False)
+            self.assertTrue(panel.toasts_enabled.isEnabled())
+            self.assertFalse(panel.toast_position.isEnabled())
+            self.assertFalse(panel.toast_topmost.isEnabled())
+            for checkbox, duration in panel.toast_controls.values():
+                self.assertFalse(checkbox.isEnabled())
+                self.assertFalse(duration.isEnabled())
+            self.assertTrue(panel.toast_content_effect.isEnabled())
+            panel.load(normalize_settings(panel.values()))
+            panel.toasts_enabled.setChecked(True)
+            self.assertFalse(enabled.isChecked())
+            self.assertFalse(seconds.isEnabled())
+            self.assertEqual(seconds.value(), 15)
+            self.assertTrue(panel.toast_previews['emergency'].isEnabled())
+            enabled.setChecked(True)
+            self.assertTrue(seconds.isEnabled())
+            self.assertTrue(panel.toast_previews['schedule'].isEnabled())
+        finally:
+            panel.deleteLater()
+
+    def test_tab_transition_handles_interrupt_resize_and_hide(self):
+        panel = SettingsPanel(normalize_settings({}))
+        panel.resize(1000, 500)
+        panel.show()
+        self.app.processEvents()
+        saved = []
+        panel.saved.connect(saved.append)
+        try:
+            geometry = panel.geometry()
+            panel.tabs.setCurrentIndex(1)
+            transition = panel.tab_transition
+            self.assertTrue(transition.isVisible())
+            self.assertEqual(transition.animation.duration(), 260)
+            transition.animation.setCurrentTime(130)
+            self.assertGreater(transition.progress, 0)
+            self.assertLess(transition.progress, 1)
+            panel.tabs.setCurrentIndex(2)
+            self.assertTrue(transition.isVisible())
+            self.assertEqual(panel.geometry(), geometry)
+            transition.animation.setCurrentTime(260)
+            self.assertFalse(transition.isVisible())
+            self.assertTrue(panel.section_cards[2].isVisible())
+            panel.tabs.setCurrentIndex(0)
+            self.assertEqual(transition.direction, -1)
+            panel.resize(1000, 450)
+            self.assertFalse(transition.isVisible())
+            panel.tabs.setCurrentIndex(5)
+            panel.hide()
+            self.assertFalse(transition.isVisible())
+            self.assertEqual(saved, [])
+        finally:
+            panel.close()
+            panel.deleteLater()
+
     def test_widget_options_animate_and_preserve_values(self):
         panel = SettingsPanel(normalize_settings({}))
-        panel.tabs.setCurrentIndex(3)
+        panel.tabs.setCurrentIndex(1)
         panel.resize(700, 450)
         panel.show()
         self.app.processEvents()
@@ -85,7 +149,7 @@ class SettingsTabsTests(unittest.TestCase):
         try:
             for index, controls in ((0, [panel.region_selector, panel.queue_selector]),
                                     (4, [panel.interval, panel.interval.lineEdit()]),
-                                    (3, [panel.position, panel.widget_display, panel.widget_style,
+                                    (1, [panel.position, panel.widget_display, panel.widget_style,
                                          panel.widget_scale, panel.tabs])):
                 panel.tabs.setCurrentIndex(index)
                 scroll = panel.section_scrolls[index]
@@ -120,7 +184,7 @@ class SettingsTabsTests(unittest.TestCase):
         try:
             for width, height in ((700, 260), (700, 450), (380, 300)):
                 outer.resize(width, height)
-                panel.tabs.setCurrentIndex(3)
+                panel.tabs.setCurrentIndex(1)
                 self.app.processEvents()
                 outer.verticalScrollBar().setValue(outer.verticalScrollBar().maximum())
                 panel.tabs.setCurrentIndex(5)
@@ -197,9 +261,28 @@ class SettingsTabsTests(unittest.TestCase):
                 for ident, button in panel.message_previews.items():
                     button.click()
                     play.assert_called_with(ident, 'en')
-            self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 5)
+            self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 8)
             self.assertEqual(sum(b.isChecked() for b in panel.audio_language_buttons.values()), 1)
             self.assertEqual(len(saved), 1)
+        finally:
+            panel.deleteLater()
+
+    def test_new_sound_options_persist_and_use_registry_text(self):
+        from blackout_tracker.settings import SOUND_MESSAGES
+        from blackout_tracker.audio import load_registry
+        panel = SettingsPanel(normalize_settings({}))
+        try:
+            for checkbox in panel.sound_controls.values():
+                checkbox.setChecked(True)
+            preferences = normalize_settings(panel.values())
+            panel.load(preferences)
+            for key, ident in SOUND_MESSAGES.items():
+                self.assertTrue(preferences[key])
+                self.assertTrue(panel.sound_controls[key].isChecked())
+                self.assertEqual(panel.sound_controls[key].accessibleName(),
+                                 load_registry()['messages'][ident]['translations']['ua']['text'])
+            panel.audio_language_buttons['none'].click()
+            self.assertTrue(all(not c.isEnabled() for c in panel.sound_controls.values()))
         finally:
             panel.deleteLater()
 
@@ -218,11 +301,17 @@ class SettingsTabsTests(unittest.TestCase):
             panel.audio_language_buttons['none'].click()
             self.assertEqual(saved[-1]['audio_language'], 'none')
             self.assertFalse(panel.notify_5.isEnabled())
+            self.assertFalse(panel.audio_content.isEnabled())
+            self.assertTrue(panel.audio_content_effect.isEnabled())
+            self.assertTrue(all(not label.isEnabled() for label in panel.audio_content.findChildren(QLabel)))
+            self.assertTrue(all(button.isEnabled() for button in panel.audio_language_buttons.values()))
             self.assertTrue(all(not button.isEnabled() for button in panel.message_previews.values()))
             panel.load(normalize_settings(panel.values()))
             self.assertEqual(panel.selected_audio_language(), 'none')
             panel.audio_language_buttons['ua'].click()
             self.assertTrue(panel.notify_5.isEnabled())
+            self.assertTrue(panel.audio_content.isEnabled())
+            self.assertFalse(panel.audio_content_effect.isEnabled())
             self.assertTrue(all(button.isEnabled() for button in panel.audio_previews.values()))
             self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.interval))
             self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.autostart))
@@ -251,14 +340,14 @@ class SettingsTabsTests(unittest.TestCase):
                 self.assertEqual(len(saved), saves)
             panel.region_selector.showPopup()
             self.assertTrue(panel.region_selector.menu.isVisible())
-            panel.tabs.setCurrentIndex(3)
+            panel.tabs.setCurrentIndex(1)
             self.assertFalse(panel.region_selector.menu.isVisible())
             panel.topmost.setChecked(not panel.topmost.isChecked())
             self.assertEqual(len(saved), saves + 1)
             self.assertEqual(saved[-1], panel.values())
             # A background refresh must keep the selected page.
             panel.load(panel.values())
-            self.assertEqual(panel.tabs.currentIndex(), 3)
+            self.assertEqual(panel.tabs.currentIndex(), 1)
         finally:
             panel.close()
             panel.deleteLater()

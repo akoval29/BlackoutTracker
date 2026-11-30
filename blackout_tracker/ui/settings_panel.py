@@ -1,16 +1,20 @@
-from blackout_tracker.ui.theme import GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
+from blackout_tracker.ui.theme import DIVIDER_COLOR, GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE
 import sys
 from PySide6.QtCore import Signal, Qt, QSize, QEvent
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QWheelEvent
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QFrame, QCheckBox, QSpinBox, QSizePolicy, QTabBar, QButtonGroup, QSlider, QScrollArea, QComboBox, QApplication
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QFrame, QCheckBox, QSpinBox, QSizePolicy, QTabBar, QButtonGroup, QSlider, QScrollArea, QComboBox, QApplication, QGraphicsOpacityEffect
 import blackout_tracker.windows_autostart as autostart
 from blackout_tracker.ui.side_selector import SideSelector
 from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for, valid_group
-from blackout_tracker.audio import play_warning, play_message
+from blackout_tracker.audio import play_warning, play_message, load_registry
+from blackout_tracker.settings import SOUND_MESSAGES
 from blackout_tracker.version import VERSION
 from blackout_tracker.settings import WIDGET_STYLES, TOAST_TYPES, TOAST_POSITIONS, normalize_toasts
 from blackout_tracker.locations import children, location_path
 from blackout_tracker.ui.collapsible_panel import CollapsiblePanel
+from blackout_tracker.ui.tab_transition import TabTransition
+from blackout_tracker.ui.duration_input import DurationInput
 
 
 class SettingsPanel(QWidget):
@@ -42,7 +46,7 @@ class SettingsPanel(QWidget):
             'padding: 8px 10px; border-bottom: 2px solid transparent; }'
             'QTabBar::tab:selected { color: #86e9cf; background: #304158; border-bottom-color: #86e9cf; }'
             'QTabBar::tab:hover { background: #34465e; }')
-        for name in ('Моя локація', 'Звук', 'Сповіщення', 'Віджет', 'Оновлення', 'Про нас'):
+        for name in ('Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас'):
             self.tabs.addTab(name)
         header.addWidget(self.tabs, 1)
         layout.addLayout(header)
@@ -62,7 +66,7 @@ class SettingsPanel(QWidget):
             card_layout = QVBoxLayout(card)
             card_layout.setContentsMargins(12, 12, 12, 12)
             card_layout.setSpacing(10)
-            if order not in (0, 3, 4):
+            if order not in (0, 1, 4):
                 header = QHBoxLayout()
                 label = QLabel(name)
                 label.setStyleSheet('color: #e4edf9; font-size: 14px; font-weight: 600;')
@@ -172,7 +176,7 @@ class SettingsPanel(QWidget):
         refresh_label = QLabel('Оновлювати кожні')
         refresh_label.setStyleSheet('font-size: 12px;')
         row.addWidget(refresh_label)
-        self.interval = QSpinBox()
+        self.interval = DurationInput()
         self.interval.setRange(1, 30)
         self.interval.setToolTip('Інтервал у хвилинах: введіть число або змініть стрілками клавіатури.')
         self.interval.setSuffix(' хв')
@@ -206,7 +210,7 @@ class SettingsPanel(QWidget):
         layout.addWidget(privacy_line)
         layout.addWidget(privacy_note)
 
-        layout = section('Віджет', 3)
+        layout = section('Віджет', 1)
         self.widget_display = SideSelector('Показувати', self)
         for title, key in [('Віджет', 'widget'), ('Кнопку на панелі завдань', 'taskbar'), ('Обидва варіанти', 'both')]:
             self.widget_display.addItem(title, key)
@@ -256,8 +260,9 @@ class SettingsPanel(QWidget):
         layout.addWidget(self.topmost)
         self.widget_display.currentIndexChanged.connect(self.sync_widget_options)
 
-        layout = section('Звукові попередження', 1)
+        layout = section('Звукові попередження', 3)
         language_row = QHBoxLayout()
+        language_row.setSpacing(6)
         self.audio_language_group = QButtonGroup(self)
         self.audio_language_group.setExclusive(True)
         self.audio_language_buttons = {}
@@ -266,19 +271,58 @@ class SettingsPanel(QWidget):
             button.setCheckable(True)
             button.setProperty('language', language)
             button.setAccessibleName(f'Мова аудіо: {label}')
+            button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             button.setStyleSheet(
-                'QPushButton { font-size: 12px; padding: 8px 4px; border: 1px solid #637a94; border-radius: 6px; }'
-                'QPushButton:checked { background: #245b52; color: #adffe8; border: 2px solid #72e0bd; font-weight: 600; }')
+                'QPushButton { font-size: 12px; padding: 8px; }')
             self.audio_language_group.addButton(button)
             self.audio_language_buttons[language] = button
             language_row.addWidget(button)
-        self.section_headers[1].addLayout(language_row, 1)
-        self.notify_10 = QCheckBox('За 10 хвилин')
-        self.notify_5 = QCheckBox('За 5 хвилин')
+        self.section_headers[3].addStretch(1)
+        self.section_headers[3].addLayout(language_row)
+        self.audio_content = QWidget()
+        self.audio_content_effect = QGraphicsOpacityEffect(self.audio_content)
+        self.audio_content_effect.setOpacity(0.4)
+        self.audio_content.setGraphicsEffect(self.audio_content_effect)
+        layout.addWidget(self.audio_content)
+        layout = QVBoxLayout(self.audio_content)
+        layout.setContentsMargins(0, 0, 0, 0)
+        audio_layout = layout
+
+        def audio_group(title):
+            separator = QHBoxLayout()
+            separator.setContentsMargins(0, 10, 0, 4)
+            separator.setSpacing(10)
+            for index in range(2):
+                line = QFrame()
+                line.setFixedHeight(1)
+                start, end = ('transparent', DIVIDER_COLOR) if index == 0 else (DIVIDER_COLOR, 'transparent')
+                line.setStyleSheet('border: none; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, '
+                                  f'stop:0 {start}, stop:1 {end});')
+                separator.addWidget(line, 1)
+                if index == 0:
+                    label = QLabel(title)
+                    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    label.setStyleSheet(f'color: {DIVIDER_COLOR}; font-size: 12px; font-weight: 600;')
+                    separator.addWidget(label)
+            audio_layout.addLayout(separator)
+            content = QVBoxLayout()
+            audio_layout.addLayout(content)
+            return content
+
+        layout = audio_group('Графік та екстрені відключення')
+        power_layout = layout
+        self.notify_10 = QCheckBox(load_registry()['messages']['power.outage_in_10_minutes']['translations']['ua']['text'])
+        self.notify_5 = QCheckBox(load_registry()['messages']['power.outage_in_5_minutes']['translations']['ua']['text'])
         self.audio_previews = {}
         for checkbox, minutes in ((self.notify_10, 10), (self.notify_5, 5)):
             sound_row = QHBoxLayout()
-            sound_row.addWidget(checkbox, 1)
+            label = QLabel(checkbox.text())
+            label.setWordWrap(True)
+            label.mouseReleaseEvent = lambda event, control=checkbox: control.click() if control.isEnabled() and event.button() == Qt.MouseButton.LeftButton else None
+            checkbox.setAccessibleName(checkbox.text())
+            checkbox.setText('')
+            sound_row.addWidget(checkbox)
+            sound_row.addWidget(label, 1)
             preview = QPushButton('Прослухати')
             preview.setStyleSheet('font-size: 12px; padding: 7px;')
             preview.setFixedWidth(96)
@@ -286,26 +330,38 @@ class SettingsPanel(QWidget):
             self.audio_previews[minutes] = preview
             sound_row.addWidget(preview)
             layout.addLayout(sound_row)
-        hint = QLabel('«Увага!» → голосове повідомлення. Оберіть один або обидва інтервали. Жодного — без звуку.')
-        hint.setWordWrap(True)
-        hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(hint)
-        examples_title = QLabel('Інші приклади · лише прослуховування')
-        examples_title.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(examples_title)
+        alert_layout = audio_group('Тривоги')
+        pending = QLabel('Сповіщення про тривоги ще не підключені.')
+        pending.setWordWrap(True)
+        pending.setStyleSheet('color: #9baac0; font-size: 12px;')
+        alert_layout.addWidget(pending)
+        app_layout = audio_group('Програма')
         self.message_previews = {}
-        for label, message_id in [('Зміна графіка', 'power.schedule_changed'),
-                                  ('Повітряна тривога', 'alert.air_raid'),
-                                  ('Програму оновлено', 'app.updated')]:
-            example_row = QHBoxLayout()
-            example_row.addWidget(QLabel(label), 1)
+        self.sound_controls = {}
+        for key, message_id in SOUND_MESSAGES.items():
+            layout = power_layout if message_id.startswith('power.') else app_layout
+            row = QHBoxLayout()
+            checkbox = QCheckBox()
+            label = QLabel(load_registry()['messages'][message_id]['translations']['ua']['text'])
+            label.setWordWrap(True)
+            label.mouseReleaseEvent = lambda event, control=checkbox: control.click() if control.isEnabled() and event.button() == Qt.MouseButton.LeftButton else None
+            checkbox.setAccessibleName(label.text())
+            row.addWidget(checkbox)
+            row.addWidget(label, 1)
+            self.sound_controls[key] = checkbox
+            checkbox.toggled.connect(self.changed)
             preview = QPushButton('Прослухати')
             preview.setStyleSheet('font-size: 12px; padding: 7px;')
             preview.setFixedWidth(96)
             preview.clicked.connect(lambda checked=False, ident=message_id: self.preview_message(ident))
             self.message_previews[message_id] = preview
-            example_row.addWidget(preview)
-            layout.addLayout(example_row)
+            row.addWidget(preview)
+            layout.addLayout(row)
+        layout = audio_layout
+        hint = QLabel('Сповіщення про електрику працюють за графіком. Увімкніть потрібні повідомлення; кнопка «Прослухати» відтворює обраний запис.')
+        hint.setWordWrap(True)
+        hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+        layout.addWidget(hint)
         startup, layout = update_group('Запуск програми')
         self.autostart = QCheckBox('Запускати разом із Windows')
         self.autostart.setToolTip('Після входу у Windows — одразу в трей. Після переміщення папки увімкніть опцію повторно. Якщо Windows вимкнула автозапуск, перевірте Диспетчер завдань.')
@@ -409,41 +465,64 @@ class SettingsPanel(QWidget):
         note.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(note)
         self.toast_controls = {}
-        toast_grid = QGridLayout()
-        toast_grid.setSpacing(12)
-        toast_grid.setColumnStretch(0, 1)
-        toast_grid.setColumnStretch(1, 1)
-        layout.addLayout(toast_grid)
+        self.toast_rows = {}
+        self.toast_previews = {}
+        self.toast_row_effects = {}
+        self.toast_content = self.section_scrolls[2].widget()
+        self.toast_content_effect = QGraphicsOpacityEffect(self.toast_content)
+        self.toast_content_effect.setOpacity(0.4)
+        self.toast_content.setGraphicsEffect(self.toast_content_effect)
         for index, (kind, title) in enumerate(TOAST_TYPES.items()):
-            card, body = update_group(title)
-            enabled = QCheckBox('Показувати')
+            if index:
+                divider = QFrame()
+                divider.setFixedHeight(1)
+                divider.setStyleSheet(GRADIENT_DIVIDER_STYLE)
+                layout.addWidget(divider)
+            row = QHBoxLayout()
+            row.setSpacing(10)
+            enabled = QCheckBox()
             enabled.setAccessibleName(f'Показувати: {title}')
-            heading = body.takeAt(0).widget()
-            heading_row = QHBoxLayout()
-            heading_row.addWidget(heading, 1)
-            heading_row.addWidget(enabled)
-            body.addLayout(heading_row)
-            duration_row = QHBoxLayout()
-            duration_row.addWidget(QLabel('Тривалість'), 1)
-            seconds = QSpinBox()
+            enabled.setToolTip(f'Показувати: {title}')
+            row.addWidget(enabled, 0, Qt.AlignmentFlag.AlignTop)
+            content = QWidget()
+            body = QVBoxLayout(content)
+            body.setContentsMargins(0, 0, 0, 0)
+            body.setSpacing(3)
+            controls = QHBoxLayout()
+            heading = QLabel(title)
+            heading.setWordWrap(True)
+            controls.addWidget(heading, 1)
+            controls.addWidget(QLabel('Тривалість'))
+            seconds = DurationInput()
             seconds.setRange(3, 30)
             seconds.setSuffix(' с')
             seconds.setAccessibleName(f'Тривалість: {title}')
-            duration_row.addWidget(seconds)
-            body.addLayout(duration_row)
-            preview = QPushButton('Переглянути приклад')
+            seconds.setStyleSheet('QSpinBox { min-height: 22px; padding: 1px 4px; }')
+            controls.addWidget(seconds)
+            preview = QPushButton('Приклад')
+            preview.setStyleSheet('QPushButton { padding: 4px 12px; }')
+            preview.setAccessibleName(f'Переглянути приклад: {title}')
+            enabled.setFixedHeight(max(preview.sizeHint().height(), seconds.sizeHint().height()))
             preview.clicked.connect(lambda checked=False, value=kind: self.toast_preview_requested.emit(value))
-            body.addWidget(preview)
+            controls.addWidget(preview)
+            body.addLayout(controls)
             if kind in ('air_raid', 'all_clear'):
                 hint = QLabel('Поки лише приклад: отримання тривог ще не підключено.')
                 hint.setWordWrap(True)
                 hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
                 body.addWidget(hint)
-            enabled.toggled.connect(seconds.setEnabled)
+            effect = QGraphicsOpacityEffect(content)
+            effect.setOpacity(0.4)
+            content.setGraphicsEffect(effect)
+            self.toast_row_effects[kind] = effect
+            self.toast_rows[kind] = content
+            self.toast_previews[kind] = preview
+            row.addWidget(content, 1)
+            layout.addLayout(row)
+            enabled.toggled.connect(self.sync_toast_controls)
             enabled.toggled.connect(self.changed)
             seconds.valueChanged.connect(self.changed)
             self.toast_controls[kind] = (enabled, seconds)
-            toast_grid.addWidget(card, index // 2, index % 2)
         self.toast_position = SideSelector('Розташування сповіщень', self)
         self.toast_position.menu_columns = 3
         for value, label in TOAST_POSITIONS.items():
@@ -460,12 +539,15 @@ class SettingsPanel(QWidget):
         display_row.addWidget(QLabel('Відображення'), 1)
         display_row.addWidget(self.toast_topmost)
         layout.addLayout(display_row)
+        self.toasts_enabled.toggled.connect(self.sync_toast_controls)
         layout = self.root_layout
         self.error = QLabel()
         self.error.setWordWrap(True)
         self.error.setStyleSheet('color: #f6ad55;')
         self.error.hide()
         layout.addWidget(self.error)
+        self.tab_transition = TabTransition(self)
+        self.current_tab = self.tabs.currentIndex()
         self.tabs.currentChanged.connect(self.select_tab)
         self.load(preferences)
         self.region_selector.currentIndexChanged.connect(self.region_changed)
@@ -494,6 +576,16 @@ class SettingsPanel(QWidget):
             return True
         return super().eventFilter(watched, event)
 
+    def sync_toast_controls(self, *_):
+        master = self.toasts_enabled.isChecked()
+        self.toast_content.setEnabled(master)
+        self.toast_content_effect.setEnabled(not master)
+        if not master:
+            self.toast_position.menu.dismiss(animated=False)
+        for kind, (enabled, seconds) in self.toast_controls.items():
+            self.toast_rows[kind].setEnabled(enabled.isChecked())
+            self.toast_row_effects[kind].setEnabled(master and not enabled.isChecked())
+
     def selected_audio_language(self):
         button = self.audio_language_group.checkedButton()
         return button.property('language') if button else 'ua'
@@ -503,12 +595,12 @@ class SettingsPanel(QWidget):
         if not expanded:
             for selector in self.widget_options.findChildren(SideSelector):
                 selector.menu.dismiss(animated=False)
-        self.widget_options.set_expanded(expanded, animate=not self.loading and self.section_cards[3].isVisible())
+        self.widget_options.set_expanded(expanded, animate=not self.loading and self.section_cards[1].isVisible())
 
     def sync_audio_controls(self):
         enabled = self.selected_audio_language() != 'none'
-        for control in (self.notify_5, self.notify_10, *self.audio_previews.values(), *self.message_previews.values()):
-            control.setEnabled(enabled)
+        self.audio_content.setEnabled(enabled)
+        self.audio_content_effect.setEnabled(not enabled)
 
     def audio_mode_changed(self, _button, checked):
         if checked:
@@ -553,9 +645,34 @@ class SettingsPanel(QWidget):
 
     def select_tab(self, index):
         self.dismiss_selector_menus()
+        previous = self.current_tab
+        old_card = self.section_cards[previous]
+        animate = self.isVisible() and previous != index
+        before = None
+        if animate:
+            # A rapid second click continues from the image currently on screen.
+            before = (self.tab_transition.grab() if self.tab_transition.isVisible()
+                      else old_card.grab())
+        self.tab_transition.finish()
         for order, card in self.section_cards.items():
             card.setVisible(order == index)
+        self.current_tab = index
         self.root_layout.invalidate()
+        self.root_layout.activate()
+        if animate:
+            card = self.section_cards[index]
+            self.tab_transition.start(before, card.grab(), card.geometry(),
+                                      1 if index > previous else -1)
+
+    def resizeEvent(self, event):
+        if hasattr(self, 'tab_transition'):
+            self.tab_transition.finish()
+        super().resizeEvent(event)
+
+    def hideEvent(self, event):
+        if hasattr(self, 'tab_transition'):
+            self.tab_transition.finish()
+        super().hideEvent(event)
 
     def set_refresh_status(self, status):
         text, color = {
@@ -631,9 +748,12 @@ class SettingsPanel(QWidget):
             self.widget_scale.setValue(preferences.get('overlay_scale', 100))
             self.widget_scale_label.setText(f'Розмір віджета: {self.widget_scale.value()}%')
             self.interval.setValue(preferences['refresh_minutes'])
+            for key, checkbox in self.sound_controls.items():
+                checkbox.setChecked(preferences.get(key, False))
             self.notify_5.setChecked(preferences['notify_5_minutes'])
             self.notify_10.setChecked(preferences['notify_10_minutes'])
             self.audio_language_buttons.get(preferences.get('audio_language'), self.audio_language_buttons['ua']).setChecked(True)
+            self.sync_audio_controls()
             self.auto_updates.setChecked(preferences.get('check_updates', True))
             self.toast_position.setCurrentIndex(self.toast_position.findData(preferences.get('toast_position', 'bottom-right')))
             self.toast_topmost.setChecked(preferences.get('toast_topmost', True))
@@ -642,7 +762,7 @@ class SettingsPanel(QWidget):
                 enabled, seconds = self.toast_controls[kind]
                 enabled.setChecked(config['enabled'])
                 seconds.setValue(config['seconds'])
-                seconds.setEnabled(config['enabled'])
+            self.sync_toast_controls()
             self.sync_widget_options()
             self.error.clear()
             self.error.hide()
@@ -661,7 +781,7 @@ class SettingsPanel(QWidget):
             button.setChecked(index == self.position.currentIndex())
 
     def values(self):
-        return {'toast_position': self.toast_position.currentData(),
+        return {**{key: checkbox.isChecked() for key, checkbox in self.sound_controls.items()}, 'toast_position': self.toast_position.currentData(),
                 'toasts_enabled': self.toasts_enabled.isChecked(),
                 'toast_topmost': self.toast_topmost.isChecked(),
                 'toasts': {kind: {'enabled': enabled.isChecked(), 'seconds': seconds.value()}

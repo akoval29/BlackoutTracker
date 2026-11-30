@@ -8,7 +8,7 @@ from blackout_tracker.schedule import format_time
 
 def day_segments(day):
     """Cover the entire known day, merging adjacent equal states."""
-    if not day or day['status'] in ('unknown', 'emergency'):
+    if not day or day['status'] == 'unknown' or 'intervals' not in day:
         return []
     boundaries = sorted({0, 1440, *(point for start, end, _ in day['intervals'] for point in (start, end))})
     result = []
@@ -169,9 +169,17 @@ class ScheduleChart(QWidget):
             hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             header.addWidget(hint, 1)
             layout.addLayout(header)
+            emergency = bool(day and day['status'] == 'emergency')
+            if emergency:
+                notice = QLabel('ЕКСТРЕНІ ВІДКЛЮЧЕННЯ · План може не діяти\n'
+                                'Нижче — планові інтервали. Світло може зникати й поза ними.')
+                notice.setWordWrap(True)
+                notice.setStyleSheet('background: #392f23; color: #ffdfa1; border: 1px solid #715737; '
+                                    'padding: 8px; border-radius: 6px; font-size: 12px;')
+                layout.addWidget(notice)
             segments = day_segments(day)
             if not segments:
-                message = 'Екстрені відключення — графік не діє' if day and day['status'] == 'emergency' else 'Графік ще не опубліковано'
+                message = 'Плановий графік недоступний' if emergency else 'Графік ще не опубліковано'
                 label = QLabel(message)
                 label.setWordWrap(True)
                 label.setStyleSheet('background: #263142; color: #c0ccdc; padding: 7px; border-radius: 4px; font-size: 12px;')
@@ -184,9 +192,17 @@ class ScheduleChart(QWidget):
                 for index, (start, end, state) in enumerate(segments):
                     text = f'{format_time(start)} – {format_time(end)}'
                     bg, fg = colors[state]
+                    description = names[state] + ' · ' + text
+                    if emergency:
+                        if state == 'on':
+                            bg, fg = '#303c4c', '#ccd6e4'
+                        description = ({'on': 'Без планових відключень — світло не гарантоване',
+                                        'off': 'Планове відключення — час може змінитися',
+                                        'maybe': 'Можливе планове відключення'}[state] + ' · ' + text)
                     label = ScheduleIntervalBlock(
                         f'{format_time(start)}\n{format_time(end)}',
-                        names[state] + ' · ' + text, hint, bg, fg)
+                        description, hint, bg, fg)
+                    label.setToolTip(description)
                     grid.addWidget(label, 1)
                     if row_index == 0:
                         self.today_blocks.append((label, start, end))
@@ -198,6 +214,12 @@ class ScheduleChart(QWidget):
                 scroll.setWidget(strip)
                 scroll.setFixedHeight(52)
                 layout.addWidget(scroll)
+                if emergency:
+                    legend = QLabel('Червоний — планове відключення · Сірий — без планових відключень\n'
+                                    'Фактична наявність світла невідома. Відлік призупинено.')
+                    legend.setWordWrap(True)
+                    legend.setStyleSheet('color: #aebbd0; font-size: 11px;')
+                    layout.addWidget(legend)
             self.body.addWidget(section)
         if self.isVisible() and self.today_blocks:
             self.wave_timer.start()

@@ -3,11 +3,7 @@ APP_STYLESHEET = '''
 QWidget { background: #202b3b; color: #f2f6fc; font-family: "Segoe UI"; font-size: 14px; }
 QLabel { background: transparent; }
 QFrame#card { background: #2a384b; border: 1px solid #51657f; border-radius: 14px; }
-QPushButton { background: #3b506a; padding: 9px 15px; border: 1px solid #60758f; border-radius: 7px; }
-QPushButton:hover { background: #4a6483; border-color: #8ba5c6; }
-QPushButton:pressed { background: #30425a; border-color: #a7bdd8; }
-QPushButton:focus { border-color: #a7bdd8; }
-QPushButton:disabled { color: #9baac0; background: #304057; }
+BUTTON_SURFACES
 QComboBox, QSpinBox {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
         stop:0 #1e2a3b, stop:0.16 #2b3b50, stop:0.75 #32465f, stop:1 #384d67);
@@ -35,12 +31,23 @@ QMenu::item:selected { background: #4a6483; }
 QToolTip { background: #34485f; color: #f2f6fc; border: 1px solid #7186a0; padding: 5px; }
 '''
 
+from blackout_tracker.ui.styled_button import BUTTON_STYLE
+APP_STYLESHEET = APP_STYLESHEET.replace('BUTTON_SURFACES', BUTTON_STYLE)
+
 from blackout_tracker.resources import ASSETS_DIRECTORY
 APP_STYLESHEET = APP_STYLESHEET.replace('CHECKMARK_ASSET', (ASSETS_DIRECTORY / 'checkmark.svg').as_posix())
 
+DIVIDER_COLOR = '#72e0bd'
+
 GRADIENT_DIVIDER_STYLE = (
     'border: none; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, '
-    'stop:0 #60758f, stop:1 rgba(96,117,143,0));'
+    f'stop:0 {DIVIDER_COLOR}, stop:1 rgba(114,224,189,0));'
+)
+
+MAIN_CARD_DIVIDER_STYLE = (
+    'border: none; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, '
+    f'stop:0 rgba(114,224,189,0), stop:0.35 {DIVIDER_COLOR}, '
+    f'stop:0.65 {DIVIDER_COLOR}, stop:1 rgba(114,224,189,0));'
 )
 
 JOURNAL_SCROLLBAR_STYLE = '''

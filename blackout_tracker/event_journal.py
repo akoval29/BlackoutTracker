@@ -76,7 +76,7 @@ def describe_day(day):
     if not day or day['status'] == 'unknown':
         return 'Графік не опублікований'
     if day['status'] == 'emergency':
-        return 'Екстрені відключення — план не діє'
+        return 'Екстрені відключення — планові інтервали орієнтовні'
     from blackout_tracker.schedule import format_time
     intervals = day.get('intervals', [])
     return '; '.join(f"{format_time(start)}–{format_time(end)}" + (' (можливе)' if kind == 'maybe' else '')

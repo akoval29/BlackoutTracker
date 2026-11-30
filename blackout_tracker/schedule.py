@@ -95,6 +95,8 @@ def widget_color(schedule, now):
     minute = now.hour * 60 + now.minute + now.second / 60
     for day in (schedule or {}).get('days', []):
         if day['date'] == now.date().isoformat():
+            if day['status'] == 'emergency':
+                return '#f6ad55'
             if any(start <= minute < end and kind == 'off'
                    for start, end, kind in day['intervals']):
                 return '#f87171'
@@ -119,7 +121,7 @@ def get_schedule_state(schedule, now):
     if not current or current['status'] == 'unknown':
         return 'Графік ще не опубліковано', None, '#8190a8'
     if current['status'] == 'emergency':
-        return 'Екстрені відключення — графік не діє', None, '#f6ad55'
+        return 'Екстрені відключення · графік орієнтовний', None, '#f6ad55'
     midnight = datetime.combine(now.date(), datetime.min.time(), KYIV_TIMEZONE)
     minute = (now.hour * 60 + now.minute) + now.second / 60
     for start, end, kind in current['intervals']:

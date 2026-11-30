@@ -1,6 +1,7 @@
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
 from PySide6.QtCore import Qt, Signal, QPoint, QRectF, QPropertyAnimation, QVariantAnimation, QEasingCurve, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QPushButton, QGraphicsOpacityEffect
+from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect
 from blackout_tracker.windows_topmost import restore_topmost
 from blackout_tracker.ui.ripple_animation import RippleAnimation
 
@@ -74,6 +75,7 @@ class CountdownWidget(QWidget):
         self.text_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.text_animation.valueChanged.connect(self.animate_text)
         self.close_button = QPushButton('×', self)
+        self.close_button.setFlat(True)
         self.close_button.setAccessibleName('Приховати віджет')
         self.close_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -220,6 +222,9 @@ class CountdownWidget(QWidget):
         # Reserve equal digit widths so ticking cannot move or resize the timer.
         digit_width = max(metrics.horizontalAdvance(str(digit)) for digit in range(10))
         width = digit_width * max(6, len(countdown.replace(':', ''))) + metrics.horizontalAdvance('::')
+        width = max(width, metrics.horizontalAdvance(countdown))
+        self.setToolTip(label + ('\nПланові інтервали — у головному вікні. Світло не гарантоване.'
+                                 if countdown == 'Екстрені' else ''))
         caption_height = self.caption.fontMetrics().height() if style == 'card' else 0
         if style == 'card':
             width = max(width, self.caption.fontMetrics().horizontalAdvance(label))

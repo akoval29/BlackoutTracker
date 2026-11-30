@@ -31,7 +31,8 @@ class TaskbarTimer(QObject):
                 self.last_color = None
             self.changing = False
         action = 'ДО ВКЛ' if QColor(color) == QColor('#f87171') else 'ДО ВИКЛ'
-        window.setWindowTitle(f'{action}: {countdown}' if enabled else 'BlackoutTracker')
+        title = 'Екстрені відключення · графік орієнтовний' if countdown == 'Екстрені' else f'{action}: {countdown}'
+        window.setWindowTitle(title if enabled else 'BlackoutTracker')
         if enabled and color != self.last_color:
             self.last_color = color
             window.setWindowIcon(self.status_icon(color))

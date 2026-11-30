@@ -35,6 +35,7 @@ class UpdateController(QObject):
         self.panel = window.settings_panel
         self.worker = None
         self.release = None
+        self.announced_versions = set()
         self.installing = False
         self.helper = None
         self.panel.update_button.clicked.connect(self.clicked)
@@ -93,6 +94,9 @@ class UpdateController(QObject):
     def checked(self, release):
         self.release = release
         if release:
+            if release.version not in self.announced_versions:
+                self.announced_versions.add(release.version)
+                self.window.play_notification('app.update_available')
             self.panel.update_status.setText(f'Доступна версія {release.version}. Налаштування збережуться.')
             self.panel.update_notes.setText(release.notes)
             self.panel.update_notes.setVisible(bool(release.notes))

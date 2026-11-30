@@ -24,11 +24,36 @@ class SegmentTests(unittest.TestCase):
         self.assertEqual(day_segments({'status': 'unknown'}), [])
         self.assertEqual(day_segments({'status': 'no-outages', 'intervals': []}), [[0, 1440, 'on']])
 
+    def test_emergency_preserves_the_published_plan(self):
+        day = {'status': 'emergency', 'intervals': [[420, 690, 'off'], [1020, 1260, 'maybe']]}
+        self.assertEqual(day_segments(day), [
+            [0, 420, 'on'], [420, 690, 'off'], [690, 1020, 'on'],
+            [1020, 1260, 'maybe'], [1260, 1440, 'on']])
+        self.assertEqual(day_segments({'status': 'emergency', 'intervals': []}), [[0, 1440, 'on']])
+
 
 class ScheduleWaveTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_emergency_plan_is_visible_and_returns_to_normal(self):
+        chart = ScheduleChart()
+        try:
+            def show(status):
+                chart.set_schedule({'days': [{'date': '2026-11-26', 'status': status,
+                                             'intervals': [[420, 690, 'off']]}]},
+                                   datetime(2026, 11, 26, 12))
+            show('emergency')
+            self.assertEqual(len(chart.today_blocks), 3)
+            block = chart.today_blocks[0][0]
+            self.assertEqual(block.background.name(), '#303c4c')
+            self.assertIn('не гарантоване', block.accessibleName())
+            show('scheduled')
+            self.assertEqual(chart.today_blocks[0][0].background.name(), '#254b3e')
+        finally:
+            chart.close()
+            chart.deleteLater()
 
     def test_progress_tracks_intervals_without_rebuilding_each_minute(self):
         chart = ScheduleChart()
