@@ -1,5 +1,6 @@
 import sys
 from PySide6.QtCore import QObject, QTimer, QPoint, Signal
+from PySide6.QtGui import QCursor
 
 
 class OutsideClickMonitor(QObject):
@@ -15,14 +16,9 @@ class OutsideClickMonitor(QObject):
         self.user32 = None
         if sys.platform == 'win32':
             import ctypes
-            from ctypes import wintypes
-            self.ctypes = ctypes
-            self.point_type = wintypes.POINT
             self.user32 = ctypes.WinDLL('user32', use_last_error=True)
             self.user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
             self.user32.GetAsyncKeyState.restype = ctypes.c_short
-            self.user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
-            self.user32.GetCursorPos.restype = wintypes.BOOL
 
     def start(self):
         if self.user32:
@@ -37,6 +33,7 @@ class OutsideClickMonitor(QObject):
         new_press = down - self.down
         self.down = down
         if new_press:
-            point = self.point_type()
-            if self.user32.GetCursorPos(self.ctypes.byref(point)):
-                self.pressed.emit(QPoint(point.x, point.y))
+            # Widget hit tests use Qt's logical global coordinates. Win32 cursor
+            # coordinates are physical pixels on scaled displays and must not be
+            # compared directly. Qt also handles per-monitor DPI and origins.
+            self.pressed.emit(QCursor.pos())
