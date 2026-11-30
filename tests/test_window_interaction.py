@@ -158,7 +158,10 @@ class WindowInteractionTests(unittest.TestCase):
                     window.deleteLater()
 
     def test_audio_temporarily_reveals_widget_and_restores_preferences(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):
+        from blackout_tracker.audio import AudioPlayer
+        # Other UI tests can leave previews queued on the shared player.
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), \
+                patch('blackout_tracker.ui.main_window.get_player', return_value=AudioPlayer()):
             window = MainWindow(Path(directory), '6.1')
             try:
                 window.widget_manually_enabled = False

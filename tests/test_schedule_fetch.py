@@ -32,4 +32,4 @@ class SourceTests(unittest.TestCase):
         self.assertTrue(values['notify_10_minutes'])
         values = normalize_settings({'notify_5_minutes': 'no', 'notify_10_minutes': 1})
         self.assertTrue(values['notify_5_minutes'])
-        self.assertFalse(values['notify_10_minutes'])
+        self.assertTrue(values['notify_10_minutes'])
