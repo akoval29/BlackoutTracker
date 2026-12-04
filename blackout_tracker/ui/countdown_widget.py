@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt, Signal, QPoint, QPointF, QRectF, QPropertyAnimation, QVariantAnimation, QEasingCurve, QTimer
+from PySide6.QtCore import Qt, Signal, QPoint, QPointF, QRectF, QPropertyAnimation, QEasingCurve, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect, QAbstractButton
 from blackout_tracker.windows_topmost import restore_topmost
@@ -29,24 +29,17 @@ class WidgetCloseButton(QAbstractButton):
         painter.drawLine(center + QPointF(-half, half), center + QPointF(half, -half))
 
 
-class AnimatedTimerLabel(QLabel):
+class TimerLabel(QLabel):
     def __init__(self, text):
         super().__init__(text)
-        self.scale = 1.0
         self.ink = QColor('#5ee0af')
 
     def paintEvent(self, event):
-        if self.scale <= 0:
-            return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         painter.setPen(self.ink)
         painter.setFont(self.font())
-        center = self.rect().center()
-        painter.translate(center)
-        painter.scale(self.scale, self.scale)
-        painter.translate(-center)
-        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text())
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.text())
         painter.end()
 
 
@@ -76,7 +69,7 @@ class CountdownWidget(QWidget):
         self.caption.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.caption.hide()
         layout.addWidget(self.caption)
-        self.timer = AnimatedTimerLabel('∞')
+        self.timer = TimerLabel('∞')
         self.timer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.timer.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(self.timer)
@@ -91,12 +84,6 @@ class CountdownWidget(QWidget):
         self.position_animation = QPropertyAnimation(self, b'pos', self)
         self.position_animation.setDuration(500)
         self.position_animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
-        self.text_animation = QVariantAnimation(self)
-        self.text_animation.setDuration(420)
-        self.text_animation.setStartValue(0.0)
-        self.text_animation.setEndValue(1.0)
-        self.text_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self.text_animation.valueChanged.connect(self.animate_text)
         self.close_button = WidgetCloseButton(self)
         self.close_button.setAccessibleName('Приховати віджет')
         self.close_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -181,10 +168,6 @@ class CountdownWidget(QWidget):
         elif self.widget_style == 'indicator':
             painter.drawEllipse(QRectF(10*s, self.height()/2-3*s, 6*s, 6*s))
 
-    def animate_text(self, scale):
-        self.timer.scale = scale
-        self.timer.update()
-
     def set_audio_active(self, active):
         if self.audio_active == active:
             return
@@ -195,14 +178,13 @@ class CountdownWidget(QWidget):
             self.ripple.stop()
 
     def start_audio_ripple(self):
-        self.ripple.start(self.geometry().center(), self.status_color,
+        self.ripple.start(self.status_color,
                           bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint), repeat=True)
 
     def moveEvent(self, event):
         super().moveEvent(event)
-        if getattr(self, 'audio_active', False):
-            center = self.geometry().center()
-            self.ripple.move(center.x() - 160, center.y() - 160)
+        if hasattr(self, 'ripple') and self.ripple.isVisible():
+            self.ripple.sync_geometry()
 
     def constrain_position(self, point):
         screens = QApplication.screens()
@@ -245,18 +227,30 @@ class CountdownWidget(QWidget):
         digit_width = max(metrics.horizontalAdvance(str(digit)) for digit in range(10))
         width = digit_width * max(6, len(countdown.replace(':', ''))) + metrics.horizontalAdvance('::')
         width = max(width, metrics.horizontalAdvance(countdown))
+        text_height = metrics.height()
+        screen = QApplication.primaryScreen()
+        if screen and len(countdown) > 20:
+            width = min(metrics.horizontalAdvance(countdown),
+                        max(120, screen.availableGeometry().width() // 2 - left_inset - right_inset))
+            text_height = metrics.boundingRect(0, 0, width, 10000,
+                                               Qt.TextFlag.TextWordWrap, countdown).height()
         self.setToolTip(label + ('\nПланові інтервали — у головному вікні. Світло не гарантоване.'
                                  if countdown == 'Екстрені' else ''))
         caption_height = self.caption.fontMetrics().height() if style == 'card' else 0
         if style == 'card':
-            width = max(width, self.caption.fontMetrics().horizontalAdvance(label))
-        self.setFixedSize(width + left_inset + right_inset, metrics.height() + 2 * vertical + caption_height)
+            if len(countdown) > 20:
+                self.caption.hide()
+                caption_height = 0
+            else:
+                width = max(width, self.caption.fontMetrics().horizontalAdvance(label))
+        self.setFixedSize(width + left_inset + right_inset, text_height + 2 * vertical + caption_height)
         self.close_button.setGeometry(self.width() - close_size - round(2*self.widget_scale),
                                       (self.height()-close_size)//2, close_size, close_size)
         self.close_button.symbol_size = metrics.capHeight()
         self.close_button.stroke = max(1.2, 1.5 * self.widget_scale)
         self.close_button.update()
         self.close_button.raise_()
+        self.ripple.sync_geometry()
         self.update()
         self.setAccessibleName(f'{label}: {countdown}')
         screen = QApplication.primaryScreen()
@@ -281,9 +275,6 @@ class CountdownWidget(QWidget):
                 self.move(destination)
             elif relocating:
                 self.position_animation.stop()
-                self.ripple.stop()
-                self.text_animation.stop()
-                self.animate_text(1.0)
                 self.position_animation.setStartValue(self.pos())
                 self.position_animation.setEndValue(destination)
                 self.position_animation.start()
@@ -291,16 +282,7 @@ class CountdownWidget(QWidget):
                 self.move(destination)
         if not self.isVisible():
             self.show()
-        if appearing:
-            self.text_animation.stop()
-            self.animate_text(0.0)
-            self.text_animation.start()
-            if self.audio_active:
-                self.start_audio_ripple()
-            else:
-                self.ripple.start(self.geometry().center(), color,
-                                  bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint))
-        elif self.audio_active:
+        if self.audio_active:
             self.ripple.color = QColor(color)
             if not self.ripple.isVisible():
                 self.start_audio_ripple()
@@ -313,7 +295,6 @@ class CountdownWidget(QWidget):
         self.dragging = False
         self.ripple.stop()
         self.position_animation.stop()
-        self.text_animation.stop()
         super().hideEvent(event)
 
     def mousePressEvent(self, event):

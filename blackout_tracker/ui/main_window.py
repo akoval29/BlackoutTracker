@@ -13,6 +13,8 @@ from blackout_tracker.air_alerts_client import AirAlertsClient, DEFAULT_ENDPOINT
 from blackout_tracker.ui.air_alert_card import AirAlertCard
 from blackout_tracker.locations import LOCATIONS
 import sys
+import time
+from blackout_tracker.schedule import emergency_widget_state
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
 from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
@@ -107,6 +109,7 @@ class MainWindow(QMainWindow):
         self.drawer_pages.addWidget(self.journal_panel)
         self.settings_panel.saved.connect(self.apply_settings)
         self.settings_panel.position_requested.connect(self.select_overlay_preset)
+        self.settings_panel.widget_toggle.clicked.connect(self.toggle_overlay)
         self.drawer_clip.hide()
         layout = QVBoxLayout(root)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
@@ -240,6 +243,7 @@ class MainWindow(QMainWindow):
         self.poll_timer.start(self.preferences['refresh_minutes'] * 60_000)
         self.audio_player = get_player()
         self.audio_player.activity_changed.connect(self.audio_activity_changed)
+        self.audio_player.notification_changed.connect(self.tick)
         self.audio_active = self.audio_player.is_active
         self.overlay.set_audio_active(self.audio_active)
         self.air_state = AirAlertsState()
@@ -445,7 +449,7 @@ class MainWindow(QMainWindow):
             if msg.message == 0x0112:  # WM_SYSCOMMAND
                 command = msg.wParam & 0xFFF0
                 if command == 0xF020 and not self.isMinimized():  # SC_MINIMIZE
-                    self.hide_to_tray()
+                    self.toggle_from_overlay()
                     return True, 0
                 if command == 0xF120 and self.isMinimized():  # SC_RESTORE
                     self.panel_height = 0.0
@@ -472,7 +476,7 @@ class MainWindow(QMainWindow):
             if not path.exists() and self.region == DEFAULT_REGION:
                 path = self.folder / f'cache-{self.group}.json'
             cached = json.loads(path.read_text(encoding='utf-8'))
-            if cached['group'] == self.group and cached.get('region', DEFAULT_REGION) == self.region and cached.get('provider') == 'github':
+            if cached['group'] == self.group and cached.get('region', DEFAULT_REGION) == self.region and cached.get('provider') in ('github', 'ua-monitor'):
                 get_schedule_state(cached, datetime.now(KYIV_TIMEZONE))
                 is_schedule_fresh(cached, datetime.now(KYIV_TIMEZONE))
                 self.schedule = cached
@@ -600,6 +604,10 @@ class MainWindow(QMainWindow):
             color = widget_color(self.schedule, now)
         emergency = any(day['date'] == now.date().isoformat() and day['status'] == 'emergency'
                         for day in (self.schedule or {}).get('days', []))
+        emergency_key = (self.region, self.group, now.date()) if emergency else None
+        if emergency_key != getattr(self, '_emergency_key', None):
+            self._emergency_key = emergency_key
+            self._emergency_started = time.monotonic()
         stale = bool(self.schedule) and not is_schedule_fresh(self.schedule, now)
         if stale or self.offline:
             color = '#8190a8'
@@ -637,11 +645,21 @@ class MainWindow(QMainWindow):
             display = self.preferences.get('overlay_display', 'widget')
             enabled = (visible and self.widget_manually_enabled) or self.audio_active
             widget_text = 'Екстрені' if emergency else self.countdown.text()
-            widget_tint = '#8190a8' if stale or self.offline else widget_color(self.schedule, now)
+            widget_label = label
+            widget_tint = widget_color(self.schedule, now)
+            if emergency:
+                widget_label, widget_text, widget_tint = emergency_widget_state(
+                    self.schedule, now, time.monotonic() - self._emergency_started)
+            if stale or self.offline:
+                widget_tint = '#8190a8'
             self.taskbar_timer.present(widget_text, widget_tint,
                                        enabled and display in ('taskbar', 'both'))
+            notification = self.audio_player.notification_text if self.audio_active else ''
+            if notification:
+                widget_text = notification
+                widget_label = notification
             if enabled and display in ('widget', 'both'):
-                self.overlay.present(label, widget_text, widget_tint, self.preferences['overlay_position'], self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), self.preferences.get('overlay_style', 'gradient'))
+                self.overlay.present(widget_label, widget_text, widget_tint, self.preferences['overlay_position'], self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), self.preferences.get('overlay_style', 'gradient'))
             else:
                 self.overlay.hide()
             self.sync_widget_button()
@@ -660,6 +678,7 @@ class MainWindow(QMainWindow):
         visible = self.overlay.isVisible() or self.taskbar_timer.enabled
         self.widget_button.setText('Віджет: вкл' if visible else 'Віджет: викл')
         self.widget_button.setToolTip('Приховати віджет' if visible else 'Показати віджет')
+        self.settings_panel.widget_toggle.setText('Вимкнути віджет' if visible else 'Увімкнути віджет')
 
     def save_overlay_coordinates(self, x, y):
         if self.set_overlay_enabled(True, overlay_coordinates=[x, y]):
@@ -808,7 +827,12 @@ class MainWindow(QMainWindow):
 
     def toggle_from_overlay(self):
         if self.isVisible() and not self.isMinimized() and not self.hiding_to_tray:
-            self.hide_to_tray()
+            if self.expanded:
+                self.hide_to_tray()
+            else:
+                self.toggle_expanded()
+                self.raise_()
+                self.activateWindow()
         else:
             self.reveal_compact()
 

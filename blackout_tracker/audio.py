@@ -3,6 +3,7 @@ from collections import deque
 from functools import lru_cache
 import json
 import logging
+from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, QUrl, Signal, Qt
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from blackout_tracker.resources import ASSETS_DIRECTORY
@@ -56,12 +57,26 @@ def message_paths(message_id, language='ua', include_intro=True, enabled_fragmen
         resolve(ident)
     return paths
 
+@lru_cache(maxsize=1)
+def audio_texts():
+    registry = load_registry()
+    result = {}
+    for entry in {**registry.get('fragments', {}), **registry['messages']}.values():
+        translations = entry.get('translations', {})
+        text = translations.get('ua', {}).get('text', '')
+        for translation in translations.values():
+            if translation.get('path'):
+                result[str((AUDIO_DIRECTORY / translation['path']).resolve())] = text
+    return result
+
+
 class AudioPlayer(QObject):
     clip_started = Signal(str)
     clip_finished = Signal(str)
     clip_failed = Signal(str, str)
     drained = Signal()
     activity_changed = Signal(bool)
+    notification_changed = Signal(str)
 
     def __init__(self, parent=None, player_factory=QMediaPlayer, output_factory=QAudioOutput):
         super().__init__(parent)
@@ -73,6 +88,7 @@ class AudioPlayer(QObject):
         self._item = None
         self._advancing = False
         self.is_active = False
+        self.notification_text = ''
         self._timeout = QTimer(self)
         self._timeout.setSingleShot(True)
         self._timeout.timeout.connect(self._timed_out)
@@ -97,11 +113,16 @@ class AudioPlayer(QObject):
             player.deleteLater()
         self._set_activity(False)
 
-    def enqueue(self, paths, *, tag=None, guard=None, pause_ms=0, on_complete=None, on_cancel=None):
+    def enqueue(self, paths, *, tag=None, guard=None, pause_ms=0, on_complete=None, on_cancel=None, notification_text=None):
         if QThread.currentThread() != self.thread():
             raise RuntimeError('Audio must be queued on the Qt application thread')
         paths = list(paths)
+        if notification_text is None:
+            texts = audio_texts()
+            notification_text = ' '.join(dict.fromkeys(
+                texts[str(Path(path).resolve())] for path in paths if texts.get(str(Path(path).resolve()))))
         self._pending.extend(dict(path=path, tag=tag, guard=guard, pause=pause_ms,
+                                  notification_text=notification_text,
                                   cancel=on_cancel if i == len(paths)-1 else None,
                                   complete=on_complete if i == len(paths)-1 else None)
                              for i, path in enumerate(paths))
@@ -149,12 +170,20 @@ class AudioPlayer(QObject):
             player.play()
 
     def _set_activity(self, active):
+        if not active:
+            self._set_notification('')
         if self.is_active != active:
             self.is_active = active
             self.activity_changed.emit(active)
 
+    def _set_notification(self, text):
+        if text != self.notification_text:
+            self.notification_text = text
+            self.notification_changed.emit(text)
+
     def _playback_state(self, player, state):
         if player is self._active and state == QMediaPlayer.PlaybackState.PlayingState:
+            self._set_notification(self._item['notification_text'])
             self._set_activity(True)
 
     def _status(self, player, status):

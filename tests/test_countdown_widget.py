@@ -32,6 +32,28 @@ class OverlayTests(unittest.TestCase):
             widget.close()
             widget.deleteLater()
 
+    def test_notification_wraps_and_restores_countdown_in_every_style(self):
+        from blackout_tracker.settings import WIDGET_STYLES
+        widget = CountdownWidget()
+        text = 'Увага! Повітряна тривога. Негайно пройдіть до найближчого укриття. ' * 3
+        try:
+            for style in WIDGET_STYLES:
+                with self.subTest(style=style):
+                    widget.present('До відключення', '01:00:00', '#5ee0af', style=style)
+                    normal_size = widget.size()
+                    widget.present(text, text, '#5ee0af', style=style)
+                    self.app.processEvents()
+                    self.assertLessEqual(widget.width(), self.app.primaryScreen().availableGeometry().width() // 2)
+                    required = widget.timer.fontMetrics().boundingRect(
+                        0, 0, widget.timer.width(), 10000, Qt.TextFlag.TextWordWrap, text).height()
+                    self.assertGreaterEqual(widget.timer.height(), required)
+                    widget.present('До відключення', '01:00:00', '#5ee0af', style=style)
+                    self.assertEqual(widget.size(), normal_size)
+                    self.assertEqual(widget.caption.isVisible(), style == 'card')
+        finally:
+            widget.close()
+            widget.deleteLater()
+
     def test_all_styles_scale_and_keep_custom_position(self):
         from blackout_tracker.settings import WIDGET_STYLES
         widget = CountdownWidget()
@@ -149,45 +171,42 @@ class OverlayTests(unittest.TestCase):
                 self.assertEqual(start.call_count, 0)
             widget.present('Таймер', '00:59:58', '#5ee0af', 'bottom')
             widget.position_animation.setCurrentTime(250)
-            center = widget.geometry().center()
-            self.assertEqual(widget.ripple.x(), center.x() - 160)
-            self.assertEqual(widget.ripple.y(), center.y() - 160)
+            self.assertEqual(widget.ripple.geometry(), widget.geometry().adjusted(-40, -40, 40, 40))
+            progress = widget.ripple.progress
+            message = 'Увага! Повітряна тривога. Пройдіть до найближчого укриття.'
+            widget.present(message, message, '#5ee0af', 'bottom', scale=150, style='capsule')
+            self.assertEqual(widget.ripple.geometry(), widget.geometry().adjusted(-60, -60, 60, 60))
+            self.assertEqual(widget.ripple.radius, widget.ripple.outline.height() / 2)
+            self.assertEqual(widget.ripple.progress, progress)
+            self.assertFalse(widget.ripple.grab().isNull())
             widget.set_audio_active(False)
             self.assertFalse(widget.ripple.isVisible())
             self.assertEqual(widget.ripple.panel_animation.state(), widget.ripple.panel_animation.State.Stopped)
             widget.hide()
             widget.present('Таймер', '00:59:57', '#5ee0af', 'bottom')
-            self.assertEqual(widget.ripple.panel_animation.loopCount(), 1)
+            self.assertFalse(widget.ripple.isVisible())
         finally:
             widget.hide()
             widget.deleteLater()
 
-    def test_animation_only_on_appearance_or_selected_position_change(self):
+    def test_waves_only_during_audio_not_on_appearance_or_ticks(self):
         widget = CountdownWidget()
         try:
             with patch.object(widget.ripple, 'start', wraps=widget.ripple.start) as start:
                 widget.present('Таймер', '01:00:00', '#5ee0af', 'top')
-                self.assertEqual(start.call_count, 1)
-                self.assertEqual(widget.timer.scale, 0)
-                widget.text_animation.setCurrentTime(210)
-                self.assertGreater(widget.timer.scale, 0)
-                self.assertLess(widget.timer.scale, 1)
-                scale = widget.timer.scale
+                self.assertEqual(start.call_count, 0)
                 width = widget.width()
                 # Simulate native-window coordinate drift and varied digit widths.
                 widget.move(widget.x() + 1, widget.y())
                 for value in ('00:59:59', '00:59:58', '00:11:11', '00:00:00'):
                     widget.present('Таймер', value, '#f87171', 'top')
-                self.assertEqual(start.call_count, 1)
-                self.assertEqual(widget.timer.scale, scale)
+                self.assertEqual(start.call_count, 0)
                 self.assertEqual(widget.width(), width)
-                widget.text_animation.setCurrentTime(420)
-                self.assertEqual(widget.timer.scale, 1)
                 widget.present('Таймер', '00:59:57', '#5ee0af', 'bottom-left')
-                self.assertEqual(start.call_count, 1)
+                self.assertEqual(start.call_count, 0)
                 widget.hide()
                 widget.present('Таймер', '00:59:56', '#5ee0af', 'bottom-left')
-                self.assertEqual(start.call_count, 2)
+                self.assertEqual(start.call_count, 0)
         finally:
             widget.hide()
             widget.deleteLater()
@@ -211,7 +230,6 @@ class OverlayTests(unittest.TestCase):
             self.assertEqual(widget.position_animation.startValue(), middle)
             widget.position_animation.setCurrentTime(500)
             self.assertEqual(widget.pos(), widget.position_animation.endValue())
-            self.assertEqual(widget.timer.scale, 1)
         finally:
             widget.hide()
             widget.deleteLater()

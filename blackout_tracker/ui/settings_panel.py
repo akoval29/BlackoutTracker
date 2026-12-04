@@ -214,6 +214,8 @@ class SettingsPanel(QWidget):
         layout.addWidget(privacy_note)
 
         layout = section('Віджет', 1)
+        self.widget_toggle = QPushButton('Увімкнути віджет')
+        layout.addWidget(self.widget_toggle)
         self.widget_display = SideSelector('Показувати', self)
         for title, key in [('Віджет', 'widget'), ('Кнопку на панелі завдань', 'taskbar'), ('Обидва варіанти', 'both')]:
             self.widget_display.addItem(title, key)
@@ -254,7 +256,7 @@ class SettingsPanel(QWidget):
         self.widget_scale.valueChanged.connect(
             lambda value: self.widget_scale_label.setText(f'Розмір віджета: {value}%'))
         layout.addWidget(self.widget_scale)
-        widget_hint = QLabel('Клік відкриває або приховує головне вікно. Перетягніть віджет для зміни позиції. Хрестик при наведенні приховує віджет.')
+        widget_hint = QLabel('Послідовні кліки: відкрити компактне вікно → розгорнути → приховати. Перетягніть віджет для зміни позиції. Хрестик при наведенні приховує віджет.')
         widget_hint.setWordWrap(True)
         widget_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(widget_hint)
@@ -476,13 +478,6 @@ class SettingsPanel(QWidget):
             'до наступної події та зберігає зміни в журналі. Є віджет і звукові попередження. '
             'Після закриття вікна програма продовжує працювати в треї. '
             'Усі години — за Києвом; налаштування, кеш і журнал зберігаються локально.</p>'
-            '<p><b>Джерело даних і подяка</b><br>'
-            'Графіки надходять із відкритого проєкту '
-            '<a href="https://github.com/uapowerguardkit/outage-data-ua">outage-data-ua</a> '
-            '(раніше Baskerville42/outage-data-ua). Він збирає дані з публічних сторінок постачальників. '
-            'Дякуємо Alexander Tartmin, зазначеному в '
-            '<a href="https://github.com/uapowerguardkit/outage-data-ua/blob/main/LICENSE">ліцензії проєкту</a>, '
-            'та всім його учасникам за відкриті дані.</p>'
             '<p><b>Що варто знати</b><br>'
             'Графік — це план, а не вимірювання наявності електрики. Під час екстрених відключень '
             'він може не діяти. Без інтернету показується збережений графік; застарілі дані позначаються. '

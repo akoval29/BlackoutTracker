@@ -61,10 +61,16 @@ class WindowInteractionTests(unittest.TestCase):
                 self.assertFalse(window.hiding_to_tray)
                 window.overlay.activated.emit()
                 window.panel_animation.setCurrentTime(260)
+                self.assertTrue(window.isVisible())
+                self.assertTrue(window.expanded)
+                self.assertFalse(window.details.isHidden())
+                window.overlay.activated.emit()
+                window.panel_animation.setCurrentTime(260)
                 self.assertFalse(window.isVisible())
                 window.overlay.activated.emit()
                 window.outside_clicks.stop()
                 self.assertTrue(window.isVisible())
+                self.assertFalse(window.expanded)
             finally:
                 window.hide()
                 window.overlay.hide()
@@ -90,7 +96,20 @@ class WindowInteractionTests(unittest.TestCase):
                 window.outside_pressed(QPoint(-10000, -10000))
                 self.assertFalse(window.isMinimized())
                 window.panel_animation.setCurrentTime(260)
-                window.hide_to_tray()
+                # Taskbar clicks on the active window arrive as SC_MINIMIZE.
+                if os.name == 'nt':
+                    import ctypes
+                    from ctypes import wintypes
+                    message = wintypes.MSG()
+                    message.message = 0x0112
+                    message.wParam = 0xF020
+                    self.assertEqual(window.nativeEvent(b'windows_generic_MSG', ctypes.addressof(message)), (True, 0))
+                    self.assertTrue(window.expanded)
+                    self.assertFalse(window.isMinimized())
+                    window.panel_animation.setCurrentTime(260)
+                    window.nativeEvent(b'windows_generic_MSG', ctypes.addressof(message))
+                else:
+                    window.hide_to_tray()
                 self.assertFalse(window.isMinimized())
                 window.panel_animation.setCurrentTime(130)
                 self.assertGreater(window.panel_height, 0)
@@ -166,14 +185,26 @@ class WindowInteractionTests(unittest.TestCase):
             try:
                 window.widget_manually_enabled = False
                 window.preferences['overlay_enabled'] = False
+                window.preferences['overlay_display'] = 'both'
                 window.tick()
                 self.assertFalse(window.overlay.isVisible())
+                window.audio_player._set_notification('Увага! Повітряна тривога.')
                 window.audio_player._set_activity(True)
                 self.assertTrue(window.overlay.isVisible())
+                self.assertEqual(window.overlay.timer.text(), 'Увага! Повітряна тривога.')
+                self.assertNotIn('Повітряна тривога', window.windowTitle())
+                taskbar_title = window.windowTitle()
+                window.preferences['overlay_display'] = 'taskbar'
+                window.tick()
+                self.assertFalse(window.overlay.isVisible())
+                self.assertEqual(window.windowTitle(), taskbar_title)
+                window.preferences['overlay_display'] = 'both'
+                window.tick()
                 self.assertEqual(window.overlay.ripple.panel_animation.loopCount(), -1)
                 self.assertTrue(window.overlay.ripple.isVisible())
                 self.assertFalse(window.preferences['overlay_enabled'])
                 window.audio_player._set_activity(False)
+                self.assertNotEqual(window.overlay.timer.text(), 'Увага! Повітряна тривога.')
                 self.assertFalse(window.overlay.ripple.isVisible())
                 self.assertFalse(window.overlay.isVisible())
                 self.assertFalse(window.preferences['overlay_enabled'])

@@ -179,7 +179,7 @@ class ScheduleChart(QWidget):
                 layout.addWidget(notice)
             segments = day_segments(day)
             if not segments:
-                message = 'Плановий графік недоступний' if emergency else 'Графік ще не опубліковано'
+                message = 'Плановий графік недоступний' if emergency else 'Актуальний графік недоступний'
                 label = QLabel(message)
                 label.setWordWrap(True)
                 label.setStyleSheet('background: #263142; color: #c0ccdc; padding: 7px; border-radius: 4px; font-size: 12px;')

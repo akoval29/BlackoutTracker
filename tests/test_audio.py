@@ -24,6 +24,27 @@ class FakePlayer(QObject):
     def stop(self): self.playing = False
 
 class AudioTests(unittest.TestCase):
+    def test_notification_text_follows_playing_sequence_and_clears(self):
+        player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
+        try:
+            player.enqueue([Path('intro.mp3'), Path('first.mp3')], notification_text='Перша подія', pause_ms=800)
+            player.enqueue([Path('second.mp3')], notification_text='Друга подія')
+            self.assertEqual(player.notification_text, 'Перша подія')
+            player._finish(player._active)
+            self.assertEqual(player.notification_text, 'Перша подія')
+            player._advance_timer.stop()
+            player._next()
+            self.assertEqual(player.notification_text, 'Перша подія')
+            player._finish(player._active)
+            player._advance_timer.stop()
+            player._next()
+            self.assertEqual(player.notification_text, 'Друга подія')
+            player.stop()
+            self.assertEqual(player.notification_text, '')
+        finally:
+            player.stop()
+            player.deleteLater()
+
     def test_messages_and_warning_previews_use_configured_pause(self):
         from blackout_tracker.audio import fragment_pause_ms
         with patch('blackout_tracker.audio.get_player') as get:

@@ -7,24 +7,24 @@ from blackout_tracker.settings import normalize_settings
 
 
 class SourceTests(unittest.TestCase):
-    def test_only_one_request_and_no_provider_in_warning(self):
+    def test_fallback_and_no_provider_in_warning(self):
         raw = json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/kyiv-region.json').read_text(encoding='utf-8'))
-        with patch('blackout_tracker.schedule.is_schedule_fresh', return_value=True), patch('blackout_tracker.schedule.datetime') as dt, patch('blackout_tracker.schedule.read_json', return_value=raw) as read:
+        with patch('blackout_tracker.schedule.is_schedule_fresh', return_value=True), patch('blackout_tracker.schedule.datetime') as dt, patch('blackout_tracker.schedule.read_json', side_effect=[OSError('primary unavailable'), raw]) as read:
             from datetime import datetime
             dt.now.return_value = datetime(2026,11,25,tzinfo=core.KYIV_TIMEZONE)
             dt.fromtimestamp = datetime.fromtimestamp
             dt.strptime = datetime.strptime
             dt.fromisoformat = datetime.fromisoformat
             result = core.fetch_schedule('6.1')
-            read.assert_called_once_with(core.SCHEDULE_URL)
+            self.assertEqual([call.args[0] for call in read.call_args_list], [core.MONITOR_COMMITS, core.SCHEDULE_URL])
             self.assertEqual(result['warning'], '')
 
-    def test_error_does_not_leak_url_and_no_fallback(self):
+    def test_both_sources_fail_without_leaking_url(self):
         with patch('blackout_tracker.schedule.read_json', side_effect=OSError('https://example.invalid')) as read:
             with self.assertRaises(ValueError) as error:
                 core.fetch_schedule('6.1')
             self.assertNotIn('https', str(error.exception))
-            self.assertEqual(read.call_count, 1)
+            self.assertEqual(read.call_count, 2)
 
     def test_notification_options_validate_booleans(self):
         values = normalize_settings({'notify_5_minutes': False, 'notify_10_minutes': True})

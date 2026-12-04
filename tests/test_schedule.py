@@ -46,6 +46,26 @@ class ScheduleTests(unittest.TestCase):
             self.assertEqual(widget_color(self.schedule, self.at(25, hour)), '#f6ad55')
         self.assertIn('орієнтовний', get_schedule_state(self.schedule, self.at(25, 12))[0])
 
+    def test_emergency_alternates_every_fifteen_seconds_without_mutating_plan(self):
+        from blackout_tracker.schedule import emergency_widget_state
+        self.schedule['days'][1]['status'] = 'emergency'
+        original = copy.deepcopy(self.schedule)
+        now = self.at(26, 8)
+        for elapsed in (0, 14.99, 30, 44.99):
+            self.assertEqual(emergency_widget_state(self.schedule, now, elapsed)[1], 'Екстрені')
+        for elapsed in (15, 29.99, 45):
+            label, text, color = emergency_widget_state(self.schedule, now, elapsed)
+            self.assertIn('Орієнтовно', label)
+            self.assertEqual(text, '≈ 03:30:00')
+            self.assertEqual(color, '#f87171')
+        self.assertEqual(self.schedule, original)
+        self.assertIsNone(get_schedule_state(self.schedule, now)[1])
+
+    def test_emergency_tentative_plan_without_next_event(self):
+        from blackout_tracker.schedule import emergency_widget_state
+        self.schedule['days'] = [{'date': '2026-11-26', 'status': 'emergency', 'intervals': []}]
+        self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 15)[1], '≈ ∞')
+
     def test_stale(self):
         self.assertTrue(is_schedule_fresh(self.schedule, self.at(25, 22, 48)))
         self.assertFalse(is_schedule_fresh(self.schedule, self.at(25, 23, 30)))

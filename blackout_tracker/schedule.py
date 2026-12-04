@@ -8,6 +8,60 @@ from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for
 
 KYIV_TIMEZONE = ZoneInfo('Europe/Kyiv')
 SCHEDULE_URL = 'https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data/kyiv-region.json'
+MONITOR_ROOT = 'https://raw.githubusercontent.com/chaichuk/UA-power-outages-monitor/'
+MONITOR_COMMITS = 'https://api.github.com/repos/chaichuk/UA-power-outages-monitor/commits?path=artifacts/last-message.json&per_page=1'
+MONITOR_REGIONS = {'kyiv-region': 'kiivska-oblast', 'kyiv': 'kyiv',
+                   'odesa': 'odeska-oblast', 'dnipro': 'dnipropetrovska-oblast'}
+
+
+def parse_monitor_response(data, group, region, published, now):
+    """Validate actual day keys, never the aggregate's date_today label."""
+    age = (now - parse_timestamp(published)).total_seconds()
+    if not -300 <= age <= 21600:
+        raise ValueError('Знімок джерела застарів')
+    matches = [r for r in data['regions'] if r['cpu'] == MONITOR_REGIONS[region]]
+    if len(matches) != 1 or type(matches[0].get('emergency')) is not bool:
+        raise ValueError('Невідомий стан регіону')
+    source = matches[0]
+    expected = {format_time(m) for m in range(0, 1440, 30)}
+    days = []
+    for date, slots in source['schedule'][group].items():
+        datetime.strptime(date, '%Y-%m-%d')
+        if date not in {now.date().isoformat(), (now.date() + timedelta(days=1)).isoformat()}:
+            continue
+        if set(slots) != expected or any(type(v) is not int or v not in (1, 2) for v in slots.values()):
+            raise ValueError('Неповний або невідомий графік')
+        intervals = []
+        for minute in range(0, 1440, 30):
+            if slots[format_time(minute)] == 2:
+                if intervals and intervals[-1][1] == minute:
+                    intervals[-1][1] += 30
+                else:
+                    intervals.append([minute, minute + 30, 'off'])
+        # This aggregator loses WaitingForSchedule when converting empty YASNO
+        # slots to all-on. Do not infer a no-outage day from that representation.
+        if not intervals:
+            continue
+        emergency = source['emergency'] and date == now.date().isoformat()
+        days.append({'date': date, 'status': 'emergency' if emergency else 'scheduled', 'intervals': intervals})
+    if not any(d['date'] == now.date().isoformat() for d in days):
+        raise ValueError('Немає підтвердженого графіка на сьогодні')
+    warning = 'Час перевірки оператором невідомий; показано останній опублікований знімок.'
+    if source['emergency']:
+        warning = 'У регіоні повідомлено про екстрені відключення. План може не діяти.'
+    return {'region': region, 'group': group, 'provider': 'ua-monitor',
+            'checked': now.isoformat(), 'updated': published, 'stale': False,
+            'warning': warning, 'days': days}
+
+
+def fetch_monitor(group, region):
+    commit = read_json(MONITOR_COMMITS)[0]
+    sha = commit['sha']
+    if not re.fullmatch(r'[0-9a-f]{40}', sha):
+        raise ValueError('Некоректний знімок')
+    published = commit['commit']['committer']['date']
+    data = read_json(MONITOR_ROOT + sha + '/artifacts/last-message.json')
+    return parse_monitor_response(data, group, region, published, datetime.now(KYIV_TIMEZONE))
 
 
 def read_json(url):
@@ -67,12 +121,17 @@ def parse_schedule_response(data, group, region=DEFAULT_REGION):
 
 def is_schedule_fresh(schedule, now):
     age = (now - parse_timestamp(schedule['checked'])).total_seconds()
-    return not schedule['stale'] and -300 <= age <= 1800
+    source_fresh = schedule.get('provider') != 'ua-monitor' or -300 <= (now - parse_timestamp(schedule['updated'])).total_seconds() <= 21600
+    return not schedule['stale'] and -300 <= age <= 1800 and source_fresh
 
 
 def fetch_schedule(group, region=DEFAULT_REGION):
     if region not in REGIONS or group not in groups_for(region):
         raise ValueError('Невідома черга')
+    try:
+        return fetch_monitor(group, region)
+    except Exception:
+        pass
     try:
         url = SCHEDULE_URL.replace('/kyiv-region.json', f'/{region}.json')
         result = parse_schedule_response(read_json(url), group, region)
@@ -104,6 +163,20 @@ def widget_color(schedule, now):
     return '#5ee0af'
 
 
+def emergency_widget_state(schedule, now, elapsed):
+    """Alternate emergency notice and tentative plan without changing source data."""
+    if int(elapsed // 15) % 2 == 0:
+        return 'Екстрені відключення · графік орієнтовний', 'Екстрені', '#f6ad55'
+    planned = dict(schedule, days=[dict(day, status='scheduled') if day['status'] == 'emergency'
+                                   else day for day in schedule['days']])
+    label, target, _ = get_schedule_state(planned, now)
+    text = '∞'
+    if target is not None:
+        seconds = max(0, int(target.timestamp() - now.timestamp()))
+        text = f'{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}'
+    return 'Орієнтовно · ' + label, '≈ ' + text, widget_color(planned, now)
+
+
 def outage_color(seconds):
     # Continuous green-to-red countdown, clamped at 60 and 10 minutes.
     progress = max(0.0, min(1.0, (3600 - seconds) / 3000))
@@ -119,7 +192,7 @@ def get_schedule_state(schedule, now):
     daymap = {d['date']: d for d in schedule['days']}
     current = daymap.get(now.date().isoformat())
     if not current or current['status'] == 'unknown':
-        return 'Графік ще не опубліковано', None, '#8190a8'
+        return 'Актуальний графік недоступний', None, '#8190a8'
     if current['status'] == 'emergency':
         return 'Екстрені відключення · графік орієнтовний', None, '#f6ad55'
     midnight = datetime.combine(now.date(), datetime.min.time(), KYIV_TIMEZONE)
