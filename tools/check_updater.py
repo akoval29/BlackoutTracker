@@ -35,7 +35,7 @@ def main():
     (payload / '_internal').mkdir()
     (payload / '_internal/new.dll').write_bytes(b'new')
     (payload / 'portable.flag').touch()
-    helper = Path('build/updater-dist/Updater.exe').resolve()
+    helper = Path('dist/BlackoutTracker/Updater.exe').resolve()
     shutil.copy2(helper, workspace / 'Updater.exe')
     shutil.copy2(helper, payload / 'Updater.exe')
     shutil.copy2('build/updater-smoke-dist/SmokeApp.exe', payload / 'Blackout tracker.exe')

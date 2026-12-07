@@ -16,6 +16,22 @@ class WindowInteractionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_intro_selection_updates_player_immediately_and_persists(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch.object(MainWindow, 'update_air_alerts'):
+            window = MainWindow(Path(directory), '6.1')
+            try:
+                selector = window.settings_panel.audio_intro
+                for intro in ('harp', 'none', 'attention', 'message'):
+                    selector.setCurrentIndex(selector.findData(intro))
+                    self.assertEqual(window.audio_player.intro_id, intro)
+                    self.assertEqual(load_settings(Path(directory) / 'settings.json', '6.1')['audio_intro'], intro)
+            finally:
+                window.audio_player.stop()
+                window.hide()
+                window.overlay.hide()
+                window.tray.hide()
+                window.deleteLater()
+
     def test_repeated_launch_reveals_compact_window(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.ui.main_window.QSystemTrayIcon.isSystemTrayAvailable', return_value=True):
             window = MainWindow(Path(directory), '6.1')
@@ -182,7 +198,7 @@ class WindowInteractionTests(unittest.TestCase):
                     window.deleteLater()
 
     def test_audio_temporarily_reveals_widget_and_restores_preferences(self):
-        from blackout_tracker.audio import AudioPlayer
+        from blackout_tracker.notification_audio import AudioPlayer
         # Other UI tests can leave previews queued on the shared player.
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), \
                 patch('blackout_tracker.ui.main_window.get_player', return_value=AudioPlayer()):

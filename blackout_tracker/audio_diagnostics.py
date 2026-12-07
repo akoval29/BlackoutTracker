@@ -3,7 +3,7 @@ import json
 from time import perf_counter
 from pathlib import Path
 from PySide6.QtCore import QTimer
-from blackout_tracker.audio import AudioPlayer, message_paths, fragment_pause_ms
+from blackout_tracker.notification_audio import AudioPlayer, message_paths, fragment_pause_ms
 
 
 def run_audio_check(app, report_path, messages=None, paths=None, pause_ms=0, preview=False):

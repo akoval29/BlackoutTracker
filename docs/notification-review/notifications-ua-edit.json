@@ -1,0 +1,866 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Редагування українських текстів сповіщень BlackoutTracker",
+  "exportedOn": "2026-12-07",
+  "language": "ua",
+  "instructions": [
+    "Редагуйте text у messages, fragments і textNotifications. originalText залиште для порівняння.",
+    "У newNotifications можна редагувати audioText, notificationTitle і notificationBody.",
+    "Не змінюйте id. У шаблонах збережіть {region}, {group}, {date}.",
+    "Для повідомлень з fragmentIds голос складається з fragments: правки цілого повідомлення та фрагментів потрібно узгодити.",
+    "scenarios містить чинні послідовності й довідкові приклади, а не окремі аудіозаписи.",
+    "Наявність у реєстрі не означає, що повідомлення завжди автоматично використовується.",
+    "Це файл для узгодження: редагування не змінює програму або вже записаний голос. Нові інтернет-сповіщення ще не підключені."
+  ],
+  "introProposal": {
+    "status": "proposal_not_connected",
+    "replaceIds": [
+      "common.attention",
+      "v2.common.attention"
+    ],
+    "description": "М’який двотоновий синтезований дзвіночок: G5 → D6, коротка атака та плавне згасання.",
+    "durationSeconds": 1.4,
+    "previewFile": "brand-chime-preview.wav",
+    "playbackProposal": "Один раз перед усім повідомленням або складеним сценарієм, потім коротка пауза перед голосом. Підпорядковується режиму «Без звуку».",
+    "notes": "Заміна вступного «Увага!»; самі змістовні повідомлення залишаються."
+  },
+  "messages": [
+    {
+      "id": "common.attention",
+      "category": "common",
+      "introId": null,
+      "fragmentIds": [
+        "v2.common.attention"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Увага!",
+      "text": "Увага!"
+    },
+    {
+      "id": "power.outage_in_5_minutes",
+      "category": "power",
+      "introId": "common.attention",
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Планове відключення електрики через п'ять хвилин!",
+      "text": "Планове відключення електрики через п'ять хвилин!"
+    },
+    {
+      "id": "power.outage_in_10_minutes",
+      "category": "power",
+      "introId": "common.attention",
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Планове відключення електрики через десять хвилин!",
+      "text": "Планове відключення електрики через десять хвилин!"
+    },
+    {
+      "id": "power.scheduled_outage_start",
+      "category": "power",
+      "introId": "common.attention",
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "За графіком планове відключення електрики починається зараз!",
+      "text": "За графіком планове відключення електрики починається зараз!"
+    },
+    {
+      "id": "power.schedule_changed",
+      "category": "power",
+      "introId": "common.attention",
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Графік відключень електрики змінився. Перевірте оновлений розклад у застосунку.",
+      "text": "Графік відключень електрики змінився. Перевірте оновлений розклад у застосунку."
+    },
+    {
+      "id": "power.schedule_unavailable",
+      "category": "power",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Графік відключень електрики тимчасово недоступний.",
+      "text": "Графік відключень електрики тимчасово недоступний."
+    },
+    {
+      "id": "power.scheduled_restore_in_5_minutes",
+      "category": "power",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "За графіком електропостачання мають відновити через п'ять хвилин.",
+      "text": "За графіком електропостачання мають відновити через п'ять хвилин."
+    },
+    {
+      "id": "power.scheduled_outage_end",
+      "category": "power",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "За графіком період відключення електрики завершився.",
+      "text": "За графіком період відключення електрики завершився."
+    },
+    {
+      "id": "alert.air_raid",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.air_raid",
+        "v2.instruction.shelter"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повітряна тривога! Прямуйте в укриття!",
+      "text": "Повітряна тривога! Прямуйте в укриття!"
+    },
+    {
+      "id": "alert.yellow_level",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.yellow_level",
+        "v2.instruction.official_updates"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку. Стежте за офіційними повідомленнями.",
+      "text": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку. Стежте за офіційними повідомленнями."
+    },
+    {
+      "id": "alert.red_level",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.air_raid",
+        "v2.alert.red_level",
+        "v2.instruction.shelter"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повітряна тривога! Червоний рівень загрози. Прямуйте в укриття!",
+      "text": "Повітряна тривога! Червоний рівень загрози. Прямуйте в укриття!"
+    },
+    {
+      "id": "alert.level_raised_to_red",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.air_raid",
+        "v2.alert.raised_to_red",
+        "v2.instruction.shelter"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повітряна тривога! Рівень загрози підвищено до червоного. Прямуйте в укриття!",
+      "text": "Повітряна тривога! Рівень загрози підвищено до червоного. Прямуйте в укриття!"
+    },
+    {
+      "id": "alert.level_changed_to_yellow",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.changed_to_yellow",
+        "v2.instruction.official_updates"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним. Стежте за офіційними повідомленнями.",
+      "text": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним. Стежте за офіційними повідомленнями."
+    },
+    {
+      "id": "alert.partial_region",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.partial_region",
+        "v2.instruction.check_local_status"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "У частині вибраної області діє попередження про повітряну небезпеку. Перевірте статус свого району або громади.",
+      "text": "У частині вибраної області діє попередження про повітряну небезпеку. Перевірте статус свого району або громади."
+    },
+    {
+      "id": "alert.district",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.district",
+        "v2.instruction.shelter"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "У вибраному районі оголошено повітряну тривогу! Прямуйте в укриття!",
+      "text": "У вибраному районі оголошено повітряну тривогу! Прямуйте в укриття!"
+    },
+    {
+      "id": "alert.community",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.community",
+        "v2.instruction.shelter"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "У вибраній громаді оголошено повітряну тривогу! Прямуйте в укриття!",
+      "text": "У вибраній громаді оголошено повітряну тривогу! Прямуйте в укриття!"
+    },
+    {
+      "id": "threat.drones",
+      "category": "threat",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.threat.drones"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу безпілотників.",
+      "text": "Повідомлено про загрозу безпілотників."
+    },
+    {
+      "id": "threat.ballistic_missiles",
+      "category": "threat",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.threat.ballistic_missiles"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу застосування балістичних ракет.",
+      "text": "Повідомлено про загрозу застосування балістичних ракет."
+    },
+    {
+      "id": "threat.cruise_missiles",
+      "category": "threat",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.threat.cruise_missiles"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу крилатих ракет.",
+      "text": "Повідомлено про загрозу крилатих ракет."
+    },
+    {
+      "id": "threat.unspecified_missiles",
+      "category": "threat",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.threat.unspecified_missiles"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про ракетну загрозу.",
+      "text": "Повідомлено про ракетну загрозу."
+    },
+    {
+      "id": "threat.guided_aerial_bombs",
+      "category": "threat",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.threat.guided_aerial_bombs"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу керованих авіаційних бомб.",
+      "text": "Повідомлено про загрозу керованих авіаційних бомб."
+    },
+    {
+      "id": "activity.tactical_aircraft",
+      "category": "activity",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.activity.tactical_aircraft"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про активність тактичної авіації.",
+      "text": "Повідомлено про активність тактичної авіації."
+    },
+    {
+      "id": "activity.strategic_aircraft",
+      "category": "activity",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.activity.strategic_aircraft"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про активність стратегічної авіації.",
+      "text": "Повідомлено про активність стратегічної авіації."
+    },
+    {
+      "id": "activity.mig31k_takeoff",
+      "category": "activity",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.activity.mig31k_takeoff"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про зліт літака МіГ тридцять один ка.",
+      "text": "Повідомлено про зліт літака МіГ тридцять один ка."
+    },
+    {
+      "id": "activity.air_defense",
+      "category": "activity",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.activity.air_defense"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про роботу протиповітряної оборони.",
+      "text": "Повідомлено про роботу протиповітряної оборони."
+    },
+    {
+      "id": "alert.ongoing",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.ongoing",
+        "v2.instruction.stay_sheltered"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Повітряна тривога триває. Залишайтеся в укритті.",
+      "text": "Повітряна тривога триває. Залишайтеся в укритті."
+    },
+    {
+      "id": "alert.air_raid_ended",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.air_raid_ended"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Відбій повітряної тривоги для вибраної території.",
+      "text": "Відбій повітряної тривоги для вибраної території."
+    },
+    {
+      "id": "alert.warning_lifted",
+      "category": "alert",
+      "introId": "common.attention",
+      "fragmentIds": [
+        "v2.alert.warning_lifted"
+      ],
+      "source": "assets/audio/registry.json",
+      "originalText": "Попередження про загрозу знято для вибраної території.",
+      "text": "Попередження про загрозу знято для вибраної території."
+    },
+    {
+      "id": "data.alerts_unavailable",
+      "category": "data",
+      "introId": "common.attention",
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Дані про тривоги тимчасово недоступні. Перевірте офіційні повідомлення.",
+      "text": "Дані про тривоги тимчасово недоступні. Перевірте офіційні повідомлення."
+    },
+    {
+      "id": "data.alerts_outdated",
+      "category": "data",
+      "introId": "common.attention",
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Дані про тривоги застаріли. Поточний статус не підтверджено. Перевірте офіційні повідомлення.",
+      "text": "Дані про тривоги застаріли. Поточний статус не підтверджено. Перевірте офіційні повідомлення."
+    },
+    {
+      "id": "data.alerts_resumed",
+      "category": "data",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Отримання даних про тривоги відновлено.",
+      "text": "Отримання даних про тривоги відновлено."
+    },
+    {
+      "id": "app.updated",
+      "category": "app",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Блекаут Трекер оновлено!",
+      "text": "Блекаут Трекер оновлено!"
+    },
+    {
+      "id": "app.update_available",
+      "category": "app",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Доступне оновлення програми.",
+      "text": "Доступне оновлення програми."
+    },
+    {
+      "id": "audio.enabled",
+      "category": "audio",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Аудіосповіщення увімкнено.",
+      "text": "Аудіосповіщення увімкнено."
+    },
+    {
+      "id": "audio.disabled",
+      "category": "audio",
+      "introId": null,
+      "fragmentIds": [],
+      "source": "assets/audio/registry.json",
+      "originalText": "Аудіосповіщення вимкнено.",
+      "text": "Аудіосповіщення вимкнено."
+    }
+  ],
+  "fragments": [
+    {
+      "id": "v2.common.attention",
+      "source": "assets/audio/registry.json",
+      "originalText": "Увага!",
+      "text": "Увага!"
+    },
+    {
+      "id": "v2.alert.air_raid",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повітряна тривога!",
+      "text": "Повітряна тривога!"
+    },
+    {
+      "id": "v2.alert.ongoing",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повітряна тривога триває.",
+      "text": "Повітряна тривога триває."
+    },
+    {
+      "id": "v2.alert.yellow_level",
+      "source": "assets/audio/registry.json",
+      "originalText": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку.",
+      "text": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку."
+    },
+    {
+      "id": "v2.alert.red_level",
+      "source": "assets/audio/registry.json",
+      "originalText": "Червоний рівень загрози.",
+      "text": "Червоний рівень загрози."
+    },
+    {
+      "id": "v2.alert.raised_to_red",
+      "source": "assets/audio/registry.json",
+      "originalText": "Рівень загрози підвищено до червоного.",
+      "text": "Рівень загрози підвищено до червоного."
+    },
+    {
+      "id": "v2.alert.changed_to_yellow",
+      "source": "assets/audio/registry.json",
+      "originalText": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним.",
+      "text": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним."
+    },
+    {
+      "id": "v2.alert.partial_region",
+      "source": "assets/audio/registry.json",
+      "originalText": "У частині вибраної області діє попередження про повітряну небезпеку.",
+      "text": "У частині вибраної області діє попередження про повітряну небезпеку."
+    },
+    {
+      "id": "v2.alert.district",
+      "source": "assets/audio/registry.json",
+      "originalText": "У вибраному районі оголошено повітряну тривогу!",
+      "text": "У вибраному районі оголошено повітряну тривогу!"
+    },
+    {
+      "id": "v2.alert.community",
+      "source": "assets/audio/registry.json",
+      "originalText": "У вибраній громаді оголошено повітряну тривогу!",
+      "text": "У вибраній громаді оголошено повітряну тривогу!"
+    },
+    {
+      "id": "v2.instruction.shelter",
+      "source": "assets/audio/registry.json",
+      "originalText": "Прямуйте в укриття!",
+      "text": "Прямуйте в укриття!"
+    },
+    {
+      "id": "v2.instruction.stay_sheltered",
+      "source": "assets/audio/registry.json",
+      "originalText": "Залишайтеся в укритті.",
+      "text": "Залишайтеся в укритті."
+    },
+    {
+      "id": "v2.instruction.official_updates",
+      "source": "assets/audio/registry.json",
+      "originalText": "Стежте за офіційними повідомленнями.",
+      "text": "Стежте за офіційними повідомленнями."
+    },
+    {
+      "id": "v2.instruction.check_local_status",
+      "source": "assets/audio/registry.json",
+      "originalText": "Перевірте статус свого району або громади.",
+      "text": "Перевірте статус свого району або громади."
+    },
+    {
+      "id": "v2.threat.drones",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу безпілотників.",
+      "text": "Повідомлено про загрозу безпілотників."
+    },
+    {
+      "id": "v2.threat.ballistic_missiles",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу застосування балістичних ракет.",
+      "text": "Повідомлено про загрозу застосування балістичних ракет."
+    },
+    {
+      "id": "v2.threat.cruise_missiles",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу крилатих ракет.",
+      "text": "Повідомлено про загрозу крилатих ракет."
+    },
+    {
+      "id": "v2.threat.unspecified_missiles",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про ракетну загрозу.",
+      "text": "Повідомлено про ракетну загрозу."
+    },
+    {
+      "id": "v2.threat.guided_aerial_bombs",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про загрозу керованих авіаційних бомб.",
+      "text": "Повідомлено про загрозу керованих авіаційних бомб."
+    },
+    {
+      "id": "v2.activity.tactical_aircraft",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про активність тактичної авіації.",
+      "text": "Повідомлено про активність тактичної авіації."
+    },
+    {
+      "id": "v2.activity.strategic_aircraft",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про активність стратегічної авіації.",
+      "text": "Повідомлено про активність стратегічної авіації."
+    },
+    {
+      "id": "v2.activity.mig31k_takeoff",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про зліт літака МіГ тридцять один ка.",
+      "text": "Повідомлено про зліт літака МіГ тридцять один ка."
+    },
+    {
+      "id": "v2.activity.air_defense",
+      "source": "assets/audio/registry.json",
+      "originalText": "Повідомлено про роботу протиповітряної оборони.",
+      "text": "Повідомлено про роботу протиповітряної оборони."
+    },
+    {
+      "id": "v2.alert.air_raid_ended",
+      "source": "assets/audio/registry.json",
+      "originalText": "Відбій повітряної тривоги для вибраної території.",
+      "text": "Відбій повітряної тривоги для вибраної території."
+    },
+    {
+      "id": "v2.alert.warning_lifted",
+      "source": "assets/audio/registry.json",
+      "originalText": "Попередження про загрозу знято для вибраної території.",
+      "text": "Попередження про загрозу знято для вибраної території."
+    }
+  ],
+  "textNotifications": [
+    {
+      "id": "schedule.emergency",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Екстрені відключення",
+      "text": "Екстрені відключення"
+    },
+    {
+      "id": "schedule.return_to_planned",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Повернення до планового графіка",
+      "text": "Повернення до планового графіка"
+    },
+    {
+      "id": "schedule.published",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Опубліковано графік",
+      "text": "Опубліковано графік"
+    },
+    {
+      "id": "schedule.changed",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Змінено графік",
+      "text": "Змінено графік"
+    },
+    {
+      "id": "alert.active",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Повітряна тривога",
+      "text": "Повітряна тривога"
+    },
+    {
+      "id": "alert.red",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Повітряна тривога · червоний рівень",
+      "text": "Повітряна тривога · червоний рівень"
+    },
+    {
+      "id": "alert.yellow",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Повітряна тривога · жовтий рівень",
+      "text": "Повітряна тривога · жовтий рівень"
+    },
+    {
+      "id": "alert.ended",
+      "field": "title",
+      "source": "blackout_tracker/event_journal.py / blackout_tracker/air_alerts.py",
+      "originalText": "Відбій повітряної тривоги",
+      "text": "Відбій повітряної тривоги"
+    },
+    {
+      "id": "schedule.details",
+      "field": "description",
+      "source": "blackout_tracker/event_journal.py",
+      "originalText": "{region} · Черга {group} · {date}",
+      "text": "{region} · Черга {group} · {date}"
+    },
+    {
+      "id": "alert.details",
+      "field": "description",
+      "source": "blackout_tracker/event_journal.py",
+      "originalText": "Час запису — момент підтвердження у програмі. Джерело: Alerts.in.ua.",
+      "text": "Час запису — момент підтвердження у програмі. Джерело: Alerts.in.ua."
+    }
+  ],
+  "newNotifications": [
+    {
+      "id": "network.connection_lost",
+      "category": "network",
+      "status": "draft_not_connected",
+      "channels": [
+        "audio",
+        "text"
+      ],
+      "audioText": "Інтернет-з’єднання втрачено.",
+      "notificationTitle": "Інтернет-з’єднання втрачено.",
+      "notificationBody": "",
+      "audioFile": null,
+      "triggerProposal": "Після підтвердженої втрати доступу до інтернету; один раз за епізод. Збій лише сервісу графіків або тривог не є втратою інтернету."
+    },
+    {
+      "id": "network.connection_restored",
+      "category": "network",
+      "status": "draft_not_connected",
+      "channels": [
+        "audio",
+        "text"
+      ],
+      "audioText": "Інтернет-з’єднання відновлено.",
+      "notificationTitle": "Інтернет-з’єднання відновлено.",
+      "notificationBody": "",
+      "audioFile": null,
+      "triggerProposal": "Після підтвердженого відновлення інтернету після втрати; один раз. Не озвучувати звичайний запуск програми з доступним інтернетом."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "air_raid_started",
+      "condition": "Початок підтвердженої повітряної тривоги без відомого рівня.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ],
+      "currentTextPreview": "Увага! Повітряна тривога! [Нові підтверджені загрози] Прямуйте в укриття!"
+    },
+    {
+      "id": "red_started",
+      "condition": "Перший підтверджений червоний рівень для вибраної території.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid"
+        },
+        {
+          "fragmentId": "v2.alert.red_level"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ],
+      "currentTextPreview": "Увага! Повітряна тривога! Червоний рівень загрози. [Нові підтверджені загрози] Прямуйте в укриття!"
+    },
+    {
+      "id": "yellow_started",
+      "condition": "Перший підтверджений жовтий рівень; не називати його червоним.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.yellow_level"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.official_updates"
+        }
+      ],
+      "currentTextPreview": "Увага! Жовтий рівень загрози. Попередження про можливу повітряну небезпеку. [Нові підтверджені загрози] Стежте за офіційними повідомленнями."
+    },
+    {
+      "id": "raised_to_red",
+      "condition": "Поточне підтверджене попередження змінило рівень з жовтого на червоний.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid"
+        },
+        {
+          "fragmentId": "v2.alert.raised_to_red"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ],
+      "currentTextPreview": "Увага! Повітряна тривога! Рівень загрози підвищено до червоного. [Нові підтверджені загрози] Прямуйте в укриття!"
+    },
+    {
+      "id": "changed_to_yellow",
+      "condition": "Поточне підтверджене попередження змінило рівень з червоного на жовтий; це не відбій.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.changed_to_yellow"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.official_updates"
+        }
+      ],
+      "currentTextPreview": "Увага! Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним. [Нові підтверджені загрози] Стежте за офіційними повідомленнями."
+    },
+    {
+      "id": "partial_region",
+      "condition": "Вибрано область, є лише часткове попередження; особистий статус невідомий.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.partial_region"
+        },
+        {
+          "fragmentId": "v2.instruction.check_local_status"
+        }
+      ],
+      "currentTextPreview": "Увага! У частині вибраної області діє попередження про повітряну небезпеку. Перевірте статус свого району або громади."
+    },
+    {
+      "id": "district_started",
+      "condition": "Альтернативне формулювання початку: є прямий запис тривоги для вибраного району, не лише успадкований від області.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.district"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ],
+      "currentTextPreview": "Увага! У вибраному районі оголошено повітряну тривогу! [Нові підтверджені загрози] Прямуйте в укриття!"
+    },
+    {
+      "id": "community_started",
+      "condition": "Альтернативне формулювання початку: є прямий запис тривоги для вибраної громади, не лише успадкований.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.community"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.shelter"
+        }
+      ],
+      "currentTextPreview": "Увага! У вибраній громаді оголошено повітряну тривогу! [Нові підтверджені загрози] Прямуйте в укриття!"
+    },
+    {
+      "id": "new_threats",
+      "condition": "Під час чинного попередження з’явилися нові підтверджені типи загроз; обов’язково хоча б один фрагмент у newThreats.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "slot": "newThreats"
+        }
+      ],
+      "currentTextPreview": "Увага! [Нові підтверджені загрози]"
+    },
+    {
+      "id": "ongoing_on_startup",
+      "condition": "При запуску вже є підтверджена активна повітряна тривога; один раз, не періодичне нагадування.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.ongoing"
+        },
+        {
+          "slot": "newThreats"
+        },
+        {
+          "fragmentId": "v2.instruction.stay_sheltered"
+        }
+      ],
+      "currentTextPreview": "Увага! Повітряна тривога триває. [Нові підтверджені загрози] Залишайтеся в укритті."
+    },
+    {
+      "id": "air_raid_ended",
+      "condition": "Свіжі повні дані підтвердили завершення повітряної тривоги на всіх застосовних рівнях території.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.air_raid_ended"
+        }
+      ],
+      "currentTextPreview": "Увага! Відбій повітряної тривоги для вибраної території."
+    },
+    {
+      "id": "warning_lifted",
+      "condition": "Свіжі повні дані підтвердили зняття попередження; сценарій не підміняє відбій активної повітряної тривоги.",
+      "sequence": [
+        {
+          "fragmentId": "v2.common.attention"
+        },
+        {
+          "fragmentId": "v2.alert.warning_lifted"
+        }
+      ],
+      "currentTextPreview": "Увага! Попередження про загрозу знято для вибраної території."
+    }
+  ]
+}

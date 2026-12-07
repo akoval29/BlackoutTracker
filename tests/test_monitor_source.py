@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-from blackout_tracker import schedule as core
+from blackout_tracker import power_schedule as core
 
 
 class MonitorTests(unittest.TestCase):
@@ -71,4 +71,3 @@ class MonitorTests(unittest.TestCase):
                 dt.now.return_value = self.now
                 self.assertEqual(core.fetch_reserve_schedule('6.1')['group'], '6.1')
         read.assert_called_once_with(core.SCHEDULE_URL)
-

@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime
 from unittest.mock import patch
 from blackout_tracker.event_journal import EventJournal
-from blackout_tracker.schedule import KYIV_TIMEZONE
+from blackout_tracker.power_schedule import KYIV_TIMEZONE
 
 
 class EventJournalTests(unittest.TestCase):

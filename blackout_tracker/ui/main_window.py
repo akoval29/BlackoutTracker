@@ -1,9 +1,12 @@
+"""Application window and orchestration of power, alert and notification services."""
 from blackout_tracker.ui.theme import MAIN_CARD_DIVIDER_STYLE
 from blackout_tracker.ui.styled_button import StyledButton as QPushButton
-from blackout_tracker.ui.panel_animation import create_panel_animation, arrange_reveal
+from blackout_tracker.ui.panel_animation import create_panel_animation
 from blackout_tracker.event_journal import EventJournal
 from blackout_tracker.ui.event_journal_panel import EventJournalPanel
 from blackout_tracker.ui.event_toast import EventToast
+from blackout_tracker.network_monitor import NetworkMonitor
+from blackout_tracker.ui.network_panel import NetworkPanel
 import json
 import os
 from blackout_tracker.air_alerts import AirAlertsState, display_state
@@ -11,32 +14,33 @@ from blackout_tracker.air_alert_audio import AirAlertAudio
 from blackout_tracker.sound_events import AirDataSounds, startup_messages, mode_message
 from blackout_tracker.air_alerts_client import AirAlertsClient, DEFAULT_ENDPOINT
 from blackout_tracker.ui.compact_air_alert import CompactAirAlert
-from blackout_tracker.locations import LOCATIONS
+from blackout_tracker.alert_locations import LOCATIONS
 import sys
 import time
-from blackout_tracker.schedule import emergency_widget_state
+from blackout_tracker.power_schedule import emergency_widget_state
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
 from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
 from blackout_tracker.settings import load_settings, SOUND_MESSAGES
-from blackout_tracker.notifications import AlertState, ScheduleSounds
+from blackout_tracker.power_notifications import AlertState, ScheduleSounds
 from blackout_tracker.ui.schedule_chart import ScheduleChart
 from blackout_tracker.ui.side_selector import SideSelector
 from blackout_tracker.ui.outside_click_monitor import OutsideClickMonitor
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS
-from blackout_tracker.schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, parse_timestamp, widget_color
+from blackout_tracker.power_regions import DEFAULT_REGION, REGIONS
+from blackout_tracker.power_schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, parse_timestamp, widget_color
 from blackout_tracker.resources import load_app_icon
-from blackout_tracker.storage import save_json_atomic
+from blackout_tracker.json_storage import save_json_atomic
 from blackout_tracker.ui.settings_panel import SettingsPanel
-from blackout_tracker.audio import play_warning, play_message, get_player
+from blackout_tracker.notification_audio import play_warning, play_message, get_player
 from blackout_tracker.ui.countdown_widget import CountdownWidget
 from blackout_tracker.ui.taskbar_timer import TaskbarTimer
 from blackout_tracker.schedule_worker import ScheduleFetchWorker
 from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES, SCHEDULE_REQUEST_COOLDOWN_SECONDS
 import math
+from blackout_tracker.ui.window_layout import WindowLayoutMixin
+from blackout_tracker.ui.network_status import NetworkStatusMixin
 
-
-class MainWindow(QMainWindow):
+class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
     def __init__(self, folder, group):
         super().__init__()
         self.folder, self.group = folder, group
@@ -110,6 +114,13 @@ class MainWindow(QMainWindow):
         self.settings_scroll.viewport().setStyleSheet('#drawerViewport { background: #2b394c; }')
         self.drawer_pages.addWidget(self.settings_scroll)
         self.drawer_pages.addWidget(self.journal_panel)
+        self.network_monitor = NetworkMonitor(self)
+        self.network_monitor.interval_seconds = self.preferences.get('network_check_seconds', 60)
+        self.network_monitor.set_enabled(self.preferences.get('network_monitor_enabled', True))
+        self.network_panel = NetworkPanel(self.network_monitor)
+        self.network_panel.enabled_changed.connect(self.set_network_enabled)
+        self.network_panel.schedule_changed.connect(self.set_network_schedule)
+        self.drawer_pages.addWidget(self.network_panel)
         self.settings_panel.saved.connect(self.apply_settings)
         self.settings_panel.position_requested.connect(self.select_overlay_preset)
         self.settings_panel.widget_toggle.clicked.connect(self.toggle_overlay)
@@ -222,8 +233,13 @@ class MainWindow(QMainWindow):
         self.journal_button = QPushButton('Журнал подій')
         self.journal_button.clicked.connect(self.show_journal)
         row.addWidget(self.journal_button)
+        self.network_button = QPushButton('Інтернет')
+        self.network_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.network_button.setAccessibleName('Стан інтернету. Відкрити діагностику')
+        self.network_button.clicked.connect(self.show_network)
+        row.addWidget(self.network_button)
         details_layout.addLayout(row)
-        footer = QLabel('Час за Києвом · План, не фактичний стан мережі')
+        footer = QLabel('Час за Києвом · План, не фактичний стан електропостачання')
         footer.setWordWrap(True)
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setObjectName('muted')
@@ -244,6 +260,8 @@ class MainWindow(QMainWindow):
             'QPushButton:focus { border-color: #7186a0; }')
         self.expand_button.clicked.connect(self.toggle_expanded)
         layout.addWidget(self.expand_button)
+        self.network_monitor.changed.connect(self.update_network_indicator)
+        self.update_network_indicator()
         self.tray = QSystemTrayIcon(load_app_icon(), self)
         menu = QMenu(self)
         menu.addAction('Відкрити графік', self.reveal)
@@ -265,6 +283,7 @@ class MainWindow(QMainWindow):
         if self.preferences.get('auto_schedule_updates', True):
             self.poll_timer.start()
         self.audio_player = get_player()
+        self.audio_player.intro_id = self.preferences.get('audio_intro', 'message')
         self.audio_player.activity_changed.connect(self.audio_activity_changed)
         self.audio_player.notification_changed.connect(self.tick)
         self.audio_active = self.audio_player.is_active
@@ -293,79 +312,10 @@ class MainWindow(QMainWindow):
         self.outside_clicks = OutsideClickMonitor(self)
         self.outside_clicks.pressed.connect(self.outside_pressed)
         QApplication.instance().installEventFilter(self)
+        QApplication.instance().aboutToQuit.connect(self.network_monitor.stop)
+        self.network_monitor.start()
         QTimer.singleShot(0, self.refresh_automatically)
 
-    def screen_changed(self, screen):
-        self.dock_screen = screen
-        if screen:
-            screen.availableGeometryChanged.connect(self.anchor)
-            self.anchor()
-
-    def anchor(self, *_, animate=False):
-        if self.hiding_to_tray:
-            return
-        screen = self.dock_screen or QApplication.primaryScreen()
-        if not screen:
-            return
-        area = screen.availableGeometry()
-        base = min(420, area.width())
-        maximum_drawer_width = min(700, max(0, area.width() - base))
-        self.drawer_width = maximum_drawer_width
-        # Keep the native translucent canvas fixed: only child widgets animate.
-        # This avoids Windows resize/compositor jitter and an end-of-motion snap.
-        width = base + maximum_drawer_width
-        height = area.height()
-        self.panel_animation.stop()
-        self.setGeometry(QRect(area.right() - width + 1,
-                               area.bottom() - height + 1, width, height))
-        self.main_start_height = self.panel_height
-        self.main_end_height = min(self.content_height(base), height)
-        self.drawer_start = self.drawer_reveal
-        self.drawer_end = self.drawer_width if self.settings_open else 0
-        if animate and self.isVisible():
-            self.panel_animation.setStartValue(0.0)
-            self.panel_animation.setEndValue(1.0)
-            self.panel_animation.start()
-        else:
-            self.animate_panels(1.0)
-
-    @staticmethod
-    def layout_content_height(layout, width, replacements=None, excluded=()):
-        """Measure natural content without scroll-area default size hints."""
-        replacements = replacements or {}
-        margins = layout.contentsMargins()
-        inner_width = max(1, width - margins.left() - margins.right())
-        heights = []
-        for index in range(layout.count()):
-            item = layout.itemAt(index)
-            widget = item.widget()
-            if item.spacerItem() or widget in excluded or (widget is not None and widget.isHidden()):
-                continue
-            if widget in replacements:
-                height = replacements[widget]
-            elif item.hasHeightForWidth():
-                height = item.heightForWidth(inner_width)
-            else:
-                height = item.sizeHint().height()
-            heights.append(max(0, height))
-        return margins.top() + margins.bottom() + sum(heights) + max(0, len(heights) - 1) * layout.spacing()
-
-    def content_height(self, width):
-        details_width = max(1, width - 28)
-        details_height = self.layout_content_height(self.details.widget().layout(), details_width)
-        desired = self.layout_content_height(self.main_panel.layout(), width,
-                                             {self.details: details_height},
-                                             excluded=() if self.expanded else (self.details,))
-        # Drawers inherit the main panel's height; their scrollable contents
-        # must not change it when opening, switching pages, or adding events.
-        return max(120, desired)
-
-    def update_content_height(self):
-        if not hasattr(self, 'main_end_height') or self.hiding_to_tray or self.quitting:
-            return
-        desired = min(self.content_height(min(420, self.width())), self.height())
-        if abs(desired - self.main_end_height) > 1:
-            self.anchor(animate=True)
 
     def show_app_update(self, version=None, *, busy=False, message=None):
         self.app_update_card.setVisible(bool(version))
@@ -375,50 +325,11 @@ class MainWindow(QMainWindow):
         self.app_update_note.setText(message if message and not busy else 'Ваші налаштування збережуться')
         self.update_content_height()
 
-    def animate_panels(self, progress):
-        self.panel_height = self.main_start_height + (self.main_end_height - self.main_start_height) * progress
-        self.drawer_reveal = self.drawer_start + (self.drawer_end - self.drawer_start) * progress
-        self.arrange_panels()
-        if progress >= 1.0 and not self.expanded:
-            self.details.hide()
-
-    def arrange_panels(self):
-        if not hasattr(self, 'main_panel'):
-            return
-        base = min(420, self.width())
-        main_height = min(self.height(), round(self.panel_height))
-        edge = self.width() - base
-        self.main_panel.setGeometry(edge, self.height() - main_height, base, main_height)
-        drawer_height = main_height
-        visible = arrange_reveal(self.drawer_clip, self.drawer_pages, edge,
-                                 self.height() - drawer_height, self.drawer_width,
-                                 drawer_height, self.drawer_reveal)
-        rounded = visible == 0
-        if rounded != self.main_corner_rounded:
-            self.main_corner_rounded = rounded
-            self.main_panel.setStyleSheet(
-                '#mainPanel { background: #202b3b; border-top-left-radius: '
-                + ('14px' if rounded else '0px') + '; }')
-        self.drawer_clip.setVisible(visible > 0)
-        self.main_panel.raise_()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.arrange_panels()
 
-    def toggle_expanded(self):
-        if self.hiding_to_tray:
-            return
-        self.expanded = not self.expanded
-        if not self.expanded:
-            self.pending_drawer_page = None
-            self.settings_open = False
-        # Keep the contents in the shrinking viewport until the motion ends.
-        # content_height measures the requested state independently of visibility.
-        if self.expanded:
-            self.details.show()
-        self.expand_button.setText('Згорнути ↑' if self.expanded else 'Показати графік ↓')
-        self.anchor(animate=True)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -600,6 +511,19 @@ class MainWindow(QMainWindow):
             button.setText(f'Оновити через {remaining // 60}:{remaining % 60:02d}' if remaining else
                            'Оновлення…' if busy else 'Оновити зараз')
 
+    def unavailable_services(self):
+        """Confirmed failures only; an unselected/paused service is not broken."""
+        failures = set()
+        if (self.preferences.get('auto_schedule_updates', True) and self.region and self.group
+                and self.schedule_checked and (self.offline or (self.schedule or {}).get('stale'))):
+            failures.add('schedule')
+        if (self.preferences.get('auto_alert_updates', True)
+                and self.preferences.get('alert_location_uid') and self.air_client.endpoint
+                and self.air_client.attempt_completed
+                and getattr(self, 'air_service_status', None) in ('unavailable', 'stale')):
+            failures.add('alerts')
+        return failures
+
     def update_air_alerts(self):
         if self.air_state.uid != self.preferences.get('alert_location_uid'):
             self.settings_panel.set_last_update('alerts', None)
@@ -608,6 +532,7 @@ class MainWindow(QMainWindow):
         if state['status'] not in ('unavailable', 'unselected', 'stale') and state.get('updated'):
             self.settings_panel.set_last_update('alerts', state['updated'])
         displayed = display_state(state, self.preferences.get('auto_alert_updates', True))
+        self.air_service_status = displayed['status']
         if state['status'] != 'unselected' and not self.air_client.endpoint and self.air_payload is None:
             state['text'] = 'Сервер тривог ще не підключено'
         text = displayed['text']
@@ -635,7 +560,7 @@ class MainWindow(QMainWindow):
             title = 'Відбій повітряної тривоги' if state['event'] == 'all_clear' else state['text']
             self.event_toast.enqueue([{'toast_kind': state['event'], 'title': title, 'description': location + '\n' + text}])
         self.air_audio.update(state, self.preferences.get('alert_location_uid'), self.preferences)
-        from blackout_tracker.audio import message_paths, fragment_pause_ms
+        from blackout_tracker.notification_audio import message_paths, fragment_pause_ms
         monitor = self.air_data_sounds
         before = (monitor.uid, monitor.mode)
         message = monitor.evaluate(state, self.preferences.get('alert_location_uid'), self.preferences.get('auto_alert_updates', True))
@@ -646,7 +571,7 @@ class MainWindow(QMainWindow):
         if message and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
             language = self.preferences['audio_language']
             self.audio_player.enqueue(message_paths(message, language, enabled_fragments=self.preferences.get('audio_fragments')),
-                                      tag='air-data', pause_ms=fragment_pause_ms(),
+                                      tag='air-data', pause_ms=fragment_pause_ms(), with_intro=True, language=language,
                                       guard=lambda: (monitor.uid, monitor.mode) == scope and self.preferences.get(key, False)
                                       and self.preferences['audio_language'] == language)
 
@@ -666,6 +591,7 @@ class MainWindow(QMainWindow):
 
     def tick(self):
         self.update_refresh_controls()
+        self.update_network_services()
         now = datetime.now(KYIV_TIMEZONE)
         label, target, color = get_schedule_state(self.schedule, now)
         if target is not None:
@@ -800,52 +726,20 @@ class MainWindow(QMainWindow):
     def show_journal(self):
         self.toggle_drawer_page(self.journal_panel)
 
+    def show_network(self):
+        self.toggle_drawer_page(self.network_panel)
+
+
     def clear_journal(self):
         self.event_journal.clear()
         self.journal_panel.refresh(self.event_journal)
 
-    def toggle_drawer_page(self, page):
-        if self.hiding_to_tray:
-            return
-        if self.pending_drawer_page == page or (self.pending_drawer_page is None and
-                self.settings_open and self.drawer_pages.currentWidget() == page):
-            self.close_settings()
-            return
-        for selector in self.settings_panel.findChildren(SideSelector):
-            selector.menu.dismiss(animated=False)
-        self.pending_drawer_page = None
-        if not self.isVisible():
-            self.reveal()
-        if self.drawer_reveal > 0 and self.drawer_pages.currentWidget() != page:
-            self.pending_drawer_page = page
-            self.settings_open = False
-            self.anchor(animate=True)
-        else:
-            self.open_drawer_page(page)
-
-    def open_drawer_page(self, page):
-        if page == self.settings_scroll:
-            self.settings_panel.load(self.preferences)
-        else:
-            self.journal_panel.refresh(self.event_journal)
-        self.drawer_pages.setCurrentWidget(page)
-        self.settings_open = True
-        self.anchor(animate=True)
-
-    def finish_drawer_switch(self):
-        page = self.pending_drawer_page
-        self.pending_drawer_page = None
-        if page is not None and not self.hiding_to_tray and self.isVisible():
-            self.open_drawer_page(page)
-
-    def close_settings(self):
-        self.pending_drawer_page = None
-        self.settings_open = False
-        self.anchor(animate=True)
 
     def apply_settings(self, updated):
         previous_preferences = self.preferences
         updated = dict(updated)
+        updated['network_monitor_enabled'] = self.preferences.get('network_monitor_enabled', True)
+        updated['network_check_seconds'] = self.preferences.get('network_check_seconds', 60)
         updated['overlay_enabled'] = self.preferences['overlay_enabled']
         updated['overlay_coordinates'] = self.preferences.get('overlay_coordinates')
         if updated['overlay_position'] != self.preferences['overlay_position']:
@@ -866,6 +760,7 @@ class MainWindow(QMainWindow):
         if updated['overlay_topmost'] != self.preferences['overlay_topmost']:
             self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, updated['overlay_topmost'])
         self.preferences = updated
+        self.audio_player.intro_id = updated.get('audio_intro', 'message')
         self.group = updated['group']
         self.event_toast.configure(updated)
         if not updated.get('auto_alert_updates', True):
@@ -984,6 +879,7 @@ class MainWindow(QMainWindow):
             event.ignore()
 
     def quit_app(self):
+        self.network_monitor.stop()
         self.taskbar_timer.enabled = False
         self.pending_drawer_page = None
         self.quitting = True

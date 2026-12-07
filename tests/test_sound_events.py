@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from blackout_tracker.sound_events import AirDataSounds, startup_messages, mode_message
 from blackout_tracker.settings import normalize_settings, SOUND_MESSAGES
-from blackout_tracker.audio import load_registry, message_paths, AUDIO_DIRECTORY
+from blackout_tracker.notification_audio import load_registry, message_paths, AUDIO_DIRECTORY
 from blackout_tracker.air_alert_audio import AirAlertAudio
 
 
@@ -88,10 +88,10 @@ class SoundEventsTests(unittest.TestCase):
             with patch('blackout_tracker.ui.settings_panel.play_scenario') as play:
                 for ident, button in panel.scenario_previews.items():
                     button.click()
-                    play.assert_called_with(ident, 'de', ('drones',) if ident == 'new_threats' else ())
+                    play.assert_called_with(ident, 'de', ('drones',) if ident == 'new_threats' else (), intro_id=panel.audio_intro.currentData())
                 for ident, button in panel.threat_previews.items():
                     button.click()
-                    play.assert_called_with('new_threats', 'de', (ident,))
+                    play.assert_called_with('new_threats', 'de', (ident,), intro_id=panel.audio_intro.currentData())
             covered = {p for ident in [*panel.message_previews, 'power.outage_in_5_minutes', 'power.outage_in_10_minutes']
                        for lang in ('ua','en','de') for p in message_paths(ident, lang)}
             fragments = set()

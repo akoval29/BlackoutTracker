@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import QVBoxLayout, QLabel, QComboBox, QDialog, QDialogButtonBox
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for, region_for_location, location_for_region, default_operator, operators_for
+from blackout_tracker.power_regions import DEFAULT_REGION, REGIONS, groups_for, region_for_location, location_for_region, default_operator, operators_for
 from blackout_tracker.ui.location_selection import LOCATION_LABELS, fill_location_selector, selected_location
 
 

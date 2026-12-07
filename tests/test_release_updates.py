@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from blackout_tracker.updates import (Release, extract_payload, parse_release, prepare_update, version_tuple)
+from blackout_tracker.release_updates import (Release, extract_payload, parse_release, prepare_update, version_tuple)
 from tools.portable_updater import install
 
 

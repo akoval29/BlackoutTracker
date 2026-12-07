@@ -1,7 +1,7 @@
 """Power catalogue and mapping from the shared alert location hierarchy."""
 import json
 from pathlib import Path
-from blackout_tracker.locations import location_path
+from blackout_tracker.alert_locations import location_path
 
 CATALOGUE = json.loads((Path(__file__).resolve().parent.parent / 'assets' / 'power-regions.json').read_text(encoding='utf-8'))
 DEFAULT_REGION = 'kyiv-region'

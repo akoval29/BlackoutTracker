@@ -32,7 +32,7 @@ Intro and message are queued together and cannot be interleaved.
 Portable builds include registry.json, scenarios.json and ua/en/de audio folders.
 scenarios.json defines live modular alert recipes and supported threat types.
 AirAlertAudio selects confirmed transitions; AudioPlayer serializes fragments
-with 800 ms pauses and cancels obsolete tagged alert sequences independently.
+with 700 ms pauses between voice fragments (no programmed pause after the intro) and cancels obsolete tagged alert sequences independently.
 retiredPaths lists replaced old MP3s for cleanup in existing portable installs.
 The new lesson's 75 files passed filename/text matching, MD5/SHA256 integrity,
 MP3 codec and positive-duration checks. This is not a listening transcription.

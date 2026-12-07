@@ -1,5 +1,5 @@
 """Deduplication and dismissal of upcoming outage notifications."""
-from blackout_tracker.schedule import is_schedule_fresh, get_schedule_state
+from blackout_tracker.power_schedule import is_schedule_fresh, get_schedule_state
 
 
 class AlertState:

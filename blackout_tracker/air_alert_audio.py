@@ -1,9 +1,9 @@
 """Confirmed alert transitions to localized, indivisible audio recipes."""
 from functools import lru_cache
 import json
-from blackout_tracker.audio import AUDIO_DIRECTORY, message_paths, get_player
+from blackout_tracker.notification_audio import AUDIO_DIRECTORY, message_paths, get_player
 from blackout_tracker.air_alerts import timestamp
-from blackout_tracker.locations import LOCATIONS
+from blackout_tracker.alert_locations import LOCATIONS
 from datetime import datetime, timezone
 
 SCENARIO_LABELS = {
@@ -33,13 +33,14 @@ THREAT_LABELS = {
 }
 
 
-def play_scenario(scenario_id, language='ua', threats=()):
+def play_scenario(scenario_id, language='ua', threats=(), *, intro_id=None):
     if language == 'none':
         return
     paths = [p for f in scenario_fragments(scenario_id, threats)
              for p in message_paths(f, language, False)]
     if paths:
-        get_player().enqueue(paths, pause_ms=configuration()['pauseBetweenFragmentsMs'])
+        get_player().enqueue(paths, pause_ms=configuration()['pauseBetweenFragmentsMs'], with_intro=True, language=language,
+                             **({'intro_id': intro_id} if intro_id is not None else {}))
 
 
 @lru_cache(maxsize=1)
@@ -83,7 +84,7 @@ class AirAlertAudio:
         fragment_flags = preferences.get('audio_fragments', {})
         scenario_flags = preferences.get('audio_scenarios', {})
         threat_flags = preferences.get('audio_threats', {})
-        signature = (uid, status, level, language, enabled, tuple(sorted(fragment_flags.items())),
+        signature = (uid, status, level, language, preferences.get('audio_intro', 'message'), enabled, tuple(sorted(fragment_flags.items())),
                      tuple(sorted(scenario_flags.items())), tuple(sorted(threat_flags.items())))
         changed_location = uid != self.uid
         if changed_location:
@@ -164,6 +165,6 @@ class AirAlertAudio:
             except (ValueError, KeyError, TypeError):
                 return False
 
-        self.player.enqueue(paths, tag=self.TAG, guard=guard,
+        self.player.enqueue(paths, tag=self.TAG, guard=guard, with_intro=True, language=language,
                             pause_ms=configuration()['pauseBetweenFragmentsMs'], on_complete=complete, on_cancel=cancelled)
         return scenario

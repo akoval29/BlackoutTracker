@@ -51,7 +51,7 @@ class BugReportPanel(QWidget):
         self.status = QLabel()
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        self.setStyleSheet('QLineEdit, QPlainTextEdit { background: #202b3b; color: #f2f6fc; border: 1px solid #526985; border-radius: 6px; padding: 7px; } QLineEdit:focus, QPlainTextEdit:focus { border-color: #72e0bd; }')
+        self.setStyleSheet('QLineEdit, QPlainTextEdit { background: #202b3b; color: #f2f6fc; border: 1px solid #526985; border-radius: 6px; padding: 7px; outline: none; }')
 
     def report(self):
         return make_report(self.email.text(), self.description.toPlainText(), self.diagnostics, self.report_id)

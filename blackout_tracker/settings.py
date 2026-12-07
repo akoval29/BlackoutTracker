@@ -1,10 +1,10 @@
 """Defaults and validation for persisted user settings."""
 import json
 from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES
-from blackout_tracker.locations import LOCATIONS
+from blackout_tracker.alert_locations import LOCATIONS
 WIDGET_STYLES = {'gradient': 'Градієнт', 'capsule': 'Капсула', 'stripe': 'Смужка стану',
                  'glow': 'Світний контур', 'indicator': 'Індикатор і таймер', 'card': 'Мінікартка'}
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS, valid_group, region_for_location, location_for_region, default_operator, operators_for
+from blackout_tracker.power_regions import DEFAULT_REGION, REGIONS, valid_group, region_for_location, location_for_region, default_operator, operators_for
 
 DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': True, 'audio_language': 'ua', 'check_updates': True}
 
@@ -52,7 +52,9 @@ def normalize_settings(value, group='6.1'):
     if not isinstance(value, dict):
         value = {}
     result = dict(DEFAULTS, group=group)
-    from blackout_tracker.audio import load_registry
+    from blackout_tracker.notification_audio import load_registry, intro_options
+    intro = value.get('audio_intro')
+    result['audio_intro'] = intro if isinstance(intro, str) and intro in intro_options() else 'message'
     fragments = value.get('audio_fragments', {})
     fragments = fragments if isinstance(fragments, dict) else {}
     result['audio_fragments'] = {ident: fragments.get(ident) if type(fragments.get(ident)) is bool else True
@@ -72,6 +74,9 @@ def normalize_settings(value, group='6.1'):
     result['audio_fragments'] = {ident: True for ident in load_registry()['fragments']}
     result['auto_alert_updates'] = value.get('auto_alert_updates') if type(value.get('auto_alert_updates')) is bool else True
     result['auto_schedule_updates'] = value.get('auto_schedule_updates') if type(value.get('auto_schedule_updates')) is bool else True
+    result['network_monitor_enabled'] = value.get('network_monitor_enabled') if type(value.get('network_monitor_enabled')) is bool else True
+    seconds = value.get('network_check_seconds', 60)
+    result['network_check_seconds'] = seconds if type(seconds) is int and 5 <= seconds <= 3600 else 60
     result['toasts'] = normalize_toasts(value.get('toasts'))
     result['toast_topmost'] = value.get('toast_topmost') if type(value.get('toast_topmost')) is bool else True
     result['toasts_enabled'] = value.get('toasts_enabled') if type(value.get('toasts_enabled')) is bool else True

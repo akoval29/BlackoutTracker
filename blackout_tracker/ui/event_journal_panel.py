@@ -5,8 +5,8 @@ from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QScrollArea
 from blackout_tracker.event_journal import describe_day
-from blackout_tracker.regions import REGIONS
-from blackout_tracker.schedule import KYIV_TIMEZONE
+from blackout_tracker.power_regions import REGIONS
+from blackout_tracker.power_schedule import KYIV_TIMEZONE
 from blackout_tracker.ui.theme import GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE
 
 

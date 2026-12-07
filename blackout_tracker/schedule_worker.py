@@ -1,7 +1,7 @@
 """Qt worker for schedule requests outside the UI thread."""
 from PySide6.QtCore import QThread, Signal
-from blackout_tracker.regions import DEFAULT_REGION
-from blackout_tracker.schedule import fetch_schedule
+from blackout_tracker.power_regions import DEFAULT_REGION
+from blackout_tracker.power_schedule import fetch_schedule
 
 
 class ScheduleFetchWorker(QThread):

@@ -13,9 +13,9 @@ from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from blackout_tracker.air_alerts_client import AirAlertsClient
-from blackout_tracker.locations import LOCATIONS
-from blackout_tracker.regions import location_for_region
-from blackout_tracker.schedule import KYIV_TIMEZONE, parse_schedule_response
+from blackout_tracker.alert_locations import LOCATIONS
+from blackout_tracker.power_regions import location_for_region
+from blackout_tracker.power_schedule import KYIV_TIMEZONE, parse_schedule_response
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.theme import APP_STYLESHEET
 

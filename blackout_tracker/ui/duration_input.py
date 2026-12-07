@@ -15,7 +15,7 @@ class DurationInput(QSpinBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         # Qt stylesheets have no CSS inset box-shadow; draw its fading rings
-        # inside the existing border, leaving hover/focus outlines untouched.
+        # inside the existing border, leaving the shared control style intact.
         for inset, alpha in enumerate((72, 46, 27, 13, 5), start=1):
             painter.setPen(QPen(QColor(5, 12, 22, alpha), 1))
             rect = QRectF(self.rect()).adjusted(inset + 0.5, inset + 0.5,

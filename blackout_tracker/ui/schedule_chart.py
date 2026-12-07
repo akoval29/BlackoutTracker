@@ -3,7 +3,7 @@ from datetime import timedelta
 from PySide6.QtCore import Qt, QTimer, QElapsedTimer, QRectF
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QLinearGradient
 from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout, QHBoxLayout, QScrollArea, QSizePolicy
-from blackout_tracker.schedule import format_time
+from blackout_tracker.power_schedule import format_time
 
 
 def day_segments(day):

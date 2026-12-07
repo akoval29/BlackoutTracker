@@ -1,0 +1,85 @@
+"""Build the updates page controls and signal connections."""
+from blackout_tracker.ui.styled_button import StyledButton as QPushButton
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QGridLayout, QLabel
+from blackout_tracker.version import VERSION
+from blackout_tracker.ui.toggle_switch import ToggleSwitch
+from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES, ALERT_REFRESH_SECONDS
+from blackout_tracker.ui.settings_pages.page_layout import section, switch_row, update_group, update_action, last_update_label
+
+def build_updates_page(self):
+    graph_updates, layout = update_group('Оновлення графіків відключень')
+    self.auto_schedule_updates = ToggleSwitch('Оновлювати графіки автоматично')
+    switch_row(layout, 'Автоматичне оновлення', self.auto_schedule_updates)
+    self.schedule_frequency = QLabel(
+        f'Частота оновлення: кожні {SCHEDULE_REFRESH_MINUTES} хв.\n'
+        'Планові інтервали та інформація про екстрені відключення оновлюються разом.')
+    self.schedule_last_update = last_update_label()
+    for label in (self.schedule_last_update, self.schedule_frequency):
+        label.setWordWrap(True)
+        label.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+        layout.addWidget(label)
+    self.set_last_update('schedule', None)
+    self.refresh_button = QPushButton('Зараз')
+    self.set_refresh_status('idle')
+    update_action(layout, self.refresh_button)
+    startup, layout = update_group('Запуск програми')
+    self.autostart = ToggleSwitch('Запускати разом із Windows')
+    self.autostart.setToolTip('Після входу у Windows — одразу в трей. Після переміщення папки увімкніть опцію повторно. Якщо Windows вимкнула автозапуск, перевірте Диспетчер завдань.')
+    switch_row(layout, 'Разом із Windows', self.autostart)
+    self.autostart_error = QLabel()
+    self.autostart_error.setWordWrap(True)
+    self.autostart_error.setStyleSheet('color: #f6ad55; font-size: 12px;')
+    self.autostart_error.hide()
+    layout.addWidget(self.autostart_error)
+    self.autostart.toggled.connect(self.change_autostart)
+    startup_hint = QLabel('Після входу у Windows програма працюватиме в треї.')
+    startup_hint.setWordWrap(True)
+    startup_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    layout.addWidget(startup_hint)
+    layout.addStretch(1)
+    updates_layout = section(self, 'Оновлення', 4)
+    self.updates_grid = QGridLayout()
+    self.updates_grid.setSpacing(12)
+    self.updates_grid.setColumnStretch(0, 1)
+    self.updates_grid.setColumnStretch(1, 1)
+    self.updates_grid.setRowStretch(0, 1)
+    self.updates_grid.setRowStretch(1, 1)
+    updates_layout.addLayout(self.updates_grid)
+    app_updates, layout = update_group('Оновлення програми')
+    self.updates_grid.addWidget(app_updates, 1, 0)
+    self.updates_grid.addWidget(graph_updates, 0, 0)
+    self.updates_grid.addWidget(startup, 1, 1)
+    self.auto_updates = ToggleSwitch('Перевіряти оновлення програми автоматично')
+    self.auto_updates.setToolTip('Перевірка при запуску та кожні 6 годин. При збої сервісів або перевірки версії — кожні 10 хвилин. Завантаження — лише після вашого кліку.')
+    switch_row(layout, 'Автоматична перевірка', self.auto_updates)
+    self.update_status = QLabel(f'Версія {VERSION}. Завантаження й перезапуск — лише після вашого кліку.')
+    self.update_status.setWordWrap(True)
+    self.update_status.setTextFormat(Qt.TextFormat.PlainText)
+    self.update_status.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    layout.addWidget(self.update_status)
+    self.update_notes = QLabel()
+    self.update_notes.setWordWrap(True)
+    self.update_notes.setTextFormat(Qt.TextFormat.PlainText)
+    self.update_notes.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    self.update_notes.hide()
+    layout.addWidget(self.update_notes)
+    self.update_button = QPushButton('Перевірити оновлення')
+    update_action(layout, self.update_button)
+    alert_updates, layout = update_group('Оновлення повітряних тривог')
+    self.updates_grid.addWidget(alert_updates, 0, 1)
+    self.auto_alert_updates = ToggleSwitch('Оновлювати повітряні тривоги автоматично')
+    self.auto_alert_updates.setToolTip('Автоматично перевіряти стан тривог кожні 15 секунд.')
+    switch_row(layout, 'Автоматичне оновлення', self.auto_alert_updates)
+    self.alert_frequency = QLabel(
+        f'Частота оновлення: кожні {ALERT_REFRESH_SECONDS} с.\n'
+        'Джерело: Alerts.in.ua. Можливі затримки оновлення даних.')
+    self.alert_last_update = last_update_label()
+    for label in (self.alert_last_update, self.alert_frequency):
+        label.setWordWrap(True)
+        label.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+        layout.addWidget(label)
+    self.set_last_update('alerts', None)
+    self.alert_update_button = QPushButton('Оновити зараз')
+    self.alert_update_button.setToolTip('Отримати стан тривог зі спільного кешу сервера.')
+    update_action(layout, self.alert_update_button)

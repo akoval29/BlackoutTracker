@@ -6,7 +6,7 @@
     "en",
     "de"
   ],
-  "pauseBetweenFragmentsMs": 800,
+  "pauseBetweenFragmentsMs": 700,
   "threatTypeToFragmentId": {
     "drones": "v2.threat.drones",
     "ballistic_missiles": "v2.threat.ballistic_missiles",

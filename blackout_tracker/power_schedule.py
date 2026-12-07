@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timedelta
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for
+from blackout_tracker.power_regions import DEFAULT_REGION, REGIONS, groups_for
 
 KYIV_TIMEZONE = ZoneInfo('Europe/Kyiv')
 SCHEDULE_URL = 'https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data/kyiv-region.json'

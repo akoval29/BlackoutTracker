@@ -1,8 +1,8 @@
 """Persistent schedule-change detection and bounded event history."""
 import json
 from copy import deepcopy
-from blackout_tracker.storage import save_json_atomic
-from blackout_tracker.regions import REGIONS
+from blackout_tracker.json_storage import save_json_atomic
+from blackout_tracker.power_regions import REGIONS
 
 
 class EventJournal:
@@ -73,7 +73,7 @@ class EventJournal:
         """Persist confirmed transitions, independently of sound/toast preferences."""
         if state.get('status') not in ('active', 'clear'):
             return []
-        from blackout_tracker.locations import LOCATIONS
+        from blackout_tracker.alert_locations import LOCATIONS
         if uid not in LOCATIONS:
             return []
         active = state['status'] == 'active'
@@ -112,7 +112,7 @@ def describe_day(day):
         return 'Графік не опублікований'
     if day['status'] == 'emergency':
         return 'Екстрені відключення — планові інтервали орієнтовні'
-    from blackout_tracker.schedule import format_time
+    from blackout_tracker.power_schedule import format_time
     intervals = day.get('intervals', [])
     return '; '.join(f"{format_time(start)}–{format_time(end)}" + (' (можливе)' if kind == 'maybe' else '')
                      for start, end, kind in intervals) or 'Без планових відключень'

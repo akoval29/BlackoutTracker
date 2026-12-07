@@ -2,7 +2,7 @@ import os
 import unittest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.locations import LOCATIONS, children, location_path
+from blackout_tracker.alert_locations import LOCATIONS, children, location_path
 from blackout_tracker.settings import normalize_settings
 from blackout_tracker.ui.settings_panel import SettingsPanel
 

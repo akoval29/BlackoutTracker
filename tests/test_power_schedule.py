@@ -3,7 +3,7 @@ import json
 import unittest
 from datetime import datetime
 from pathlib import Path
-from blackout_tracker.schedule import KYIV_TIMEZONE, parse_schedule_response, get_schedule_state, is_schedule_fresh, widget_color
+from blackout_tracker.power_schedule import KYIV_TIMEZONE, parse_schedule_response, get_schedule_state, is_schedule_fresh, widget_color
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,7 +47,7 @@ class ScheduleTests(unittest.TestCase):
         self.assertIn('орієнтовний', get_schedule_state(self.schedule, self.at(25, 12))[0])
 
     def test_emergency_alternates_every_fifteen_seconds_without_mutating_plan(self):
-        from blackout_tracker.schedule import emergency_widget_state
+        from blackout_tracker.power_schedule import emergency_widget_state
         self.schedule['days'][1]['status'] = 'emergency'
         original = copy.deepcopy(self.schedule)
         now = self.at(26, 8)
@@ -62,7 +62,7 @@ class ScheduleTests(unittest.TestCase):
         self.assertIsNone(get_schedule_state(self.schedule, now)[1])
 
     def test_emergency_tentative_plan_without_next_event(self):
-        from blackout_tracker.schedule import emergency_widget_state
+        from blackout_tracker.power_schedule import emergency_widget_state
         self.schedule['days'] = [{'date': '2026-11-26', 'status': 'emergency', 'intervals': []}]
         self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 15)[1], '≈ ∞')
 

@@ -37,6 +37,7 @@ class UpdateBannerTests(unittest.TestCase):
                 self.assertTrue(window.app_update_card.isHidden())
             finally:
                 controller.timer.stop()
+                controller.health_timer.stop()
                 window.air_client.stop()
                 window.event_toast.stop()
                 window.tick_timer.stop()

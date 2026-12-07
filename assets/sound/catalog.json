@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "format": "MP3; user-trimmed files retained without re-encoding",
+  "sounds": [
+    {
+      "id": "harp",
+      "label": "Арфа",
+      "path": "harp.mp3",
+      "durationSeconds": 1.384,
+      "sourceFilename": "chrysalyn-cheerful-traditional-harp-positive-ui-alert-540977.mp3",
+      "sha256": "124bcfdabfed6deb7f95c905f15edfaca98afaf836ebae7d277c3cbaf73c3da0",
+      "trimmedSourceFilename": "harp - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "bright-chime",
+      "label": "Яскравий дзвін",
+      "path": "bright-chime.mp3",
+      "durationSeconds": 0.705,
+      "sourceFilename": "ElevenLabs_Bright_celebratory_chime_confirming_successful_completion.mp3",
+      "sha256": "37e08277096e1dbf439e8bebf2a94d84d51ffadc2ade19806bcf17cb8dd699ec",
+      "trimmedSourceFilename": "bright-chime - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "warm-bell",
+      "label": "Теплий дзвіночок",
+      "path": "warm-bell.mp3",
+      "durationSeconds": 1.463,
+      "sourceFilename": "ElevenLabs_Soft_warm_bell_flourish_for_peaceful_completion.mp3",
+      "sha256": "ae1848f17000b232f198c5b66ca99a57fa22f3a9f996d40353ff8ce4b049ba44",
+      "trimmedSourceFilename": "warm-bell - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "notification-40",
+      "label": "Імпульс",
+      "path": "pulse.mp3",
+      "durationSeconds": 1.254,
+      "sourceFilename": "freepalestine_loverespect-notification-sound-40-585531.mp3",
+      "sha256": "f8df8c007a7cb59bd3465f9edbc1fb922e564ef19f4e4309767b34759dea98bb",
+      "trimmedSourceFilename": "pulse - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "notification-41",
+      "label": "Відлуння",
+      "path": "echo.mp3",
+      "durationSeconds": 1.489,
+      "sourceFilename": "freepalestine_loverespect-notification-sound-41-585534.mp3",
+      "sha256": "587ab9b53f77616093c86cc867f1efe04fb723e764f60d8be463a0ef07011c73",
+      "trimmedSourceFilename": "echo - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "collected-item",
+      "label": "Акцент",
+      "path": "accent.mp3",
+      "durationSeconds": 1.123,
+      "sourceFilename": "freesound_community-collected-item-104743.mp3",
+      "sha256": "9a6506aef6489b69a96c83af47df7a55a8545f4e1ca5a186031408f2128857f9",
+      "trimmedSourceFilename": "accent-cut-1796623769903.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "electronic-hit",
+      "label": "Електронний удар",
+      "path": "electronic-hit.mp3",
+      "durationSeconds": 0.993,
+      "sourceFilename": "freesound_community-electronic-hit-98242.mp3",
+      "sha256": "712863f767030d9a693956e99469d2424a70f37262a003802c8be15178cdd799",
+      "trimmedSourceFilename": "electronic-hit - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "pickup",
+      "label": "Відгук",
+      "path": "response.mp3",
+      "durationSeconds": 0.784,
+      "sourceFilename": "freesound_community-pickup-sound-46472.mp3",
+      "sha256": "a67750574e88a8a6ff9e9fc81e06cd4c99de60e5261512d8019bf8a09b2021d3",
+      "trimmedSourceFilename": "response - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "pop",
+      "label": "Поп-сигнал",
+      "path": "pop.mp3",
+      "durationSeconds": 1.019,
+      "sourceFilename": "miraclei-sample_pop_notification02_kofi_by_miraclei-360096.mp3",
+      "sha256": "081de89154295fd46606af2e4de84bb59077d935aac4d5dfcf6fcd44dfcfde21",
+      "trimmedSourceFilename": "pop - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "message",
+      "label": "Повідомлення",
+      "path": "message.mp3",
+      "durationSeconds": 1.228,
+      "sourceFilename": "notification_message-notif-sfx-1-585476.mp3",
+      "sha256": "a0f39ce9ca396f51cd96a7baa3b976c627565f9c42e766d9b9100061cc8da5ed",
+      "trimmedSourceFilename": "message - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "chime",
+      "label": "Передзвін",
+      "path": "chime.mp3",
+      "durationSeconds": 1.411,
+      "sourceFilename": "olivia_parker-chime-alert-demo-309545.mp3",
+      "sha256": "3dc46db8ceefb648c8d4431093f08db215c27e89ae741350d064a40a7bd9229a",
+      "trimmedSourceFilename": "chime - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "double-honk",
+      "label": "Подвійний гудок",
+      "path": "double-honk.mp3",
+      "durationSeconds": 0.679,
+      "sourceFilename": "universfield-double-car-honk-352443.mp3",
+      "sha256": "8d7beee946028aa01604445b2f1c4ec38db46719f78200219d8603cdd3349b4e",
+      "trimmedSourceFilename": "double-honk - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "notification-34",
+      "label": "Мелодія",
+      "path": "melody.mp3",
+      "durationSeconds": 1.515,
+      "sourceFilename": "universfield-new-notification-034-485901.mp3",
+      "sha256": "78d3ebb3762b4191782f251b406df079838a07056386c7ca366b289e6ad63d3c",
+      "trimmedSourceFilename": "melody - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    {
+      "id": "pickup-3",
+      "label": "Нота",
+      "path": "note.mp3",
+      "durationSeconds": 1.071,
+      "sourceFilename": "yodguard-item-pickup-3-540193.mp3",
+      "sha256": "8a3c96cb0ed751fd2c8dca776e87a1e5e2a318a3a3e25a10ecab990a65f35af0",
+      "trimmedSourceFilename": "note - segment 1.mp3",
+      "sampleRate": 44100,
+      "channels": 2
+    }
+  ],
+  "retiredPaths": [
+    "notification-40.mp3",
+    "notification-41.mp3",
+    "collected-item.mp3",
+    "pickup.mp3",
+    "notification-34.mp3",
+    "pickup-3.mp3"
+  ]
+}

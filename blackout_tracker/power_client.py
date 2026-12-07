@@ -1,13 +1,13 @@
 """Scoped power requests. Provider credentials never leave the Firebase backend."""
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
-from blackout_tracker.regions import default_operator
+from blackout_tracker.power_regions import default_operator
 
 ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTGetPowerSchedules'
 
 
 def parse_power(data, region, group, operator):
-    from blackout_tracker.schedule import KYIV_TIMEZONE, parse_timestamp
+    from blackout_tracker.power_schedule import KYIV_TIMEZONE, parse_timestamp
     if (data['region'], data['operator'], data['queue']['id']) != (region, operator, group):
         raise ValueError('Невідповідна локація графіка')
     date = datetime.strptime(data['date'], '%Y-%m-%d').date()
@@ -47,7 +47,7 @@ def parse_power(data, region, group, operator):
 
 
 def fetch_power(group, region, operator=None):
-    from blackout_tracker.schedule import read_json
+    from blackout_tracker.power_schedule import read_json
     if not region:
         raise ValueError('Для цієї території графіки поки недоступні')
     if not group:

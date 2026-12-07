@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel
-from blackout_tracker.schedule import parse_timestamp, KYIV_TIMEZONE
+from blackout_tracker.power_schedule import parse_timestamp, KYIV_TIMEZONE
 
 
 class CompactAirAlert(QFrame):

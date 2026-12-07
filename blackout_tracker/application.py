@@ -6,11 +6,11 @@ import sys
 from pathlib import Path
 from PySide6.QtCore import QLockFile
 from PySide6.QtWidgets import QApplication, QDialog, QSystemTrayIcon, QMessageBox
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for
-from blackout_tracker.schedule import KYIV_TIMEZONE
+from blackout_tracker.power_regions import DEFAULT_REGION, REGIONS, groups_for
+from blackout_tracker.power_schedule import KYIV_TIMEZONE
 from blackout_tracker.resources import load_app_icon
-from blackout_tracker.storage import save_json_atomic
-from blackout_tracker.storage import get_data_directory
+from blackout_tracker.json_storage import save_json_atomic
+from blackout_tracker.json_storage import get_data_directory
 from blackout_tracker.single_instance import ActivationServer, request_activation
 from blackout_tracker.ui.setup_dialog import SetupDialog
 from blackout_tracker.ui.main_window import MainWindow
@@ -32,7 +32,7 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == '--modular-audio-self-test':
         from blackout_tracker.audio_diagnostics import run_audio_check
         from blackout_tracker.air_alert_audio import scenario_fragments, configuration
-        from blackout_tracker.audio import message_paths
+        from blackout_tracker.notification_audio import message_paths
         paths = [p for lang in ('ua', 'en', 'de') for scenario in ('air_raid_started', 'air_raid_ended')
                  for fragment in scenario_fragments(scenario, ['drones'])
                  for p in message_paths(fragment, lang, False)]
@@ -49,7 +49,7 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == '--self-test':
         # Packaging smoke check: exercise bundled Qt, zoneinfo and widgets, then exit.
         from PySide6.QtGui import QFontDatabase
-        from blackout_tracker.audio import message_paths
+        from blackout_tracker.notification_audio import message_paths
         QFontDatabase.addApplicationFont('C:/Windows/Fonts/segoeui.ttf')
         report = Path(sys.argv[2]).resolve()
         report.parent.mkdir(parents=True, exist_ok=True)

@@ -319,16 +319,16 @@ class SettingsTabsTests(unittest.TestCase):
             preferences = normalize_settings(panel.values())
             panel.load(preferences)
             self.assertEqual(panel.selected_audio_language(), 'en')
-            with patch('blackout_tracker.ui.settings_panel.play_warning') as play:
+            with patch('blackout_tracker.ui.settings_pages.audio_page.play_warning') as play:
                 panel.audio_previews[10].click()
-                play.assert_called_with(10, 'en')
+                play.assert_called_with(10, 'en', intro_id=panel.audio_intro.currentData())
                 panel.audio_previews[5].click()
-                play.assert_called_with(5, 'en')
+                play.assert_called_with(5, 'en', intro_id=panel.audio_intro.currentData())
                 self.assertEqual(panel.values()['audio_language'], 'en')
             with patch('blackout_tracker.ui.settings_panel.play_message') as play:
                 for ident, button in panel.message_previews.items():
                     button.click()
-                    play.assert_called_with(ident, 'en')
+                    play.assert_called_with(ident, 'en', intro_id=panel.audio_intro.currentData())
             self.assertEqual(len(panel.audio_previews) + len(panel.message_previews), 14)
             self.assertEqual(sum(b.isChecked() for b in panel.audio_language_buttons.values()), 1)
             self.assertEqual(len(saved), 1)
@@ -337,7 +337,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_new_sound_options_persist_and_use_registry_text(self):
         from blackout_tracker.settings import SOUND_MESSAGES
-        from blackout_tracker.audio import load_registry
+        from blackout_tracker.notification_audio import load_registry
         panel = SettingsPanel(normalize_settings({}))
         try:
             for checkbox in panel.sound_controls.values():
@@ -353,6 +353,43 @@ class SettingsTabsTests(unittest.TestCase):
                                  load_registry()['messages'][ident]['translations']['ua']['text'])
             panel.audio_language_buttons['none'].click()
             self.assertTrue(all(not c.isEnabled() for c in panel.sound_controls.values()))
+        finally:
+            panel.deleteLater()
+
+    def test_previews_use_current_intro_without_waiting_for_saved_preferences(self):
+        panel = SettingsPanel(normalize_settings({}))
+        try:
+            for intro in ('harp', 'none', 'message', 'attention'):
+                panel.audio_intro.setCurrentIndex(panel.audio_intro.findData(intro))
+                with patch('blackout_tracker.ui.settings_panel.play_scenario') as play:
+                    panel.preview_scenario('red_started')
+                    play.assert_called_once_with('red_started', 'ua', (), intro_id=intro)
+                with patch('blackout_tracker.ui.settings_panel.play_message') as play:
+                    panel.preview_message('app.updated')
+                    play.assert_called_once_with('app.updated', 'ua', intro_id=intro)
+                with patch('blackout_tracker.ui.settings_pages.audio_page.play_warning') as play:
+                    panel.audio_previews[5].click()
+                    play.assert_called_once_with(5, 'ua', intro_id=intro)
+        finally:
+            panel.deleteLater()
+
+    def test_intro_selection_preview_and_no_intro_persist(self):
+        panel = SettingsPanel(normalize_settings({'audio_intro': 'harp'}))
+        try:
+            self.assertEqual(panel.audio_intro.count(), 16)
+            self.assertEqual(panel.audio_intro.currentData(), 'harp')
+            with patch('blackout_tracker.ui.settings_panel.play_intro') as play:
+                panel.intro_preview.click()
+                play.assert_called_once_with('harp', 'ua')
+            panel.audio_intro.setCurrentIndex(panel.audio_intro.findData('none'))
+            self.assertFalse(panel.intro_preview.isEnabled())
+            panel.load(normalize_settings(panel.values()))
+            self.assertEqual(panel.audio_intro.currentData(), 'none')
+            panel.audio_intro.setCurrentIndex(panel.audio_intro.findData('attention'))
+            self.assertTrue(panel.intro_preview.isEnabled())
+            panel.audio_language_buttons['none'].click()
+            self.assertFalse(panel.audio_intro.isEnabled())
+            self.assertFalse(panel.intro_preview.isEnabled())
         finally:
             panel.deleteLater()
 

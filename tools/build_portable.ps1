@@ -6,6 +6,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read application version' }
 # Build a clean portable payload separately; never package or delete the user's data folder.
 $stage = 'build\portable-staging'
 $assetArgs = @()
+$assetArgs += @('--add-data', "${projectRoot}\assets\sound:assets/sound")
 foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-locations.json', 'power-regions.json', 'widget-readme.md')) {
     $assetArgs += @('--add-data', "${projectRoot}\assets\${file}:assets")
 }
@@ -27,9 +28,8 @@ if ($LASTEXITCODE -ne 0) { throw 'License collection failed' }
 Set-Content -LiteralPath (Join-Path $payload 'portable.flag') -Value 'portable'
 New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
 Compress-Archive -Path $payload -DestinationPath "dist\BlackoutTracker-$version-win-x64.zip" -Force
-# Publish both assets: the versioned name is used by existing updaters;
-# the stable name provides a permanent /releases/latest/download/ link.
-Copy-Item -LiteralPath "dist\BlackoutTracker-$version-win-x64.zip" -Destination 'dist\BlackoutTracker-win-x64.zip' -Force
+# Keep one local archive. A publishing workflow can create a stable-name alias
+# when uploading release assets; local builds do not need a second ZIP copy.
 # Refresh the immediately runnable folder, keeping its data/ preferences and cache.
 $destination = Join-Path $projectRoot 'dist\BlackoutTracker'
 $executable = Join-Path $destination 'Blackout tracker.exe'
@@ -61,6 +61,22 @@ foreach ($relative in $audioRegistry.retiredPaths) {
     if (Test-Path -LiteralPath (Join-Path $projectRoot "assets\audio\$relative")) { throw 'Retired audio is still present in source assets' }
     if (Test-Path -LiteralPath $retiredSound) { Remove-Item -LiteralPath $retiredSound -Force }
 }
-if ($running) {
-    Start-Process -FilePath $executable -WorkingDirectory $destination -WindowStyle Hidden
+# Clean up renamed intro files only; catalog IDs keep saved choices compatible.
+$soundRoot = [IO.Path]::GetFullPath((Join-Path $destination '_internal\assets\sound'))
+$soundCatalog = Get-Content -LiteralPath (Join-Path $soundRoot 'catalog.json') -Raw | ConvertFrom-Json
+foreach ($relative in $soundCatalog.retiredPaths) {
+    if ($relative -notmatch '^[a-z0-9-]+\.mp3$') { throw 'Invalid retired intro path' }
+    $retiredIntro = [IO.Path]::GetFullPath((Join-Path $soundRoot $relative))
+    if (-not $retiredIntro.StartsWith($soundRoot + '\')) { throw 'Unsafe intro path' }
+    if (Test-Path -LiteralPath (Join-Path $projectRoot "assets\sound\$relative")) { throw 'Retired intro still exists in source' }
+    if (Test-Path -LiteralPath $retiredIntro) { Remove-Item -LiteralPath $retiredIntro -Force }
 }
+if ($running) {
+    $replacement = Start-Process -FilePath $executable -WorkingDirectory $destination -WindowStyle Hidden -PassThru
+    Start-Sleep -Seconds 3
+    $replacement.Refresh()
+    if ($replacement.HasExited) { throw 'Replacement application exited; keeping build artifacts for diagnosis' }
+}
+# Run only after installation and any required restart succeeded. On failure,
+# retain artifacts for diagnosis and leave previous release archives intact.
+& (Join-Path $PSScriptRoot 'clean_portable_build.ps1') -ProjectRoot $projectRoot -Version $version

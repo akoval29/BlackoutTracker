@@ -7,7 +7,7 @@ from unittest.mock import patch, Mock
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
 from blackout_tracker.settings import normalize_settings
-from blackout_tracker.storage import save_json_atomic
+from blackout_tracker.json_storage import save_json_atomic
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.settings_panel import SettingsPanel
 

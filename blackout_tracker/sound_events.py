@@ -1,7 +1,7 @@
 """Non-alert audio events: sustained data outages, startup and sound mode."""
 import json
 import time
-from blackout_tracker.storage import save_json_atomic
+from blackout_tracker.json_storage import save_json_atomic
 
 
 class AirDataSounds:

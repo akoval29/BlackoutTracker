@@ -1,5 +1,5 @@
 """The same territory choices for onboarding and settings."""
-from blackout_tracker.locations import children
+from blackout_tracker.alert_locations import children
 
 LOCATION_LABELS = ('Область / місто', 'Район', 'Громада')
 

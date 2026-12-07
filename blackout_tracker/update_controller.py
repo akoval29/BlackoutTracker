@@ -7,8 +7,9 @@ import time
 
 from PySide6.QtCore import QObject, QThread, QTimer, Signal
 
-from blackout_tracker.updates import check_release, prepare_update
+from blackout_tracker.release_updates import check_release, prepare_update
 from blackout_tracker.version import VERSION
+from blackout_tracker.refresh_policy import APP_UPDATE_NORMAL_SECONDS, APP_UPDATE_RECOVERY_SECONDS
 
 
 class UpdateWorker(QThread):
@@ -38,15 +39,22 @@ class UpdateController(QObject):
         self.announced_versions = set()
         self.installing = False
         self.helper = None
+        self.last_check_at = None
+        self.check_unavailable = False
+        self.recovery_mode = False
         self.panel.update_button.clicked.connect(self.clicked)
         self.window.app_update_button.clicked.connect(self.clicked)
         self.panel.auto_updates.toggled.connect(self.preference_changed)
         self.action = self.make_action()
         window.tray.contextMenu().insertAction(window.tray.contextMenu().actions()[-1], self.action)
         self.timer = QTimer(self)
-        self.timer.setInterval(6 * 60 * 60 * 1000)
+        self.timer.setInterval(APP_UPDATE_NORMAL_SECONDS * 1000)
         self.timer.timeout.connect(self.auto_check)
         self.timer.start()
+        self.health_timer = QTimer(self)
+        self.health_timer.setInterval(5000)
+        self.health_timer.timeout.connect(self.update_service_health)
+        self.health_timer.start()
         self.handoff_timer = QTimer(self)
         self.handoff_timer.setInterval(100)
         self.handoff_timer.timeout.connect(self.poll_helper)
@@ -72,7 +80,18 @@ class UpdateController(QObject):
 
     def auto_check(self):
         if self.window.preferences.get('check_updates', True) and self.supported:
+            if self.last_check_at is not None and time.monotonic() - self.last_check_at < APP_UPDATE_RECOVERY_SECONDS:
+                return
             self.start_worker()
+
+    def update_service_health(self, check_now=True):
+        recovery = self.check_unavailable or bool(self.window.unavailable_services())
+        if recovery == self.recovery_mode:
+            return
+        self.recovery_mode = recovery
+        self.timer.setInterval((APP_UPDATE_RECOVERY_SECONDS if recovery else APP_UPDATE_NORMAL_SECONDS) * 1000)
+        if recovery and check_now:
+            self.auto_check()
 
     def clicked(self):
         if not self.supported or self.worker or self.installing:
@@ -82,6 +101,8 @@ class UpdateController(QObject):
     def start_worker(self, release=None):
         if self.worker or self.installing or self.window.quitting:
             return
+        if release is None:
+            self.last_check_at = time.monotonic()
         self.panel.update_button.setEnabled(False)
         self.action.setEnabled(False)
         self.panel.update_status.setText('Завантаження оновлення…' if release else 'Перевіряємо GitHub Releases…')
@@ -96,6 +117,8 @@ class UpdateController(QObject):
         self.worker.start()
 
     def checked(self, release):
+        self.check_unavailable = False
+        self.update_service_health(check_now=False)
         self.release = release
         self.window.show_app_update(release.version if release else None)
         if release:
@@ -115,10 +138,18 @@ class UpdateController(QObject):
             self.window.settings.setText('Налаштування')
             self.panel.update_notes.hide()
 
-    def failed(self, message):
-        self.panel.update_status.setText(f'Оновлення не виконано: {message}')
+    def failed(self, message, downloading=None):
+        if downloading is None:
+            downloading = self.installing or (self.worker is not None and self.worker.release is not None)
+        if not downloading:
+            self.check_unavailable = True
+            self.update_service_health(check_now=False)
+        caption = 'Оновлення не виконано' if downloading else 'Не вдалося перевірити нову версію'
+        self.panel.update_status.setText(f'{caption}: {message}')
         if self.release:
-            self.window.show_app_update(self.release.version, message='Не вдалося оновити. Спробуйте ще раз.')
+            self.window.show_app_update(self.release.version, message=(
+                'Не вдалося оновити. Спробуйте ще раз.' if downloading else
+                'Нова версія доступна. Повторна перевірка тимчасово недоступна.'))
 
     def progress(self, percent):
         self.panel.update_status.setText(f'Завантаження: {percent}%')
@@ -163,6 +194,6 @@ class UpdateController(QObject):
                 # No files have been replaced: the main process is still alive.
                 (self.workspace.parent / '.update-in-progress').unlink(missing_ok=True)
             self.installing = False
-            self.failed('Не вдалося запустити updater. Програма продовжує працювати.')
+            self.failed('Не вдалося запустити updater. Програма продовжує працювати.', downloading=True)
             self.panel.update_button.setEnabled(True)
             self.action.setEnabled(True)

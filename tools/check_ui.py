@@ -8,7 +8,8 @@ from PySide6.QtTest import QTest
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.setup_dialog import SetupDialog
 from blackout_tracker.ui.theme import APP_STYLESHEET
-from blackout_tracker.schedule import parse_schedule_response
+from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES
+from blackout_tracker.power_schedule import parse_schedule_response
 
 app = QApplication([])
 QFontDatabase.addApplicationFont('C:/Windows/Fonts/segoeui.ttf')
@@ -17,9 +18,14 @@ app.setStyleSheet(APP_STYLESHEET)
 folder = Path('build/ui-check')
 folder.mkdir(parents=True, exist_ok=True)
 (folder / 'settings.json').write_text('{}', encoding='utf-8')
-with patch.object(MainWindow, 'refresh'):
+with patch.object(MainWindow, 'refresh'), \
+        patch('blackout_tracker.air_alerts_client.AirAlertsClient.start'), \
+        patch('blackout_tracker.network_monitor.NetworkMonitor.start'), \
+        patch('blackout_tracker.ui.main_window.play_message'):
     window = MainWindow(folder, '6.1')
-    window.received(parse_schedule_response(json.loads(Path('tests/fixtures/kyiv-region.json').read_text(encoding='utf-8')), '6.1'))
+    initial_schedule = parse_schedule_response(json.loads(Path('tests/fixtures/kyiv-region.json').read_text(encoding='utf-8')), '6.1')
+    initial_schedule['operator'] = window.preferences['operator']
+    window.received(initial_schedule)
     window.show()
     QTest.qWait(400)
     app.processEvents()
@@ -47,7 +53,7 @@ with patch.object(MainWindow, 'refresh'):
     setup.queue_selector.setCurrentText('2.2')
     assert setup.queue_selector.currentText() == '2.2'
     from datetime import datetime
-    from blackout_tracker.schedule import KYIV_TIMEZONE
+    from blackout_tracker.power_schedule import KYIV_TIMEZONE
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     QTest.qWait(300)
@@ -72,7 +78,6 @@ with patch.object(MainWindow, 'refresh'):
     assert settled == (window.geometry(), window.main_panel.geometry())
     window.grab().save(str(folder / 'settings.png'))
     settings.notify_10.setChecked(True)
-    settings.interval.setValue(7)
     settings.topmost.setChecked(False)
     assert window.settings_open
     assert not window.preferences["overlay_topmost"]
@@ -85,7 +90,7 @@ with patch.object(MainWindow, 'refresh'):
     QTest.qWait(300)
     assert not window.expanded
     assert window.main_panel.height() == window.main_end_height
-    assert window.poll_timer.interval() == 420000
+    assert window.poll_timer.interval() == SCHEDULE_REFRESH_MINUTES * 60_000
     assert not json.loads((folder / 'settings.json').read_text(encoding='utf-8'))['overlay_topmost']
     window.configure()
     QTest.qWait(300)
@@ -99,6 +104,7 @@ with patch.object(MainWindow, 'refresh'):
     schedule = parse_schedule_response(json.loads(Path('tests/fixtures/kyiv-region.json').read_text(encoding='utf-8')), '6.1')
     now = datetime(2026, 11, 25, 10, 25, tzinfo=KYIV_TIMEZONE)
     schedule['checked'] = now.isoformat()
+    schedule['operator'] = window.preferences['operator']
     with patch('blackout_tracker.ui.main_window.datetime') as clock, patch('blackout_tracker.ui.main_window.play_warning') as sound:
         clock.now.return_value = now
         window.received(schedule)
@@ -127,4 +133,7 @@ with patch.object(MainWindow, 'refresh'):
         assert sound.call_count == 1
     window.overlay.hide()
     window.tray.hide()
-print('UI smoke checks passed')
+window.air_client.stop()
+window.network_monitor.stop()
+window.audio_player.stop()
+print('UI smoke checks passed', flush=True)

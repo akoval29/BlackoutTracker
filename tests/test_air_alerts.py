@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from blackout_tracker.air_alerts import AirAlertsState, display_state
-from blackout_tracker.locations import children
+from blackout_tracker.alert_locations import children
 
 NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc).timestamp()
 

@@ -2,6 +2,7 @@
 APP_STYLESHEET = '''
 QWidget { background: #202b3b; color: #f2f6fc; font-family: "Segoe UI"; font-size: 14px; }
 QLabel { background: transparent; }
+QLineEdit, QAbstractSpinBox, QComboBox, QTextEdit, QPlainTextEdit, QCheckBox, QRadioButton, QSlider { outline: none; }
 QFrame#card { background: #2a384b; border: 1px solid #51657f; border-radius: 14px; }
 BUTTON_SURFACES
 QComboBox, QSpinBox {
@@ -12,7 +13,6 @@ QComboBox, QSpinBox {
     selection-background-color: #56799d;
 }
 QComboBox:hover, QSpinBox:hover { border-left-color: #8ba5c6; border-right-color: #8ba5c6; }
-QComboBox:focus, QSpinBox:focus { border: 1px solid #9bbadf; }
 QComboBox::drop-down { border: none; width: 0px; background: transparent; }
 QComboBox::down-arrow { image: none; width: 0px; height: 0px; }
 QComboBox QAbstractItemView { background: #2b394c; selection-background-color: #4a6483; border: 1px solid #60758f; }
@@ -57,7 +57,6 @@ QSlider::handle:horizontal {
 }
 QSlider::handle:horizontal:hover { background: #a2f5de; border-color: #e1fff4; }
 QSlider::handle:horizontal:pressed { background: #4fbea0; border: 2px solid #d5fff0; }
-QSlider::handle:horizontal:focus { border: 2px solid #f2f6fc; }
 QSlider::sub-page:horizontal:disabled { background: #4a607c; border-color: #526985; }
 QSlider::handle:horizontal:disabled { background: #7186a0; border-color: #8ba5c6; }
 '''

@@ -1,6 +1,6 @@
 """Compact switch with native checkbox keyboard and accessibility semantics."""
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QCheckBox
 
 
@@ -25,7 +25,3 @@ class ToggleSwitch(QCheckBox):
         painter.drawRoundedRect(QRectF(2, 4, 36, 20), 10, 10)
         painter.setBrush(QColor('#203c38' if self.isChecked() else '#e4edf9'))
         painter.drawEllipse(QRectF(22 if self.isChecked() else 6, 8, 12, 12))
-        if self.hasFocus():
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor('#e4edf9'), 1))
-            painter.drawRoundedRect(QRectF(0.5, 2.5, 39, 23), 11, 11)

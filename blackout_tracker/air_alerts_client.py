@@ -4,7 +4,7 @@ import time
 import zlib
 from PySide6.QtCore import QObject, Signal, QTimer, QUrl, QUrlQuery, Qt
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
-from blackout_tracker.locations import LOCATIONS
+from blackout_tracker.alert_locations import LOCATIONS
 from blackout_tracker.air_alerts import timestamp
 from blackout_tracker.refresh_policy import ALERT_REFRESH_SECONDS, ALERT_MANUAL_COOLDOWN_SECONDS
 
@@ -25,6 +25,7 @@ class AirAlertsClient(QObject):
         self.uid = None
         self.request_uid = None
         self.cached = None
+        self.attempt_completed = False
         self.etag = None
         self.timer = QTimer(self)
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
@@ -41,6 +42,7 @@ class AirAlertsClient(QObject):
         if uid == self.uid:
             return
         self.uid = uid
+        self.attempt_completed = False
         self.cached = self.etag = None
         self.received.emit(None)
         if self.reply is not None:
@@ -120,6 +122,7 @@ class AirAlertsClient(QObject):
             reply.deleteLater()
             if self.request_uid != self.uid and self.timer.isActive():
                 self.refresh()
+        self.attempt_completed = True
         self.received.emit(payload)
 
     def stop(self):

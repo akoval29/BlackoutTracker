@@ -1,6 +1,6 @@
 """getAirAlerts contract and conservative, location-scoped transitions."""
 from datetime import datetime, timezone
-from blackout_tracker.locations import LOCATIONS, location_path
+from blackout_tracker.alert_locations import LOCATIONS, location_path
 
 
 def timestamp(value):
