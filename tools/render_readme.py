@@ -73,7 +73,7 @@ def main():
                 rect = rect.united(window.drawer_clip.geometry())
             assert window.grab(QRect(rect)).save(str(output / name))
 
-        capture('compact.png')
+        capture('compact-alerts.png')
         window.toggle_expanded()
         capture('schedule.png')
         window.configure()
