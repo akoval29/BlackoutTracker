@@ -107,6 +107,7 @@ class NetworkTests(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / 'settings.json').write_text('{}', encoding='utf-8')
         with patch.object(MainWindow, 'refresh'), patch.object(NetworkMonitor, 'start'), \
+                patch('blackout_tracker.notification_audio.AudioPlayer.enqueue'), \
                 patch.object(NetworkMonitor, 'refresh') as refresh, \
                 patch('blackout_tracker.air_alerts_client.AirAlertsClient.refresh'):
             window = MainWindow(folder, '6.1')

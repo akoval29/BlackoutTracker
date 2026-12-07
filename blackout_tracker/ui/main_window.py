@@ -1,6 +1,7 @@
 """Application window and orchestration of power, alert and notification services."""
 from blackout_tracker.ui.theme import MAIN_CARD_DIVIDER_STYLE
 from blackout_tracker.ui.styled_button import StyledButton as QPushButton
+from blackout_tracker.ui.expand_button import ExpandButton
 from blackout_tracker.ui.panel_animation import create_panel_animation
 from blackout_tracker.event_journal import EventJournal
 from blackout_tracker.ui.event_journal_panel import EventJournalPanel
@@ -248,16 +249,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
 
         layout.addWidget(self.details, 1)
         self.details.hide()
-        self.expand_button = QPushButton('Показати графік ↓')
-        self.expand_button.setFlat(True)
-        self.expand_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.expand_button.setStyleSheet(
-            'QPushButton { background: transparent; color: #c0ccdc; font-size: 12px; '
-            'font-family: "Segoe UI", "Segoe UI Symbol"; '
-            'padding: 5px 7px; border: 1px solid transparent; border-radius: 6px; }'
-            'QPushButton:hover { background: #2b394c; color: #f2f6fc; }'
-            'QPushButton:pressed { background: #34465e; }'
-            'QPushButton:focus { border-color: #7186a0; }')
+        self.expand_button = ExpandButton()
         self.expand_button.clicked.connect(self.toggle_expanded)
         layout.addWidget(self.expand_button)
         self.network_monitor.changed.connect(self.update_network_indicator)
@@ -814,7 +806,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.settings_open = False
         self.expanded = False
         self.details.hide()
-        self.expand_button.setText('Показати графік ↓')
+        self.expand_button.set_expanded(False)
         self.drawer_reveal = 0.0
         for selector in self.settings_panel.findChildren(SideSelector):
             selector.menu.dismiss(animated=False)
@@ -866,7 +858,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.settings_open = False
         self.expanded = False
         self.details.hide()
-        self.expand_button.setText('Показати графік ↓')
+        self.expand_button.set_expanded(False)
         self.drawer_reveal = 0.0
         self.arrange_panels()
 

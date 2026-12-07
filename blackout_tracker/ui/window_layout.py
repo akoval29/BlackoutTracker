@@ -117,7 +117,7 @@ class WindowLayoutMixin:
         # content_height measures the requested state independently of visibility.
         if self.expanded:
             self.details.show()
-        self.expand_button.setText('Згорнути ↑' if self.expanded else 'Показати графік ↓')
+        self.expand_button.set_expanded(self.expanded)
         self.anchor(animate=True)
 
     def toggle_drawer_page(self, page):

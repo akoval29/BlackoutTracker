@@ -3,6 +3,9 @@ from blackout_tracker.network_monitor import STATES as NETWORK_STATES
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor
 from blackout_tracker.json_storage import save_json_atomic
+from blackout_tracker.sound_events import NetworkSounds
+from blackout_tracker.audio_catalog import load_registry, message_paths, fragment_pause_ms
+from blackout_tracker.settings import SOUND_MESSAGES
 
 class NetworkStatusMixin:
     """Behavior shared with MainWindow; uses its initialized widgets and state."""
@@ -34,6 +37,23 @@ class NetworkStatusMixin:
         self.network_monitor.configure_schedule(seconds)
 
     def update_network_indicator(self):
+        if not hasattr(self, '_network_sounds'):
+            self._network_sounds = NetworkSounds()
+        message = self._network_sounds.evaluate(self.network_monitor.state)
+        if message:
+            entry = load_registry()['messages'][message]
+            self.event_toast.enqueue([{'toast_kind': 'network',
+                                      'title': entry['translations']['ua']['text'], 'description': ''}])
+            self.audio_player.cancel_tag('network')
+            language = self.preferences.get('audio_language', 'ua')
+            key = next(k for k, v in SOUND_MESSAGES.items() if v == message)
+            if self.preferences.get(key, True) and language in entry['translations']:
+                offline = self._network_sounds.offline
+                self.audio_player.enqueue(message_paths(message, language), tag='network',
+                    with_intro=True, language=language, pause_ms=fragment_pause_ms(),
+                    guard=lambda: self._network_sounds.offline == offline
+                    and self.network_monitor.enabled and self.preferences.get(key, True)
+                    and self.preferences.get('audio_language') == language)
         label, color, description = NETWORK_STATES[self.network_monitor.state]
         self.network_button.setText('Інтернет')
         dot = QPixmap(12, 12)

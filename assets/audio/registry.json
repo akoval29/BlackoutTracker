@@ -19,13 +19,13 @@
       "introId": null,
       "translations": {
         "ua": {
-          "text": "Увага!"
+          "text": "Увага."
         },
         "en": {
-          "text": "Attention!"
+          "text": "Attention."
         },
         "de": {
-          "text": "Achtung!"
+          "text": "Achtung."
         }
       },
       "fragmentIds": [
@@ -37,31 +37,31 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Планове відключення електрики через п'ять хвилин!",
+          "text": "Планове відключення електрики через п'ять хвилин.",
           "path": "ua/power_outage_starts_in_5_minutes.mp3",
-          "durationSeconds": 2.87,
-          "bytes": 23661,
-          "sha256": "e9222cef37ffd99d72e9c29f5d790f0ae8ba5f4c24d7f2933c6f495d977359eb",
+          "durationSeconds": 3.088,
+          "bytes": 63783,
+          "sha256": "c0ffbb37dfa8aea2a0aa1930767ccd5b48a70b65a405d3695c1b3409838b2cbd",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "A scheduled power outage will begin in five minutes!",
+          "text": "In five minutes, a scheduled power outage will begin.",
           "path": "en/power_outage_starts_in_5_minutes.mp3",
-          "durationSeconds": 2.92,
-          "bytes": 24045,
-          "sha256": "3c7504199116fce7c13e3ec0adff762ed137b548bb31a85a55c97b82d52ed910",
+          "durationSeconds": 3.936,
+          "bytes": 64173,
+          "sha256": "f420d34af5df1aa2152064bfe61f482ce27bafe99716d8d678d431a0d4fb037a",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "In fünf Minuten beginnt eine geplante Stromabschaltung!",
+          "text": "In fünf Minuten beginnt eine geplante Stromabschaltung.",
           "path": "de/power_outage_starts_in_5_minutes.mp3",
-          "durationSeconds": 3.465,
-          "bytes": 28461,
-          "sha256": "b81ad8dcf4240af961cf472030a9814fd94373d47c0c5c0b87440ab84962a95c",
+          "durationSeconds": 4.488,
+          "bytes": 73005,
+          "sha256": "124520eb6d0eaa6c8418a28ec16d539ea50c015c0f2f12c7ee750a2a133f106d",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -73,31 +73,31 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Планове відключення електрики через десять хвилин!",
+          "text": "Планове відключення електрики через десять хвилин.",
           "path": "ua/power_outage_starts_in_10_minutes.mp3",
-          "durationSeconds": 2.885,
-          "bytes": 23853,
-          "sha256": "4904b104187419fc81bcbb56bfd756dd390ad6a41aad0bba10533d7bfd8aad6e",
+          "durationSeconds": 3.32,
+          "bytes": 68485,
+          "sha256": "d1ecbcab8bf118810810c3b03138b55c2005ff3b85a2cf8d75a7abeab149f48b",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "A scheduled power outage will begin in ten minutes!",
+          "text": "In ten minutes, a scheduled power outage will begin.",
           "path": "en/power_outage_starts_in_10_minutes.mp3",
-          "durationSeconds": 2.745,
-          "bytes": 22701,
-          "sha256": "e0b79370f5a8a68d88230d3b9ad05100eea9bb84053d95a0b9119aca3806f477",
+          "durationSeconds": 3.768,
+          "bytes": 61485,
+          "sha256": "82448e9746d3288a35b987ef69ae45c16116c100e91d42ee42e397ec48316607",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "In zehn Minuten beginnt eine geplante Stromabschaltung!",
+          "text": "In zehn Minuten beginnt eine geplante Stromabschaltung.",
           "path": "de/power_outage_starts_in_10_minutes.mp3",
-          "durationSeconds": 3.38,
-          "bytes": 27693,
-          "sha256": "c9e6fbe7c7f9eadcbcfecfa40678508a55ceca5cf9b3061d3398318c62a0971f",
+          "durationSeconds": 4.368,
+          "bytes": 71085,
+          "sha256": "991343e9e3e0c3f88666b6806e167ed9c5c841fba73abba24a50b3531596b5e3",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -111,11 +111,11 @@
         "ua": {
           "text": "За графіком планове відключення електрики починається зараз!",
           "path": "ua/power_scheduled_outage_starts_now.mp3",
-          "durationSeconds": 3.655,
-          "bytes": 29997,
-          "sha256": "9d21ca1bf5c5aa63d2fe5ee1965baa6c723230b146b0bed0be158c5a20bc3509",
+          "durationSeconds": 3.738,
+          "bytes": 76845,
+          "sha256": "7ec74f1137717851e42a8b9f0970ed892d3f0001e337c3ec7df1f1a6c9d5a099",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -145,31 +145,31 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Графік відключень електрики змінився. Перевірте оновлений розклад у застосунку.",
+          "text": "Графік відключень електрики змінився.",
           "path": "ua/power_outage_schedule_updated.mp3",
-          "durationSeconds": 5.7,
-          "bytes": 46317,
-          "sha256": "c638c7514d88609fdb0fb774c882b94c366ae2690873d16566f2ff14c9e51f09",
+          "durationSeconds": 2.554,
+          "bytes": 52812,
+          "sha256": "c7d9f73c9cc7564686451d6047091ac519e4c4a941f7c463e7bfeb0776f03329",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "The power outage schedule has changed. Check the updated schedule in the app.",
+          "text": "The power outage schedule has changed.",
           "path": "en/power_outage_schedule_updated.mp3",
-          "durationSeconds": 4.265,
-          "bytes": 34797,
-          "sha256": "4cb35162bcef27ddb3c42ffd3d3c46393939b58c35adf531154a4fefddca7612",
+          "durationSeconds": 2.496,
+          "bytes": 41133,
+          "sha256": "cf29318900681feaaf6aeb4370193e6fee2cfe94f2db0afe5f0fbeb7fc32d35e",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Der Zeitplan für Stromabschaltungen hat sich geändert. Prüfen Sie den aktualisierten Zeitplan in der App.",
+          "text": "Der Zeitplan für Stromabschaltungen hat sich geändert.",
           "path": "de/power_outage_schedule_updated.mp3",
-          "durationSeconds": 7.285,
-          "bytes": 58989,
-          "sha256": "a2b51ecb483de1346b8dfc4c2878984d430728f1935002269efa8b99f5d97262",
+          "durationSeconds": 4.344,
+          "bytes": 70701,
+          "sha256": "92fdc80fc42bb98efd1f0c742b59bae02f39de88d58d21982b1b3e8535cecc39",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -183,11 +183,11 @@
         "ua": {
           "text": "Графік відключень електрики тимчасово недоступний.",
           "path": "ua/power_outage_schedule_unavailable.mp3",
-          "durationSeconds": 2.95,
-          "bytes": 24237,
-          "sha256": "cfafaeee6a5ffadf889c14a3f786ba144e6aa3d847e0728551db7a97c76fe462",
+          "durationSeconds": 3.158,
+          "bytes": 64828,
+          "sha256": "778227a14d08af5ce89d8b11a813c4f2fd5e9a365ef42bed7236a90fcf8a258f",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -219,11 +219,11 @@
         "ua": {
           "text": "За графіком електропостачання мають відновити через п'ять хвилин.",
           "path": "ua/power_scheduled_restoration_in_5_minutes.mp3",
-          "durationSeconds": 3.76,
-          "bytes": 30765,
-          "sha256": "94438e6a7bb7934c2240e9db88ac39aabf147a0063d17b71cd20a8d8a81bd04e",
+          "durationSeconds": 3.622,
+          "bytes": 74232,
+          "sha256": "b301f48a67812bcf28fa73afcbc15275e066fba49645fb91a346b3f2abca8b5c",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -255,11 +255,11 @@
         "ua": {
           "text": "За графіком період відключення електрики завершився.",
           "path": "ua/power_scheduled_outage_finished.mp3",
-          "durationSeconds": 3.095,
-          "bytes": 25389,
-          "sha256": "3240827db7a3bc9c11844bc0c53eceaad0138f5f3b7e8786410c8e7c1e14303f",
+          "durationSeconds": 3.228,
+          "bytes": 66396,
+          "sha256": "9c1dbfa25bbc1b11bea038fcd21eea765d451ef4ddd0779226f333598415634f",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -289,13 +289,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Повітряна тривога! Прямуйте в укриття!"
+          "text": "Повітряна тривога. Прямуйте в укриття."
         },
         "en": {
-          "text": "Air raid alert! Proceed to a shelter!"
+          "text": "Air raid alert. Proceed to a shelter."
         },
         "de": {
-          "text": "Luftalarm! Begeben Sie sich in einen Schutzraum!"
+          "text": "Luftalarm. Begeben Sie sich in einen Schutzraum."
         }
       },
       "fragmentIds": [
@@ -308,7 +308,12 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку. Стежте за офіційними повідомленнями."
+          "text": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку. Стежте за офіційними повідомленнями.",
+          "fragmentIds": [
+            "v2.alert.yellow_level",
+            "v2.alert.possible_danger",
+            "v2.instruction.official_updates"
+          ]
         },
         "en": {
           "text": "Yellow threat level. Warning of a possible aerial threat. Follow official updates."
@@ -319,6 +324,7 @@
       },
       "fragmentIds": [
         "v2.alert.yellow_level",
+        "v2.alert.possible_danger",
         "v2.instruction.official_updates"
       ]
     },
@@ -327,13 +333,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Повітряна тривога! Червоний рівень загрози. Прямуйте в укриття!"
+          "text": "Повітряна тривога. Червоний рівень загрози. Прямуйте в укриття."
         },
         "en": {
-          "text": "Air raid alert! Red threat level. Proceed to a shelter!"
+          "text": "Air raid alert. Red threat level. Proceed to a shelter."
         },
         "de": {
-          "text": "Luftalarm! Rote Warnstufe. Begeben Sie sich in einen Schutzraum!"
+          "text": "Luftalarm. Rote Warnstufe. Begeben Sie sich in einen Schutzraum."
         }
       },
       "fragmentIds": [
@@ -347,13 +353,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Повітряна тривога! Рівень загрози підвищено до червоного. Прямуйте в укриття!"
+          "text": "Повітряна тривога. Рівень загрози підвищено до червоного. Прямуйте в укриття."
         },
         "en": {
-          "text": "Air raid alert! The threat level has been raised to red. Proceed to a shelter!"
+          "text": "Air raid alert. The threat level has been raised to red. Proceed to a shelter."
         },
         "de": {
-          "text": "Luftalarm! Die Warnstufe wurde auf Rot erhöht. Begeben Sie sich in einen Schutzraum!"
+          "text": "Luftalarm. Die Warnstufe wurde auf Rot erhöht. Begeben Sie sich in einen Schutzraum."
         }
       },
       "fragmentIds": [
@@ -367,7 +373,12 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним. Стежте за офіційними повідомленнями."
+          "text": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним. Стежте за офіційними повідомленнями.",
+          "fragmentIds": [
+            "v2.alert.changed_to_yellow",
+            "v2.alert.warning_remains",
+            "v2.instruction.official_updates"
+          ]
         },
         "en": {
           "text": "The threat level has changed to yellow. The warning remains in effect. Follow official updates."
@@ -378,6 +389,7 @@
       },
       "fragmentIds": [
         "v2.alert.changed_to_yellow",
+        "v2.alert.warning_remains",
         "v2.instruction.official_updates"
       ]
     },
@@ -386,17 +398,21 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "У частині вибраної області діє попередження про повітряну небезпеку. Перевірте статус свого району або громади."
+          "text": "Попередження про можливу повітряну небезпеку. Перевірте статус свого району або громади.",
+          "fragmentIds": [
+            "v2.alert.possible_danger",
+            "v2.instruction.check_local_status"
+          ]
         },
         "en": {
-          "text": "An aerial threat warning is in effect in part of the selected region. Check the status of your district or municipality."
+          "text": "Warning of a possible aerial threat. Check the status of your district or municipality."
         },
         "de": {
-          "text": "In einem Teil der ausgewählten Region gilt eine Warnung vor einer Bedrohung aus der Luft. Prüfen Sie den Status Ihres Bezirks oder Ihrer Gemeinde."
+          "text": "Warnung vor einer möglichen Bedrohung aus der Luft. Prüfen Sie den Status Ihres Bezirks oder Ihrer Gemeinde."
         }
       },
       "fragmentIds": [
-        "v2.alert.partial_region",
+        "v2.alert.possible_danger",
         "v2.instruction.check_local_status"
       ]
     },
@@ -405,13 +421,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "У вибраному районі оголошено повітряну тривогу! Прямуйте в укриття!"
+          "text": "Повітряна тривога у Вашому районі. Прямуйте в укриття."
         },
         "en": {
-          "text": "An air raid alert has been issued for the selected district! Proceed to a shelter!"
+          "text": "Air raid alert in your district. Proceed to a shelter."
         },
         "de": {
-          "text": "Für den ausgewählten Bezirk wurde Luftalarm ausgelöst! Begeben Sie sich in einen Schutzraum!"
+          "text": "Luftalarm in Ihrem Bezirk. Begeben Sie sich in einen Schutzraum."
         }
       },
       "fragmentIds": [
@@ -424,13 +440,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "У вибраній громаді оголошено повітряну тривогу! Прямуйте в укриття!"
+          "text": "Повітряна тривога у Вашій громаді. Прямуйте в укриття."
         },
         "en": {
-          "text": "The selected municipality is under an air raid alert! Proceed to a shelter!"
+          "text": "Air raid alert in your municipality. Proceed to a shelter."
         },
         "de": {
-          "text": "Für die ausgewählte Gemeinde wurde Luftalarm ausgelöst! Begeben Sie sich in einen Schutzraum!"
+          "text": "Luftalarm in Ihrer Gemeinde. Begeben Sie sich in einen Schutzraum."
         }
       },
       "fragmentIds": [
@@ -569,13 +585,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Повідомлено про зліт літака МіГ тридцять один ка."
+          "text": "Повідомлено про зліт літака міг 31 К"
         },
         "en": {
-          "text": "The takeoff of a MiG thirty-one K aircraft has been reported."
+          "text": "The takeoff of a MiG-31K aircraft has been reported."
         },
         "de": {
-          "text": "Der Start eines Flugzeugs vom Typ MiG einunddreißig K wurde gemeldet."
+          "text": "Der Start eines Flugzeugs vom Typ MiG-31K wurde gemeldet."
         }
       },
       "fragmentIds": [
@@ -624,13 +640,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Відбій повітряної тривоги для вибраної території."
+          "text": "Відбій повітряної тривоги."
         },
         "en": {
-          "text": "The air raid alert has ended for your selected area."
+          "text": "The air raid alert has ended."
         },
         "de": {
-          "text": "Der Luftalarm für das ausgewählte Gebiet wurde aufgehoben."
+          "text": "Der Luftalarm wurde aufgehoben."
         }
       },
       "fragmentIds": [
@@ -642,13 +658,13 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Попередження про загрозу знято для вибраної території."
+          "text": "Попередження про повітряну небезпеку знято"
         },
         "en": {
-          "text": "The threat warning has been lifted for your selected area."
+          "text": "The aerial threat warning has been lifted."
         },
         "de": {
-          "text": "Die Gefahrenwarnung für das ausgewählte Gebiet wurde aufgehoben."
+          "text": "Die Warnung vor einer Bedrohung aus der Luft wurde aufgehoben."
         }
       },
       "fragmentIds": [
@@ -660,72 +676,48 @@
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Дані про тривоги тимчасово недоступні. Перевірте офіційні повідомлення.",
-          "path": "ua/air_alert_data_unavailable.mp3",
-          "durationSeconds": 5.175,
-          "bytes": 42093,
-          "sha256": "0730ee0380ad45eafa2936c5427ea57d3914da2e9241441cbaffa91d564a9e7e",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
+          "fragmentIds": [
+            "v2.data.alerts_unavailable",
+            "v2.instruction.official_updates"
+          ],
+          "text": "Дані про тривоги тимчасово недоступні. Стежте за офіційними повідомленнями."
         },
         "en": {
-          "text": "Alert information is temporarily unavailable. Check official updates.",
-          "path": "en/air_alert_data_unavailable.mp3",
-          "durationSeconds": 4.465958,
-          "bytes": 36525,
-          "sha256": "88caa8c76f209eac11c2755250276118141d1e84f3062ec20e087d0a8d0ca2d6",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
+          "text": "Alert information is temporarily unavailable. Follow official updates."
         },
         "de": {
-          "text": "Die Warnmeldungen sind vorübergehend nicht verfügbar. Prüfen Sie die offiziellen Meldungen.",
-          "path": "de/air_alert_data_unavailable.mp3",
-          "durationSeconds": 6.455,
-          "bytes": 52269,
-          "sha256": "e5ce3b02be0f66cfb07793a5ad1b31e267e745fff7ac0b50293a04ac71e47607",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
+          "text": "Die Warnmeldungen sind vorübergehend nicht verfügbar. Beachten Sie die offiziellen Mitteilungen."
         }
-      }
+      },
+      "fragmentIds": [
+        "v2.data.alerts_unavailable",
+        "v2.instruction.official_updates"
+      ]
     },
     "data.alerts_outdated": {
       "category": "data",
       "introId": "common.attention",
       "translations": {
         "ua": {
-          "text": "Дані про тривоги застаріли. Поточний статус не підтверджено. Перевірте офіційні повідомлення.",
-          "path": "ua/air_alert_data_outdated.mp3",
-          "durationSeconds": 7.535,
-          "bytes": 60909,
-          "sha256": "a45c2f7ca9114111cbd9efdbcdce046357d67e03170c573d8348167534a5dd15",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
+          "fragmentIds": [
+            "v2.data.alerts_outdated",
+            "v2.data.status_unconfirmed",
+            "v2.instruction.official_updates"
+          ],
+          "text": "Дані про тривоги застаріли. Поточний статус не підтверджено. Стежте за офіційними повідомленнями."
         },
         "en": {
-          "text": "Alert information is out of date. The current status is unconfirmed. Check official updates.",
-          "path": "en/air_alert_data_outdated.mp3",
-          "durationSeconds": 6.055,
-          "bytes": 49197,
-          "sha256": "fe5003e05582c29974620091eeae2d274d1ea7ca905b9030c4eb28da24606830",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
+          "text": "Alert information is out of date. The current status is unconfirmed. Follow official updates."
         },
         "de": {
-          "text": "Die Warnmeldungen sind veraltet. Der aktuelle Status ist nicht bestätigt. Prüfen Sie die offiziellen Meldungen.",
-          "path": "de/air_alert_data_outdated.mp3",
-          "durationSeconds": 8.84,
-          "bytes": 71469,
-          "sha256": "a900222a756d40785124876d040e3da7ad584cb37124983030e550103707fd98",
-          "codec": "mp3",
-          "sampleRate": 24000,
-          "channels": 1
+          "text": "Die Warnmeldungen sind veraltet. Der aktuelle Status ist nicht bestätigt. Beachten Sie die offiziellen Mitteilungen."
         }
-      }
+      },
+      "fragmentIds": [
+        "v2.data.alerts_outdated",
+        "v2.data.status_unconfirmed",
+        "v2.instruction.official_updates"
+      ]
     },
     "data.alerts_resumed": {
       "category": "data",
@@ -734,11 +726,11 @@
         "ua": {
           "text": "Отримання даних про тривоги відновлено.",
           "path": "ua/air_alert_data_restored.mp3",
-          "durationSeconds": 2.24,
-          "bytes": 18669,
-          "sha256": "9d6283aeb02c3c4374b3375da991160a60e43cea0afd05c6736d163342642143",
+          "durationSeconds": 2.694,
+          "bytes": 55947,
+          "sha256": "629f4a73147d171a92643b563bd30e3efceef530909f02466f6674cc4985cf08",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -768,31 +760,31 @@
       "introId": null,
       "translations": {
         "ua": {
-          "text": "Блекаут Трекер оновлено!",
+          "text": "Блекаут Трекер оновлено",
           "path": "ua/application_update_installed.mp3",
-          "durationSeconds": 1.55,
-          "bytes": 13101,
-          "sha256": "279dba5861e96efa543bb7d6568770bec2ecc1931c15734ab2fc8ed08142e71c",
+          "durationSeconds": 2.206,
+          "bytes": 46020,
+          "sha256": "f54de1faac019f63c1fdc2d0ebdec8f207a4509195e5f5d518d7e7e0e0fb27bd",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "Blackout Tracker has been updated!",
+          "text": "Blackout Tracker has been updated.",
           "path": "en/application_update_installed.mp3",
-          "durationSeconds": 1.8,
-          "bytes": 15021,
-          "sha256": "87725052bcaebfbd03ed8c82fe0dad900a7e0fb7e660187d3a79167f7cba04d0",
+          "durationSeconds": 2.328,
+          "bytes": 38445,
+          "sha256": "90d6fc8438e542e23563445e63d14bd862b4a98f40e87dc0457fa2bb5f340f47",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Blackout Tracker wurde aktualisiert!",
+          "text": "Blackout Tracker wurde aktualisiert.",
           "path": "de/application_update_installed.mp3",
-          "durationSeconds": 2.295,
-          "bytes": 19053,
-          "sha256": "67c92874305c6592d0a3bc821a78651e46ba58cc4ef6ba7d88d8957c12d8354b",
+          "durationSeconds": 3.192,
+          "bytes": 52269,
+          "sha256": "d909381734288eedc38f8131be1e53213684a80b935d41e89386aa865cc2d91c",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -806,11 +798,11 @@
         "ua": {
           "text": "Доступне оновлення програми.",
           "path": "ua/application_update_available.mp3",
-          "durationSeconds": 1.685,
-          "bytes": 14253,
-          "sha256": "bd75accb931595735876ad3c73719a8e80d9e0329d4571ed53b3a1f9322d3c5d",
+          "durationSeconds": 2.02,
+          "bytes": 42363,
+          "sha256": "ef676e15624460715e44b2919776838605b7a35c571eb7d96f593926a28f73eb",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -842,11 +834,11 @@
         "ua": {
           "text": "Аудіосповіщення увімкнено.",
           "path": "ua/sound_notifications_enabled.mp3",
-          "durationSeconds": 1.785,
-          "bytes": 15021,
-          "sha256": "01bfc3a1eb6e76c9629608151dab67c3bdb1eb88c818538676f8c6f5a08f66a8",
+          "durationSeconds": 2.02,
+          "bytes": 42363,
+          "sha256": "35f7f8ad1a3b38de125887a9837e2443c0bd9e8aa9b129553dcfac8c773655e5",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -878,11 +870,11 @@
         "ua": {
           "text": "Аудіосповіщення вимкнено.",
           "path": "ua/sound_notifications_disabled.mp3",
-          "durationSeconds": 1.66,
-          "bytes": 14061,
-          "sha256": "92377b02559811ed45f8cb7bf68fd7f47fe26c4ab9dffe09db7b865800c84eb9",
+          "durationSeconds": 1.904,
+          "bytes": 39751,
+          "sha256": "ca34af4f2fa14cc44fea70bd5adbdefc6ab834b49ff12897dd36ea8b185dce63",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -906,6 +898,78 @@
           "channels": 1
         }
       }
+    },
+    "network.connection_lost": {
+      "category": "network",
+      "introId": "common.attention",
+      "translations": {
+        "ua": {
+          "text": "Інтернет-з’єднання втрачено.",
+          "path": "ua/network_connection_lost.mp3",
+          "durationSeconds": 2.043,
+          "bytes": 42885,
+          "sha256": "05c4930919c485159df725265ce1c3df719305d6deff44aea36bab70674a6296",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "Internet connection lost.",
+          "path": "en/network_connection_lost.mp3",
+          "durationSeconds": 1.944,
+          "bytes": 32301,
+          "sha256": "14795d759f642e67db06791c1e6c917c9fe40ea0defd0d2b7a0ac4987e425ace",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Die Internetverbindung wurde unterbrochen.",
+          "path": "de/network_connection_lost.mp3",
+          "durationSeconds": 3.24,
+          "bytes": 53037,
+          "sha256": "9324483b6598c01d4114156abf2ae7a80d7dfbff52746efaad0974b4803ef9ff",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
+    },
+    "network.connection_restored": {
+      "category": "network",
+      "introId": "common.attention",
+      "translations": {
+        "ua": {
+          "text": "Інтернет-з’єднання відновлено.",
+          "path": "ua/network_connection_restored.mp3",
+          "durationSeconds": 2.299,
+          "bytes": 47587,
+          "sha256": "51fe169920c3b6d17e81ac7b779da193a2db010d30001ae22229cc559d19960c",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "Internet connection restored.",
+          "path": "en/network_connection_restored.mp3",
+          "durationSeconds": 1.968,
+          "bytes": 32685,
+          "sha256": "e8729211383ee802d49d49c48b0927840763e8b154d140940b12e812e93c17f5",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Die Internetverbindung wurde wiederhergestellt.",
+          "path": "de/network_connection_restored.mp3",
+          "durationSeconds": 3.6,
+          "bytes": 58797,
+          "sha256": "b7b156f71d296c6400ab82b4e672add94616735dc76f57eef7b2433ddfb14e84",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
     }
   },
   "fileExtension": "mp3",
@@ -914,31 +978,31 @@
     "v2.common.attention": {
       "translations": {
         "ua": {
-          "text": "Увага!",
+          "text": "Увага.",
           "path": "ua/attention_intro.mp3",
-          "durationSeconds": 0.47,
-          "bytes": 4461,
-          "sha256": "b90b1a0ef7cf89cedcd177b65588d63314bc8da356608de8dcb1de30f9967340",
+          "durationSeconds": 0.836,
+          "bytes": 18330,
+          "sha256": "962c8f91815421833375efe412cf6de7d030c1a22212b48e4652067c55d16121",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "Attention!",
+          "text": "Attention.",
           "path": "en/attention_intro.mp3",
-          "durationSeconds": 0.695,
-          "bytes": 6189,
-          "sha256": "6f585c12cae3f45140402b3ab761097b4509e693df53486b2e2540a53c7af634",
+          "durationSeconds": 1.872,
+          "bytes": 31149,
+          "sha256": "fbb122fd518fc8555636a994ecf0c715ae6ec673cae69920afbdee5690f8ccf8",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Achtung!",
+          "text": "Achtung.",
           "path": "de/attention_intro.mp3",
-          "durationSeconds": 0.525,
-          "bytes": 4845,
-          "sha256": "2dbc401a1a70aad12d36b075618eb962ee1fea9987e973a55165756b6358d28e",
+          "durationSeconds": 1.872,
+          "bytes": 31149,
+          "sha256": "0114085409944e74ff608ff484bbf4ec22e1f0936e90cce983a9a2dc6bd68898",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -948,31 +1012,31 @@
     "v2.alert.air_raid": {
       "translations": {
         "ua": {
-          "text": "Повітряна тривога!",
+          "text": "Повітряна тривога.",
           "path": "ua/air_alert_started.mp3",
-          "durationSeconds": 1.13,
-          "bytes": 9837,
-          "sha256": "5a5c4239db7c5998aeaf33faacd6374dc5ed22298f2f4445f4a76bb02470f9f8",
+          "durationSeconds": 1.579,
+          "bytes": 33481,
+          "sha256": "ad096b44c12404067d3f65bcac5ebf3794b39f56daf0237103ee3d052a21e924",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "Air raid alert!",
+          "text": "Air raid alert.",
           "path": "en/air_alert_started.mp3",
-          "durationSeconds": 0.93,
-          "bytes": 8109,
-          "sha256": "f63321fefe7c6cc5834463f146b915b24153f2b86a9132f490e3f226914479e5",
+          "durationSeconds": 1.872,
+          "bytes": 31149,
+          "sha256": "67848e64c41e8b7a2401601d9a413460d451fd616f905173d16f2afe7336924e",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Luftalarm!",
+          "text": "Luftalarm.",
           "path": "de/air_alert_started.mp3",
-          "durationSeconds": 0.92,
-          "bytes": 8109,
-          "sha256": "40c30d3f9a9b8bef79a0784bdb1fbec34c5fd5a7b0939ab3f1f3f61feab25eae",
+          "durationSeconds": 1.872,
+          "bytes": 31149,
+          "sha256": "f14ef41b963a21e46721d15d492e5dca79496b8773479079a84051b2e02db68c",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -984,11 +1048,11 @@
         "ua": {
           "text": "Повітряна тривога триває.",
           "path": "ua/air_alert_ongoing.mp3",
-          "durationSeconds": 1.48,
-          "bytes": 12525,
-          "sha256": "afcef4cf38d3f6e0cb7fbe879b13dbc4d3df29a2fabddf0a15b5b92147495474",
+          "durationSeconds": 1.858,
+          "bytes": 39228,
+          "sha256": "6301c7a03f77d49ec854f0e5f0dbcbc70d97d208ddd05d4b8348289d56dd1f21",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1016,31 +1080,31 @@
     "v2.alert.yellow_level": {
       "translations": {
         "ua": {
-          "text": "Жовтий рівень загрози. Попередження про можливу повітряну небезпеку.",
+          "text": "Жовтий рівень загрози.",
           "path": "ua/air_alert_yellow_level.mp3",
-          "durationSeconds": 4.85,
-          "bytes": 39597,
-          "sha256": "6cd828c277e9b907d732a641f6ddd82fba7deabae3beb8c5421dae677b716831",
+          "durationSeconds": 1.556,
+          "bytes": 32959,
+          "sha256": "9549171cceca00d905c0acc077c398e3eefa955ed520c2d77c0552599ceb74bf",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "Yellow threat level. Warning of a possible aerial threat.",
+          "text": "Yellow threat level.",
           "path": "en/air_alert_yellow_level.mp3",
-          "durationSeconds": 3.615,
-          "bytes": 29613,
-          "sha256": "cea7a5e1040cda120d327fd06f78693fbb88d27f8ab8d43251c73895bb238489",
+          "durationSeconds": 1.872,
+          "bytes": 31149,
+          "sha256": "7de03a3ca502bad8919abdef990aeb4a03d63e7b5a77dbd2252a953186c80db8",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Gelbe Warnstufe. Warnung vor einer möglichen Bedrohung aus der Luft.",
+          "text": "Gelbe Warnstufe.",
           "path": "de/air_alert_yellow_level.mp3",
-          "durationSeconds": 4.97,
-          "bytes": 40557,
-          "sha256": "9b4cf8fd1c66dfe81f2e3c98a18e65022629425200d0429adc8e0210b4189dfc",
+          "durationSeconds": 2.136,
+          "bytes": 35373,
+          "sha256": "c1721736fe28fbcde5b9198a8a6641676d4e6fb07a483c7976e9370e98a7b977",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1052,11 +1116,11 @@
         "ua": {
           "text": "Червоний рівень загрози.",
           "path": "ua/air_alert_red_level.mp3",
-          "durationSeconds": 1.553708,
-          "bytes": 13101,
-          "sha256": "e0fc1365710a38b290ab89fee8ae7b1e30d101b33a47566f2962a545650bc65c",
+          "durationSeconds": 1.765,
+          "bytes": 37138,
+          "sha256": "08a56937f07c9dfb4955cc616d69a781f41f7be41e10810e637db52b7d40d732",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1086,11 +1150,11 @@
         "ua": {
           "text": "Рівень загрози підвищено до червоного.",
           "path": "ua/air_alert_level_raised_to_red.mp3",
-          "durationSeconds": 2.377958,
-          "bytes": 19821,
-          "sha256": "5bdba72050eefba5646179562902ef935b6af94e65689d0d4e014df1aa8f1b43",
+          "durationSeconds": 2.717,
+          "bytes": 55947,
+          "sha256": "1e3c291406bc3f6b41004c90b0ed0d8cd4deb198ec7b720d7da99a08e0e34d4f",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1118,31 +1182,31 @@
     "v2.alert.changed_to_yellow": {
       "translations": {
         "ua": {
-          "text": "Рівень загрози змінено на жовтий. Попередження про небезпеку залишається чинним.",
+          "text": "Рівень загрози змінено на жовтий.",
           "path": "ua/air_alert_level_changed_to_yellow.mp3",
-          "durationSeconds": 5.535,
-          "bytes": 44973,
-          "sha256": "65f098f2a281664fa2159e4647ff236a2016df7fa533efd793fbe32d63ba32ca",
+          "durationSeconds": 2.461,
+          "bytes": 51245,
+          "sha256": "d8a1606677f95f9d91402235f30b46fefb6317184eb06e0708f28e751fce5cde",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "The threat level has changed to yellow. The warning remains in effect.",
+          "text": "The threat level has changed to yellow.",
           "path": "en/air_alert_level_changed_to_yellow.mp3",
-          "durationSeconds": 4.16,
-          "bytes": 34029,
-          "sha256": "98f6f43a49a0fcfe562721892ca231fda0f0c31652d8586add51fa350113357c",
+          "durationSeconds": 2.52,
+          "bytes": 41517,
+          "sha256": "0f320f6e314490987269eab3635c9e11c05e1c55dc8b00f353c32b2d6d18d517",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Die Warnstufe wurde auf Gelb geändert. Die Warnung gilt weiterhin.",
+          "text": "Die Warnstufe wurde auf Gelb geändert.",
           "path": "de/air_alert_level_changed_to_yellow.mp3",
-          "durationSeconds": 4.775,
-          "bytes": 38829,
-          "sha256": "3c8214bb50fe5f79e6b194f0d09e48f8a1ef4764d2d4e47f669ffa996db17699",
+          "durationSeconds": 3.312,
+          "bytes": 54189,
+          "sha256": "debb72059f852748aa2a1beaea269e27f9b586261cdc2a7644fd98b03c9d26bc",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1152,31 +1216,31 @@
     "v2.alert.partial_region": {
       "translations": {
         "ua": {
-          "text": "У частині вибраної області діє попередження про повітряну небезпеку.",
+          "text": "Повітряна тривога у Вашій частині області.",
           "path": "ua/air_alert_partial_region.mp3",
-          "durationSeconds": 3.875,
-          "bytes": 31725,
-          "sha256": "211bdad998a692ed42823bd80e733e702feb0aaea8c09eb993ef3bb0d14a1df8",
+          "durationSeconds": 2.81,
+          "bytes": 58036,
+          "sha256": "07784bdc75edeb2dcb04d65123b9a4d29c271957a73df039c1e7e2b707d57627",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "An aerial threat warning is in effect in part of the selected region.",
+          "text": "Air raid alert in your part of the region.",
           "path": "en/air_alert_partial_region.mp3",
-          "durationSeconds": 3.77,
-          "bytes": 30957,
-          "sha256": "ef549655fb99637b935cccaf5fc9a394f97d94319cb5062aebba5540c8b00064",
+          "durationSeconds": 2.496,
+          "bytes": 41133,
+          "sha256": "8fe6fa23e97ed032c8db211c850108acbb270012cff3386ffbf8ebff6613ccbc",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "In einem Teil der ausgewählten Region gilt eine Warnung vor einer Bedrohung aus der Luft.",
+          "text": "Luftalarm in Ihrem Teil der Region.",
           "path": "de/air_alert_partial_region.mp3",
-          "durationSeconds": 4.915,
-          "bytes": 39981,
-          "sha256": "5e647f46b5a3c13a02241db8f733329181c0cecd3a505ff73353645b568d65cc",
+          "durationSeconds": 3.192,
+          "bytes": 52269,
+          "sha256": "4f8a7234a0425423547cd8d7cd42cb0ae4ca175ebb92f0cabb55eeeb8ade01f4",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1186,31 +1250,31 @@
     "v2.alert.district": {
       "translations": {
         "ua": {
-          "text": "У вибраному районі оголошено повітряну тривогу!",
+          "text": "Повітряна тривога у Вашому районі.",
           "path": "ua/air_alert_in_district.mp3",
-          "durationSeconds": 2.88,
-          "bytes": 23661,
-          "sha256": "59f66b9b35fe2b5057feff04d8f1207759558ee93eeed20de95d9be761a82438",
+          "durationSeconds": 2.276,
+          "bytes": 47587,
+          "sha256": "ece35d73ca3095efa05ca2427af84e3d16ba85d2b6e10e0776841e90a70322ea",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "An air raid alert has been issued for the selected district!",
+          "text": "Air raid alert in your district.",
           "path": "en/air_alert_in_district.mp3",
-          "durationSeconds": 3.055,
-          "bytes": 25197,
-          "sha256": "f74d567de4b77645961ca546118eb8461216cc7af9d35dd6719562e2516ede3b",
+          "durationSeconds": 2.184,
+          "bytes": 36141,
+          "sha256": "0e1dadc537b96aeee5c893daa3b6567244e7fcfcffc33fd552b9339d9edca634",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Für den ausgewählten Bezirk wurde Luftalarm ausgelöst!",
+          "text": "Luftalarm in Ihrem Bezirk.",
           "path": "de/air_alert_in_district.mp3",
-          "durationSeconds": 3.545,
-          "bytes": 29037,
-          "sha256": "0af95cc21dcebc61fe4e50b331a5f404254bea4d2958d150344c259aad864b84",
+          "durationSeconds": 2.832,
+          "bytes": 46509,
+          "sha256": "30031dda6d7054d95956f1fa309a677a840a162b9eb5abc1ed5d8f92f9f18e83",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1220,31 +1284,31 @@
     "v2.alert.community": {
       "translations": {
         "ua": {
-          "text": "У вибраній громаді оголошено повітряну тривогу!",
+          "text": "Повітряна тривога у Вашій громаді.",
           "path": "ua/air_alert_in_community.mp3",
-          "durationSeconds": 2.805,
-          "bytes": 23085,
-          "sha256": "d17ab4388e8becae83219bdbb54e0f58a3da323f8cefe56cbb3a65133b4b316c",
+          "durationSeconds": 2.485,
+          "bytes": 51767,
+          "sha256": "567b1c9147a3c205d68d9716a05e678247842311be0890ba86a317acf76f0c57",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "The selected municipality is under an air raid alert!",
+          "text": "Air raid alert in your municipality.",
           "path": "en/air_alert_in_community.mp3",
-          "durationSeconds": 3.035,
-          "bytes": 25005,
-          "sha256": "e965841734a745fd113ccef7be36ea44bc7472baac01605f1f64087374c6b179",
+          "durationSeconds": 2.544,
+          "bytes": 41901,
+          "sha256": "92dfa1b896f3d6ba38b1f5197b63022127cbe9bacd06e4c71e992317cf26a4b9",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Für die ausgewählte Gemeinde wurde Luftalarm ausgelöst!",
+          "text": "Luftalarm in Ihrer Gemeinde.",
           "path": "de/air_alert_in_community.mp3",
-          "durationSeconds": 3.51,
-          "bytes": 28845,
-          "sha256": "893ec9fed12a7874a7b7256612fcfc3a4cce3aa63d6f528fd4d2f28089fbb363",
+          "durationSeconds": 2.808,
+          "bytes": 46125,
+          "sha256": "4b5c2f68f578dbba6a4d665ba731f4195a53e133bb657defcf707f29892d77b9",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1254,31 +1318,31 @@
     "v2.instruction.shelter": {
       "translations": {
         "ua": {
-          "text": "Прямуйте в укриття!",
+          "text": "Прямуйте в укриття.",
           "path": "ua/instruction_go_to_shelter.mp3",
-          "durationSeconds": 1.09,
-          "bytes": 9453,
-          "sha256": "1843afcdf58be7ed6eb420cd3d038bd857d34f56de2cbb5ed73f358921c95d25",
+          "durationSeconds": 1.463,
+          "bytes": 30869,
+          "sha256": "fe6e045c1edb69426ffc85f682bd701eceeb04c6cfd6791afea773ffb04b13aa",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "Proceed to a shelter!",
+          "text": "Proceed to a shelter.",
           "path": "en/instruction_go_to_shelter.mp3",
-          "durationSeconds": 1.17,
-          "bytes": 10029,
-          "sha256": "c4cafded27f09f120d2ec9a7cf6857d443193a91298959e572c84e94770be5d2",
+          "durationSeconds": 1.872,
+          "bytes": 31149,
+          "sha256": "f8bc3f22e5c0b2f303d90b681fb17e1bd134c04c7e6a79da543833faa5f4d1a4",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Begeben Sie sich in einen Schutzraum!",
+          "text": "Begeben Sie sich in einen Schutzraum.",
           "path": "de/instruction_go_to_shelter.mp3",
-          "durationSeconds": 2.185958,
-          "bytes": 18285,
-          "sha256": "caf675c54bb64515966aaa32e79caa7b4a0f23d1ad196a3db565a11b4a82d23a",
+          "durationSeconds": 3.192,
+          "bytes": 52269,
+          "sha256": "ef5adbcdce36aebe499daa73f738ba3da31308b27819dec0b53763efef822940",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1290,11 +1354,11 @@
         "ua": {
           "text": "Залишайтеся в укритті.",
           "path": "ua/instruction_remain_in_shelter.mp3",
-          "durationSeconds": 1.37,
-          "bytes": 11757,
-          "sha256": "3ac0c8cce5e363d7eab9d56305bf52d021f2776580e53e02ce0ebd80c50e09c0",
+          "durationSeconds": 2.113,
+          "bytes": 43930,
+          "sha256": "ed8cd375c3b77a0e075df490340b4a4a2e0cb7bb8f9f5cd5ec01a3623a1147cf",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1324,11 +1388,11 @@
         "ua": {
           "text": "Стежте за офіційними повідомленнями.",
           "path": "ua/instruction_follow_official_updates.mp3",
-          "durationSeconds": 2.11,
-          "bytes": 17517,
-          "sha256": "1a8fc32ea90bb4b32b881a83ac178c076a02ffd889c760dce241aa2be97fcc4e",
+          "durationSeconds": 2.554,
+          "bytes": 52812,
+          "sha256": "6b6b7511525c9e3ac67501867ca5f5db2859ccc6196c2d78bf8f40dba9ef05d2",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1358,11 +1422,11 @@
         "ua": {
           "text": "Перевірте статус свого району або громади.",
           "path": "ua/instruction_check_local_alert_status.mp3",
-          "durationSeconds": 2.535,
-          "bytes": 20973,
-          "sha256": "efdc785347a618c6fc8dcda7fa6f4fdae361c666a6bcfc0fb0677466bb1062a8",
+          "durationSeconds": 2.81,
+          "bytes": 58036,
+          "sha256": "aae441892d8ff2e5c0c53b814cb265834b8ee2ec5f65a6d49d3aab74fb5bec7b",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1392,11 +1456,11 @@
         "ua": {
           "text": "Повідомлено про загрозу безпілотників.",
           "path": "ua/threat_attack_drones.mp3",
-          "durationSeconds": 2.23,
-          "bytes": 18477,
-          "sha256": "973402bb160d9116dfbb51fa8fdae1f3f0b97465ea399d5937930a67cdc01cc4",
+          "durationSeconds": 2.763,
+          "bytes": 56992,
+          "sha256": "93ed71c0dd3f615e22824990a74a2db530db925773670a539e74621cbe4aa8dc",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1426,11 +1490,11 @@
         "ua": {
           "text": "Повідомлено про загрозу застосування балістичних ракет.",
           "path": "ua/threat_ballistic_missile_attack.mp3",
-          "durationSeconds": 3.125,
-          "bytes": 25773,
-          "sha256": "93811fcd1a4c8641f6ed6c2c096f38e1594e6a8710a1cc57a1931b42aaddaf7e",
+          "durationSeconds": 3.367,
+          "bytes": 69008,
+          "sha256": "caca5b32cbf6f8e5c6d12ac82800a70b5c62ad84dfc71448f3bfaaf83c1644d0",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1460,11 +1524,11 @@
         "ua": {
           "text": "Повідомлено про загрозу крилатих ракет.",
           "path": "ua/threat_cruise_missile_attack.mp3",
-          "durationSeconds": 2.275,
-          "bytes": 18861,
-          "sha256": "044e89a911b7c470f1edcdf55235d56ae2a6d7a72be9d8c78fd19fd0b493a4d0",
+          "durationSeconds": 2.74,
+          "bytes": 56469,
+          "sha256": "0b3785064a5fa332cc6f32eb4f467ea4a2579d8d2d7a0b035849c0772c41d51f",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1494,11 +1558,11 @@
         "ua": {
           "text": "Повідомлено про ракетну загрозу.",
           "path": "ua/threat_missile_attack_unspecified.mp3",
-          "durationSeconds": 1.82,
-          "bytes": 15213,
-          "sha256": "5895df949b04ff451cb3dca4822d6665652a66b7c7f64e4125a9371615c892ea",
+          "durationSeconds": 2.252,
+          "bytes": 47065,
+          "sha256": "64d565d64341c8099b76fee06b7e9eec01f3d86e934d4f3820e9606bee33049e",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1528,11 +1592,11 @@
         "ua": {
           "text": "Повідомлено про загрозу керованих авіаційних бомб.",
           "path": "ua/threat_guided_aerial_bomb_attack.mp3",
-          "durationSeconds": 2.775,
-          "bytes": 22893,
-          "sha256": "857371e3b35d1a60e1570da585b1929f119c91c73d3d2491bf471acb67bf82c8",
+          "durationSeconds": 3.39,
+          "bytes": 69530,
+          "sha256": "4b61600b30a131d046e855692e607d043b3efa02fe9749327b9bba7614dd1c41",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1562,11 +1626,11 @@
         "ua": {
           "text": "Повідомлено про активність тактичної авіації.",
           "path": "ua/threat_tactical_aircraft_activity.mp3",
-          "durationSeconds": 2.605,
-          "bytes": 21549,
-          "sha256": "bca48f2d3af9d7f577393728ddde69064675f2b3dbac0c188db8e24042cae13a",
+          "durationSeconds": 3.065,
+          "bytes": 63261,
+          "sha256": "19503b91d8ca5fe9e03aa79ae05360108f0e5d46543f520e1127e652f463220e",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1596,11 +1660,11 @@
         "ua": {
           "text": "Повідомлено про активність стратегічної авіації.",
           "path": "ua/threat_strategic_aircraft_activity.mp3",
-          "durationSeconds": 2.795,
-          "bytes": 23085,
-          "sha256": "86507a5c0da31e93020fdb08ef4c89242fe383a70182b724dda4cbcecf3c3d61",
+          "durationSeconds": 3.065,
+          "bytes": 63261,
+          "sha256": "7f68ab5b7ec9c8a918ac16bf56669995dc8c8bb82976a8418a64d21a4ad1b613",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1628,31 +1692,31 @@
     "v2.activity.mig31k_takeoff": {
       "translations": {
         "ua": {
-          "text": "Повідомлено про зліт літака МіГ тридцять один ка.",
+          "text": "Повідомлено про зліт літака міг 31 К",
           "path": "ua/threat_mig31k_takeoff.mp3",
-          "durationSeconds": 2.685,
-          "bytes": 22125,
-          "sha256": "3c6af5ce60117387f5a471bf08efeca684863480db4b9c274fa0d41ed6db19fb",
+          "durationSeconds": 3.483,
+          "bytes": 71620,
+          "sha256": "2c9aef5d932d617f4b1041b274fa54a677e308583a877bb480f6c00e53e94417",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "The takeoff of a MiG thirty-one K aircraft has been reported.",
+          "text": "The takeoff of a MiG-31K aircraft has been reported.",
           "path": "en/threat_mig31k_takeoff.mp3",
-          "durationSeconds": 3.525,
-          "bytes": 28845,
-          "sha256": "4b8f57f36c3891c6424fe2d5f0555706eb586d7435e957e2428ab85cb430509c",
+          "durationSeconds": 3.96,
+          "bytes": 64557,
+          "sha256": "c3829f92bff2f7c55355cf85f1f16997e48131d10e158f73ea2921141e2067e1",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Der Start eines Flugzeugs vom Typ MiG einunddreißig K wurde gemeldet.",
+          "text": "Der Start eines Flugzeugs vom Typ MiG-31K wurde gemeldet.",
           "path": "de/threat_mig31k_takeoff.mp3",
-          "durationSeconds": 4.97,
-          "bytes": 40557,
-          "sha256": "9704bdbc108700d16b8eb9537d2a31936a87e30fe5e1833159225340005c23ea",
+          "durationSeconds": 6.192,
+          "bytes": 100269,
+          "sha256": "6f7f8fe097742c229e4e9a4f91522d91c691b0a01be386a58792146a907b699c",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1664,11 +1728,11 @@
         "ua": {
           "text": "Повідомлено про роботу протиповітряної оборони.",
           "path": "ua/air_defense_activity.mp3",
-          "durationSeconds": 2.61,
-          "bytes": 21549,
-          "sha256": "064be627923d0ef6e9520597fe6ca12fcaf82a12c20a708ce31d0d13c468fa63",
+          "durationSeconds": 2.949,
+          "bytes": 60649,
+          "sha256": "1bdca4a47b338a68d7a589a1039f8788b60712b390fa481e343d14ee4a88ec0e",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
@@ -1696,31 +1760,31 @@
     "v2.alert.air_raid_ended": {
       "translations": {
         "ua": {
-          "text": "Відбій повітряної тривоги для вибраної території.",
+          "text": "Відбій повітряної тривоги.",
           "path": "ua/air_alert_all_clear.mp3",
-          "durationSeconds": 2.755,
-          "bytes": 22701,
-          "sha256": "bf0394694ccc4cc48eaaa255c3d24d20d4bd45eab68f71f36c40faf538725001",
+          "durationSeconds": 2.183,
+          "bytes": 45498,
+          "sha256": "3ae4c7b637ffbafd43143ff9748fcc9e82bfaac7fd6d43144add367af384e419",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "The air raid alert has ended for your selected area.",
+          "text": "The air raid alert has ended.",
           "path": "en/air_alert_all_clear.mp3",
-          "durationSeconds": 2.69,
-          "bytes": 22317,
-          "sha256": "1524c03c7a7128db4429e457894831c6c2b01ab8ab9e6dd9bfcb83128b19d69d",
+          "durationSeconds": 2.208,
+          "bytes": 36525,
+          "sha256": "faa7547a408f9fead3a8fe0a62b8d3f5bae8d2abea64b35b339c02c87127d45e",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Der Luftalarm für das ausgewählte Gebiet wurde aufgehoben.",
+          "text": "Der Luftalarm wurde aufgehoben.",
           "path": "de/air_alert_all_clear.mp3",
-          "durationSeconds": 3.335,
-          "bytes": 27309,
-          "sha256": "1a0cc9ea566ea1b24680adebd87a0349613e9b361f4a03aba239eae1681a5514",
+          "durationSeconds": 2.952,
+          "bytes": 48429,
+          "sha256": "14e1ba5d43ec4e945d4f075ac1cc22dc80aecdd899f8c097b369290cb2ea1db3",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1730,31 +1794,209 @@
     "v2.alert.warning_lifted": {
       "translations": {
         "ua": {
-          "text": "Попередження про загрозу знято для вибраної території.",
+          "text": "Попередження про повітряну небезпеку знято",
           "path": "ua/air_warning_lifted.mp3",
-          "durationSeconds": 2.99,
-          "bytes": 24621,
-          "sha256": "03b2cab947145e645e1dacc5c35f376234e5f49825e2bd31a165d44cee2b89cd",
+          "durationSeconds": 2.995,
+          "bytes": 61694,
+          "sha256": "a1e8430d17e7b264f8ebe044b1fabc4cdfb6e621ff0829ad35c93052fef93a76",
           "codec": "mp3",
-          "sampleRate": 24000,
+          "sampleRate": 22050,
           "channels": 1
         },
         "en": {
-          "text": "The threat warning has been lifted for your selected area.",
+          "text": "The aerial threat warning has been lifted.",
           "path": "en/air_warning_lifted.mp3",
-          "durationSeconds": 2.98,
-          "bytes": 24621,
-          "sha256": "a40dd4ff3ebd59d36cabf9a6e18dbdb43f15844b56e6666790b12b84ee18df95",
+          "durationSeconds": 2.664,
+          "bytes": 43821,
+          "sha256": "9d77b52238283f6d56cc0b59fddc92ed1616f5523db4945172852bbf21b4eb59",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
         },
         "de": {
-          "text": "Die Gefahrenwarnung für das ausgewählte Gebiet wurde aufgehoben.",
+          "text": "Die Warnung vor einer Bedrohung aus der Luft wurde aufgehoben.",
           "path": "de/air_warning_lifted.mp3",
-          "durationSeconds": 3.655,
-          "bytes": 29997,
-          "sha256": "95d783cb0e203b53bfc19ed20561f54750190988c32a1a199c5eea2f444fdc76",
+          "durationSeconds": 4.512,
+          "bytes": 73389,
+          "sha256": "4584a6ea6f326bb58c9ada010921f68d850bb5e97ae68304045f1c71e7e7f238",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
+    },
+    "v2.alert.possible_danger": {
+      "category": "alert",
+      "introId": null,
+      "translations": {
+        "ua": {
+          "text": "Попередження про можливу повітряну небезпеку.",
+          "path": "ua/v2_alert_possible_danger.mp3",
+          "durationSeconds": 2.879,
+          "bytes": 59604,
+          "sha256": "121ba008d6815004dc7b0b4f05b892d3ba5ce175a168fada07b922a5ccb8080e",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "Warning of a possible aerial threat.",
+          "path": "en/v2_alert_possible_danger.mp3",
+          "durationSeconds": 2.568,
+          "bytes": 42285,
+          "sha256": "d1b5a026bffff004bb2844ca40000733d401d99b42a02ad008072dfa342c8f1b",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Warnung vor einer möglichen Bedrohung aus der Luft.",
+          "path": "de/v2_alert_possible_danger.mp3",
+          "durationSeconds": 3.912,
+          "bytes": 63789,
+          "sha256": "eeb36ff31e26ae7d370b19fccf7fe678f84b7e469ba42155aacb741399ab2f8d",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
+    },
+    "v2.alert.warning_remains": {
+      "category": "alert",
+      "introId": null,
+      "translations": {
+        "ua": {
+          "text": "Попередження про небезпеку залишається чинним.",
+          "path": "ua/v2_alert_warning_remains.mp3",
+          "durationSeconds": 2.995,
+          "bytes": 61694,
+          "sha256": "7ea1609c297ce50c5c56234e4f9ac1897219063dea1243b788f333fa6b7d758a",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "The warning remains in effect.",
+          "path": "en/v2_alert_warning_remains.mp3",
+          "durationSeconds": 2.256,
+          "bytes": 37293,
+          "sha256": "dee6c38830666c523f6829df8e81e2f089cd8846e48ad5537fcbb23a3fc3d06c",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Die Warnung gilt weiterhin.",
+          "path": "de/v2_alert_warning_remains.mp3",
+          "durationSeconds": 2.568,
+          "bytes": 42285,
+          "sha256": "d5fb003aa568070d9017cf55d6cc0fdafa7dbd8e336a8cc2934fc02b9cb9142f",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
+    },
+    "v2.data.status_unconfirmed": {
+      "category": "data",
+      "introId": null,
+      "translations": {
+        "ua": {
+          "text": "Поточний статус не підтверджено.",
+          "path": "ua/v2_data_status_unconfirmed.mp3",
+          "durationSeconds": 2.229,
+          "bytes": 46543,
+          "sha256": "d330b14fb4e787811b5bcdbfebd62a426cf26fc2feaf01d062b0e453340ea9fe",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "The current status is unconfirmed.",
+          "path": "en/v2_data_status_unconfirmed.mp3",
+          "durationSeconds": 2.664,
+          "bytes": 43821,
+          "sha256": "af43ca97053ea8ba9434ea8b64096e3c2273b069cadf077e793b2e09b8742f11",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Der aktuelle Status ist nicht bestätigt.",
+          "path": "de/v2_data_status_unconfirmed.mp3",
+          "durationSeconds": 3.648,
+          "bytes": 59565,
+          "sha256": "a1fd59be542959e045750aa588b0c3be29c03c14a29f39a29fe9853a48539fef",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
+    },
+    "v2.data.alerts_unavailable": {
+      "category": "data",
+      "translations": {
+        "ua": {
+          "text": "Дані про тривоги тимчасово недоступні.",
+          "path": "ua/air_alert_data_unavailable.mp3",
+          "durationSeconds": 2.694,
+          "bytes": 55947,
+          "sha256": "8011b62ac92697deb50794bafcbb3ecf51dca7f65d20cd71fba52569d0585268",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "Alert information is temporarily unavailable.",
+          "path": "en/air_alert_data_unavailable.mp3",
+          "durationSeconds": 3.312,
+          "bytes": 54189,
+          "sha256": "f064c210c6e0f55b2488f9202ef7a326c00d7a4c20f7a0d381c1b67938209a23",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Die Warnmeldungen sind vorübergehend nicht verfügbar.",
+          "path": "de/air_alert_data_unavailable.mp3",
+          "durationSeconds": 4.392,
+          "bytes": 71469,
+          "sha256": "0dc04e65ffce28beda5d62eafd967747c4d26954968b4118dde228a9d90aad08",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
+    },
+    "v2.data.alerts_outdated": {
+      "category": "data",
+      "translations": {
+        "ua": {
+          "text": "Дані про тривоги застаріли.",
+          "path": "ua/air_alert_data_outdated.mp3",
+          "durationSeconds": 1.904,
+          "bytes": 39751,
+          "sha256": "bc112f6be577c991e3985a3a34a84403436eb7800e78b68fe3f83bbaedc910e7",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "Alert information is out of date.",
+          "path": "en/air_alert_data_outdated.mp3",
+          "durationSeconds": 2.304,
+          "bytes": 38061,
+          "sha256": "82f9813ae1718e2c4aa79a9aa66870bde4be6e0718ef9e3443767fded00af3fd",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Die Warnmeldungen sind veraltet.",
+          "path": "de/air_alert_data_outdated.mp3",
+          "durationSeconds": 3.048,
+          "bytes": 49965,
+          "sha256": "c2ef65645c1062887a753f1b5b9ffd9f57edc9168cbfdaa10a8dd3df3c89c300",
           "codec": "mp3",
           "sampleRate": 24000,
           "channels": 1
@@ -1949,5 +2191,20 @@
     "ua/v2_threat_drones.mp3",
     "ua/v2_threat_guided_aerial_bombs.mp3",
     "ua/v2_threat_unspecified_missiles.mp3"
-  ]
+  ],
+  "ukrainianVoice": {
+    "provider": "Respeecher",
+    "updatedOn": "2026-12-07",
+    "recordings": 44,
+    "textSource": "Затверджені користувачем репліки"
+  },
+  "translatedVoiceUpdate": {
+    "lesson": "10.10.10",
+    "languages": [
+      "en",
+      "de"
+    ],
+    "importedRecordings": 44,
+    "pending": []
+  }
 }

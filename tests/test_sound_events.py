@@ -93,15 +93,19 @@ class SoundEventsTests(unittest.TestCase):
                     button.click()
                     play.assert_called_with('new_threats', 'de', (ident,), intro_id=panel.audio_intro.currentData())
             covered = {p for ident in [*panel.message_previews, 'power.outage_in_5_minutes', 'power.outage_in_10_minutes']
-                       for lang in ('ua','en','de') for p in message_paths(ident, lang)}
-            fragments = set()
-            for scenario in SCENARIO_LABELS:
-                fragments.update(scenario_fragments(scenario, ['drones']))
-            for threat in THREAT_LABELS:
-                fragments.update(scenario_fragments('new_threats', [threat]))
-            covered.update(p for f in fragments for lang in ('ua','en','de') for p in message_paths(f,lang,False))
-            self.assertEqual(covered, set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
-            self.assertEqual(len(covered), 117)
+                       for lang in registry['messages'][ident]['translations'] for p in message_paths(ident, lang)}
+            for lang in ('ua','en','de'):
+                fragments = set()
+                for scenario in SCENARIO_LABELS:
+                    fragments.update(scenario_fragments(scenario, ['drones'], lang))
+                for threat in THREAT_LABELS:
+                    fragments.update(scenario_fragments('new_threats', [threat], lang))
+                covered.update(p for f in fragments for p in message_paths(f,lang,False))
+            # This recording is retained but deliberately not played for unknown local status.
+            unused = {p for lang in ('ua', 'en', 'de')
+                      for p in message_paths('v2.alert.partial_region', lang, False)}
+            self.assertEqual(covered | unused, set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
+            self.assertEqual(len(covered), 129)
             panel.audio_language_buttons['none'].click()
             self.assertTrue(all(not button.isEnabled() for button in panel.scenario_previews.values()))
         finally:

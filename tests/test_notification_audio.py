@@ -76,19 +76,20 @@ class AudioTests(unittest.TestCase):
 
     def test_all_registry_translations_exist_and_match_hashes(self):
         registry = load_registry()
-        self.assertEqual(len(registry['messages']), 35)
+        self.assertEqual(len(registry['messages']), 37)
         paths = []
         for ident, message in {**registry['messages'], **registry['fragments']}.items():
             self.assertEqual(set(message['translations']), {'ua', 'en', 'de'})
             for lang, translation in message['translations'].items():
                 resolved = message_paths(ident, lang, False)
-                if 'fragmentIds' in message:
-                    self.assertEqual(resolved, [p for fragment in message['fragmentIds'] for p in message_paths(fragment, lang, False)])
+                fragments = translation.get('fragmentIds', message.get('fragmentIds'))
+                if fragments is not None:
+                    self.assertEqual(resolved, [p for fragment in fragments for p in message_paths(fragment, lang, False)])
                     continue
                 path = message_paths(ident, lang, False)[0]
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), translation['sha256'])
                 paths.append(path)
-        self.assertEqual(len(set(paths)), 117)
+        self.assertEqual(len(set(paths)), 132)
         self.assertEqual(set(paths), set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
 
     def test_intro_and_language_aliases(self):
@@ -199,8 +200,9 @@ class IntroTests(unittest.TestCase):
         from blackout_tracker.air_alert_audio import configuration, scenario_fragments
         for language in ('ua', 'en', 'de'):
             attention = message_paths('common.attention', language, False)[0]
-            sequences = [message_paths(ident, language) for ident in load_registry()['messages']]
-            sequences += [[p for f in scenario_fragments(s['id'], ['drones'])
+            sequences = [message_paths(ident, language) for ident, entry in load_registry()['messages'].items()
+                         if language in entry['translations']]
+            sequences += [[p for f in scenario_fragments(s['id'], ['drones'], language)
                            for p in message_paths(f, language, False)] for s in configuration()['scenarios']]
             for paths in sequences:
                 body = [p for p in paths if p != attention]

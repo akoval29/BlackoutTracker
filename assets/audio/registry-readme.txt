@@ -1,10 +1,11 @@
 Audio registry for BlackoutTracker
 
-registry.json schema 2: 36 stable message IDs and 25 modular fragment IDs.
-All entries have ua/en/de translations. There are 120 physical MP3 files:
-75 lesson_88.88.88 fragments and 45 new files from lessons 88.88.86/87.
+registry.json schema 2: 37 stable message IDs and 30 modular fragment IDs.
+All entries have ua/en/de translations. There are 132 physical MP3 files.
+Ukrainian recordings were replaced with user-provided Respeecher recordings.
+Updated English/German recordings come from lessons 10.10.10 and 10.10.11.
 Messages with fragmentIds are ordered recipes; fragment translations own paths.
-Resolve all messages through blackout_tracker.audio.message_paths().
+Resolve all messages through blackout_tracker.audio_catalog.message_paths().
 Direct-path messages now use the completed continuation recordings.
 Paths are relative to assets/audio, NOT the current working directory.
 Example: registry["messages"]["power.outage_in_5_minutes"]["translations"]["ua"]["path"]
@@ -22,17 +23,16 @@ provenance/ retains source JSON, import metadata and verification reports.
 json-backups/ retains the originals from the separate Patcher project.
 Playback uses Qt Multimedia and this registry. All audio filenames use .mp3,
 matching their MP3 codec (verified with ffprobe).
-The Silence Trimmer WAV exports were converted to 64 kbps, 24 kHz mono MP3.
-All 120 files now use descriptive names; IDs and spoken text are unchanged.
-provenance/trimmed-import.json maps archive names to the new file paths.
-Previous source files are backed up under build/trimmed-audio/previous.
+Current codec, sample rate, duration and SHA256 are recorded per translation.
+The original Ukrainian recordings have been replaced; earlier provenance
+documents describe historical imports rather than the current audio files.
 Use play_message(message_id, language) or play_warning(minutes, language).
 Both are called on the Qt application thread; ua is the default language.
 Intro and message are queued together and cannot be interleaved.
 Portable builds include registry.json, scenarios.json and ua/en/de audio folders.
 scenarios.json defines live modular alert recipes and supported threat types.
 AirAlertAudio selects confirmed transitions; AudioPlayer serializes fragments
-with 700 ms pauses between voice fragments (no programmed pause after the intro) and cancels obsolete tagged alert sequences independently.
+with 300 ms pauses between voice fragments (no programmed pause after the intro) and cancels obsolete tagged alert sequences independently.
 retiredPaths lists replaced old MP3s for cleanup in existing portable installs.
 The new lesson's 75 files passed filename/text matching, MD5/SHA256 integrity,
 MP3 codec and positive-duration checks. This is not a listening transcription.

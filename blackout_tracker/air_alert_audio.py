@@ -36,7 +36,7 @@ THREAT_LABELS = {
 def play_scenario(scenario_id, language='ua', threats=(), *, intro_id=None):
     if language == 'none':
         return
-    paths = [p for f in scenario_fragments(scenario_id, threats)
+    paths = [p for f in scenario_fragments(scenario_id, threats, language)
              for p in message_paths(f, language, False)]
     if paths:
         get_player().enqueue(paths, pause_ms=configuration()['pauseBetweenFragmentsMs'], with_intro=True, language=language,
@@ -48,14 +48,16 @@ def configuration():
     return json.loads((AUDIO_DIRECTORY / 'scenarios.json').read_text(encoding='utf-8'))
 
 
-def scenario_fragments(scenario_id, threats=()):
+def scenario_fragments(scenario_id, threats=(), language='ua'):
     config = configuration()
     mapped = config['threatTypeToFragmentId']
     new = [mapped[t] for t in mapped if t in threats][:3]
     if scenario_id == 'new_threats' and not new:
         return []
     scenario = next(s for s in config['scenarios'] if s['id'] == scenario_id)
-    return [fragment for item in scenario['sequence']
+    language = {'uk': 'ua', 'uk-UA': 'ua', 'en-US': 'en', 'de-DE': 'de'}.get(language, language)
+    sequence = scenario.get('sequenceByLanguage', {}).get(language, scenario['sequence'])
+    return [fragment for item in sequence
             for fragment in ([item['fragmentId']] if 'fragmentId' in item else new)]
 
 
@@ -139,7 +141,7 @@ class AirAlertAudio:
         if not enabled or language == 'none':
             self.heard.update(threats)
             return scenario
-        fragments = scenario_fragments(scenario, threats)
+        fragments = scenario_fragments(scenario, threats, language)
         if not scenario_flags:
             fragments = [f for f in fragments if fragment_flags.get(f, True)]
         if not any(f != 'v2.common.attention' and not f.startswith('v2.instruction.') for f in fragments):

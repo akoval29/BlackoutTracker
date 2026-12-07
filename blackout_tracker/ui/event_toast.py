@@ -85,7 +85,8 @@ class ToastCard(QWidget):
         emergency = (event.get('after') or {}).get('status') == 'emergency'
         accent = '#ffbd78' if emergency or kind in ('emergency', 'air_raid') else '#86e9cf'
         category = {'schedule': 'ГРАФІК ВІДКЛЮЧЕНЬ', 'emergency': 'ЕКСТРЕНІ ВІДКЛЮЧЕННЯ',
-                    'air_raid': 'ПОВІТРЯНА ТРИВОГА', 'all_clear': 'ВІДБІЙ ТРИВОГИ'}[kind]
+                    'air_raid': 'ПОВІТРЯНА ТРИВОГА', 'all_clear': 'ВІДБІЙ ТРИВОГИ',
+                    'network': 'ІНТЕРНЕТ-З’ЄДНАННЯ'}[kind]
         self.category.setText(('ПРИКЛАД · ' if event.get('preview') else '') + category)
         self.category.setStyleSheet(f'background: transparent; color: {accent}; font-size: 11px; font-weight: 600;')
         self.card.setStyleSheet(

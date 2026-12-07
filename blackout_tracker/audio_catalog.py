@@ -11,7 +11,7 @@ SOUND_DIRECTORY = ASSETS_DIRECTORY / 'sound'
 @lru_cache(maxsize=1)
 def intro_options():
     catalog = json.loads((SOUND_DIRECTORY / 'catalog.json').read_text(encoding='utf-8'))
-    return {'none': 'Нічого', 'attention': 'Увага!', **{s['id']: s['label'] for s in catalog['sounds']}}
+    return {'none': 'Нічого', 'attention': 'Увага.', **{s['id']: s['label'] for s in catalog['sounds']}}
 
 
 def intro_paths(ident='message', language='ua'):
@@ -73,13 +73,17 @@ def message_paths(message_id, language='ua', include_intro=True, enabled_fragmen
         entry = entries[ident]
         if enabled_fragments is not None and enabled_fragments.get(ident, True) is False:
             return
-        if 'fragmentIds' in entry:
-            if not entry['fragmentIds']:
+        translation = entry['translations'].get(language)
+        if translation is None:
+            raise ValueError(f'Audio language unavailable for {ident}: {language}')
+        fragments = translation.get('fragmentIds', entry.get('fragmentIds'))
+        if fragments is not None:
+            if not fragments:
                 raise ValueError('Empty audio recipe')
-            for fragment in entry['fragmentIds']:
+            for fragment in fragments:
                 resolve(fragment, (*ancestors, ident))
             return
-        path = (root / entry['translations'][language]['path']).resolve()
+        path = (root / translation['path']).resolve()
         if not path.is_relative_to(root) or path.suffix.lower() != '.mp3':
             raise ValueError('Invalid audio path')
         if not path.is_file():

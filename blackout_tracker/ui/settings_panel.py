@@ -145,6 +145,11 @@ class SettingsPanel(QWidget):
         self.audio_content.setEnabled(enabled)
         self.audio_content_effect.setEnabled(not enabled)
         self.intro_preview.setEnabled(enabled and self.audio_intro.currentData() != 'none')
+        from blackout_tracker.audio_catalog import load_registry
+        for ident, button in self.message_previews.items():
+            available = self.selected_audio_language() in load_registry()['messages'][ident]['translations']
+            button.setEnabled(enabled and available)
+            button.setToolTip('' if available else 'Запис доступний лише українською; переклади додамо пізніше.')
         if not enabled and self.preview_player is not None:
             self.preview_player.cancel_tag(self.preview_player.PREVIEW_TAG)
 

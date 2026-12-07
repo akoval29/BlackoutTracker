@@ -74,9 +74,9 @@ class ModularAudioTests(unittest.TestCase):
         self.assertIsNone(self.send(self.state('clear'),'8'))
     def test_every_scenario_resolves_three_languages(self):
         for scenario in configuration()['scenarios']:
-            fragments=scenario_fragments(scenario['id'],['drones','drones','invented'])
-            self.assertEqual(fragments.count('v2.common.attention'),1)
             for language in ('ua','en','de'):
+                fragments=scenario_fragments(scenario['id'],['drones','drones','invented'], language)
+                self.assertEqual(fragments.count('v2.common.attention'),1)
                 for fragment in fragments:
                     self.assertEqual(len(message_paths(fragment,language,False)),1)
     def test_cancelled_unspoken_threat_is_not_marked_heard(self):

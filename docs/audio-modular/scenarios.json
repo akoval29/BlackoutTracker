@@ -6,7 +6,7 @@
     "en",
     "de"
   ],
-  "pauseBetweenFragmentsMs": 800,
+  "pauseBetweenFragmentsMs": 300,
   "threatTypeToFragmentId": {
     "drones": "v2.threat.drones",
     "ballistic_missiles": "v2.threat.ballistic_missiles",
@@ -93,6 +93,9 @@
           "fragmentId": "v2.alert.yellow_level"
         },
         {
+          "fragmentId": "v2.alert.possible_danger"
+        },
+        {
           "slot": "newThreats"
         },
         {
@@ -134,6 +137,9 @@
           "fragmentId": "v2.alert.changed_to_yellow"
         },
         {
+          "fragmentId": "v2.alert.warning_remains"
+        },
+        {
           "slot": "newThreats"
         },
         {
@@ -150,7 +156,7 @@
           "fragmentId": "v2.common.attention"
         },
         {
-          "fragmentId": "v2.alert.partial_region"
+          "fragmentId": "v2.alert.possible_danger"
         },
         {
           "fragmentId": "v2.instruction.check_local_status"

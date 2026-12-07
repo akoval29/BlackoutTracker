@@ -4,6 +4,23 @@ import time
 from blackout_tracker.json_storage import save_json_atomic
 
 
+class NetworkSounds:
+    """Announce confirmed loss/recovery once, ignoring probes and partial failures."""
+    def __init__(self):
+        self.offline = False
+
+    def evaluate(self, state):
+        if state == 'disabled':
+            self.offline = False
+        elif state in ('offline', 'disconnected') and not self.offline:
+            self.offline = True
+            return 'network.connection_lost'
+        elif state == 'online' and self.offline:
+            self.offline = False
+            return 'network.connection_restored'
+        return None
+
+
 class AirDataSounds:
     def __init__(self):
         self.uid = None
