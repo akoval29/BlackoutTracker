@@ -64,7 +64,7 @@ class AlertTests(unittest.TestCase):
         self.assertTrue(defaults['notify_5_minutes'])
         for interval in (0, 31, True, '5', None):
             self.assertEqual(normalize_settings({'refresh_minutes': interval})['refresh_minutes'], 15)
-        self.assertEqual(normalize_settings({'refresh_minutes': 5})['refresh_minutes'], 5)
+        self.assertEqual(normalize_settings({'refresh_minutes': 5})['refresh_minutes'], 15)
 
     def test_two_independent_thresholds_and_no_late_ten_minute_alert(self):
         ten = self.now - timedelta(minutes=5)

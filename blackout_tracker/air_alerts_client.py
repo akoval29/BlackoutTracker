@@ -2,12 +2,13 @@
 import json
 import time
 import zlib
-from PySide6.QtCore import QObject, Signal, QTimer, QUrl, QUrlQuery
+from PySide6.QtCore import QObject, Signal, QTimer, QUrl, QUrlQuery, Qt
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 from blackout_tracker.locations import LOCATIONS
 from blackout_tracker.air_alerts import timestamp
+from blackout_tracker.refresh_policy import ALERT_REFRESH_SECONDS, ALERT_MANUAL_COOLDOWN_SECONDS
 
-DEFAULT_ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/getAirAlerts'
+DEFAULT_ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTGetAirAlerts'
 
 
 class AirAlertsClient(QObject):
@@ -19,12 +20,15 @@ class AirAlertsClient(QObject):
         self.network = QNetworkAccessManager(self)
         self.reply = None
         self.retry_at = 0
+        self.next_request_at = 0
+        self.next_manual_request_at = 0
         self.uid = None
         self.request_uid = None
         self.cached = None
         self.etag = None
         self.timer = QTimer(self)
-        self.timer.setInterval(15000)
+        self.timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self.timer.setInterval(ALERT_REFRESH_SECONDS * 1000)
         self.timer.timeout.connect(self.refresh)
 
     def start(self):
@@ -45,7 +49,14 @@ class AirAlertsClient(QObject):
             self.refresh()
 
     def refresh(self):
-        if self.reply is not None or not self.endpoint or time.monotonic() < self.retry_at:
+        self._refresh(manual=False)
+
+    def refresh_manually(self):
+        self._refresh(manual=True)
+
+    def _refresh(self, manual):
+        deadline = self.next_manual_request_at if manual else self.next_request_at
+        if self.reply is not None or not self.endpoint or time.monotonic() < max(self.retry_at, deadline):
             return
         url = QUrl(self.endpoint)
         if (url.scheme() != 'https' or not url.host() or url.hasQuery() or url.userInfo()
@@ -65,6 +76,11 @@ class AirAlertsClient(QObject):
                              QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
         request.setTransferTimeout(35000)
         self.request_uid = self.uid
+        if manual:
+            self.next_manual_request_at = time.monotonic() + ALERT_MANUAL_COOLDOWN_SECONDS
+        self.next_request_at = time.monotonic() + ALERT_REFRESH_SECONDS
+        if self.timer.isActive():
+            self.timer.start()
         self.reply = self.network.get(request)
         self.reply.finished.connect(self.finished)
 

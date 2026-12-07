@@ -10,6 +10,75 @@ from blackout_tracker.ui.settings_panel import SettingsPanel
 
 
 class SettingsTabsTests(unittest.TestCase):
+    def test_style_previews_select_save_and_reload_without_showing_overlays(self):
+        from blackout_tracker.settings import WIDGET_STYLES
+        from blackout_tracker.ui.countdown_widget import CountdownWidget
+        panel = SettingsPanel(normalize_settings({}))
+        saved = []
+        panel.saved.connect(saved.append)
+        try:
+            self.assertTrue(panel.widget_style_buttons.button(0).isChecked())
+            for index, style in enumerate(WIDGET_STYLES):
+                button = panel.widget_style_buttons.button(index)
+                self.assertFalse(button.snapshot.isNull())
+                button.click()
+                self.assertEqual(panel.values()['overlay_style'], style)
+                panel.load(normalize_settings(panel.values()))
+                self.assertTrue(button.isChecked())
+                self.assertEqual(sum(b.isChecked() for b in panel.widget_style_buttons.buttons()), 1)
+            self.assertEqual(saved[-1]['overlay_style'], 'card')
+            self.assertFalse(any(w.isVisible() for w in self.app.topLevelWidgets()
+                                 if isinstance(w, CountdownWidget) and w.preview))
+        finally:
+            panel.deleteLater()
+
+    def test_inline_widget_choices_preserve_custom_position_and_preferences(self):
+        panel = SettingsPanel(normalize_settings({}))
+        requested = []
+        panel.position_requested.connect(lambda: requested.append(True))
+        try:
+            panel.widget_display_buttons.button(1).click()
+            self.assertEqual(panel.values()['overlay_display'], 'taskbar')
+            self.assertTrue(panel.widget_options.isHidden())
+            panel.widget_display_buttons.button(2).click()
+            self.assertEqual(panel.values()['overlay_display'], 'both')
+            panel.position_buttons.button(0).click()
+            self.assertEqual(panel.values()['overlay_position'], 'top-left')
+            self.assertEqual(len(requested), 1)
+            panel.load_overlay_position({'overlay_position': 'top-left', 'overlay_coordinates': [100, 200]})
+            self.assertFalse(any(button.isChecked() for button in panel.position_buttons.buttons()))
+            self.assertFalse(panel.custom_position_note.isHidden())
+            panel.position_buttons.button(0).click()
+            self.assertEqual(len(requested), 2)
+            self.assertTrue(panel.custom_position_note.isHidden())
+            preferences = normalize_settings(panel.values())
+            panel.load(preferences)
+            self.assertTrue(panel.position_buttons.button(0).isChecked())
+            self.assertTrue(panel.widget_display_buttons.button(2).isChecked())
+        finally:
+            panel.deleteLater()
+
+    def test_switch_supports_keyboard_mouse_and_disabled_state(self):
+        from PySide6.QtTest import QTest
+        from blackout_tracker.ui.toggle_switch import ToggleSwitch
+        switch = ToggleSwitch('Поверх усіх вікон')
+        switch.show()
+        self.app.processEvents()
+        try:
+            changes = []
+            switch.toggled.connect(changes.append)
+            QTest.keyClick(switch, Qt.Key.Key_Space)
+            self.assertTrue(switch.isChecked())
+            QTest.mouseClick(switch, Qt.MouseButton.LeftButton, pos=switch.rect().center())
+            self.assertFalse(switch.isChecked())
+            switch.setEnabled(False)
+            QTest.mouseClick(switch, Qt.MouseButton.LeftButton, pos=switch.rect().center())
+            self.assertEqual(changes, [True, False])
+            self.assertEqual(switch.accessibleName(), 'Поверх усіх вікон')
+        finally:
+            switch.close()
+            switch.deleteLater()
+
     def test_toast_preferences_survive_reload(self):
         panel = SettingsPanel(normalize_settings({}))
         saved = []
@@ -148,7 +217,6 @@ class SettingsTabsTests(unittest.TestCase):
         panel.saved.connect(saved.append)
         try:
             for index, controls in ((0, [panel.region_selector, panel.queue_selector]),
-                                    (4, [panel.interval, panel.interval.lineEdit()]),
                                     (1, [panel.position, panel.widget_display, panel.widget_style,
                                          panel.widget_scale, panel.tabs])):
                 panel.tabs.setCurrentIndex(index)
@@ -315,11 +383,11 @@ class SettingsTabsTests(unittest.TestCase):
             self.assertTrue(panel.audio_content.isEnabled())
             self.assertFalse(panel.audio_content_effect.isEnabled())
             self.assertTrue(all(button.isEnabled() for button in panel.audio_previews.values()))
-            self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.interval))
+            self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.auto_schedule_updates))
             self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.autostart))
             self.assertEqual(panel.updates_grid.rowCount(), 2)
             self.assertEqual(panel.updates_grid.columnCount(), 2)
-            self.assertFalse(panel.section_scrolls[0].isAncestorOf(panel.interval))
+            self.assertFalse(panel.section_scrolls[0].isAncestorOf(panel.auto_schedule_updates))
         finally:
             panel.deleteLater()
 
@@ -331,7 +399,7 @@ class SettingsTabsTests(unittest.TestCase):
         saved = []
         panel.saved.connect(saved.append)
         try:
-            panel.interval.setValue(7)
+            panel.auto_schedule_updates.setChecked(False)
             expected = panel.values()
             saves = len(saved)
             for index in (1, 2, 3, 4, 5, 0):

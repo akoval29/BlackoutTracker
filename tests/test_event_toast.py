@@ -16,6 +16,32 @@ def event(title, status='scheduled'):
 
 
 class ToastTests(unittest.TestCase):
+    def test_topmost_reasserted_on_appearance_and_periodically_without_changing_lifetime(self):
+        with patch('blackout_tracker.ui.event_toast.restore_topmost') as restore:
+            self.toast.enqueue([event('Перша')])
+            card = self.toast.active[0]
+            restore.assert_called_once_with(int(card.winId()))
+            card.animation.setCurrentTime(320)
+            self.assertEqual(self.toast.topmost_timer.interval(), 300000)
+            self.assertTrue(self.toast.topmost_timer.isActive())
+            geometry = card.geometry()
+            remaining = card.timer.remainingTime()
+            self.toast.topmost_timer.timeout.emit()
+            self.assertEqual(restore.call_count, 2)
+            self.assertEqual(card.geometry(), geometry)
+            self.assertLessEqual(card.timer.remainingTime(), remaining)
+            self.toast.configure(normalize_settings({'toast_topmost': False}))
+            restore.reset_mock()
+            self.toast.topmost_timer.timeout.emit()
+            restore.assert_not_called()
+            self.toast.configure(normalize_settings({'toast_topmost': True}))
+            restore.reset_mock()
+            card.hide()
+            self.toast.topmost_timer.timeout.emit()
+            restore.assert_not_called()
+            self.toast.stop()
+            self.assertFalse(self.toast.topmost_timer.isActive())
+
     def test_air_alert_and_clear_respect_independent_switches(self):
         preferences = normalize_settings({'toasts': {'air_raid': {'enabled': False}, 'all_clear': {'enabled': True}}})
         self.toast.configure(preferences)

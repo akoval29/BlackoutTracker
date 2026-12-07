@@ -15,7 +15,7 @@ def display_state(state, automatic=True, now=None):
     if state['status'] != 'stale':
         return state
     if not automatic:
-        return dict(state, status='paused', text='Автооновлення вимкнено. Натисніть «Перевірити зараз».')
+        return dict(state, status='paused', text='Автооновлення вимкнено. Натисніть «Оновити зараз».')
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     try:
         age = now - timestamp(state['updated'])

@@ -174,7 +174,8 @@ class SideSelector(QComboBox):
         painter = QStylePainter(self)
         option = QStyleOptionComboBox()
         self.initStyleOption(option)
-        option.currentText = f'{self.label}: {self.currentText() if self.currentIndex() >= 0 else self.placeholderText()}'
+        value = self.currentText() if self.currentIndex() >= 0 else self.placeholderText()
+        option.currentText = f'{self.label}: {value}' if self.label else value
         painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
         painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
 

@@ -60,7 +60,7 @@ class MonitorTests(unittest.TestCase):
         commit = {'sha': 'a' * 40, 'commit': {'committer': {'date': self.published}}}
         with patch.object(core, 'read_json', side_effect=[[commit], self.raw]) as read, patch.object(core, 'datetime', wraps=datetime) as dt:
             dt.now.return_value = self.now
-            result = core.fetch_schedule('6.1')
+            result = core.fetch_reserve_schedule('6.1')
         self.assertEqual(result['provider'], 'ua-monitor')
         self.assertEqual(read.call_count, 2)
         self.assertIn('/' + 'a' * 40 + '/', read.call_args.args[0])
@@ -69,6 +69,6 @@ class MonitorTests(unittest.TestCase):
         with patch.object(core, 'fetch_monitor', side_effect=ValueError('stale')), patch.object(core, 'read_json') as read, patch.object(core, 'parse_schedule_response', return_value=self.parse()):
             with patch.object(core, 'datetime', wraps=datetime) as dt:
                 dt.now.return_value = self.now
-                self.assertEqual(core.fetch_schedule('6.1')['group'], '6.1')
+                self.assertEqual(core.fetch_reserve_schedule('6.1')['group'], '6.1')
         read.assert_called_once_with(core.SCHEDULE_URL)
 

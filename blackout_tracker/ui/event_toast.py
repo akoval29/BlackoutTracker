@@ -8,6 +8,7 @@ from blackout_tracker.event_journal import event_summary
 from blackout_tracker.resources import load_app_icon
 from blackout_tracker.ui.panel_animation import create_panel_animation
 from blackout_tracker.settings import normalize_toasts, TOAST_TYPES, TOAST_POSITIONS
+from blackout_tracker.windows_topmost import restore_topmost, TOPMOST_CHECK_INTERVAL_MS
 
 
 class ToastCard(QWidget):
@@ -128,6 +129,7 @@ class ToastCard(QWidget):
     def present(self):
         self.state = 'entering'
         self.show()
+        self.check_topmost()
         self.animate_reveal(0.0)
         self.animate_to(1.0)
 
@@ -135,11 +137,17 @@ class ToastCard(QWidget):
         visible = self.isVisible()
         geometry = self.geometry()
         if bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint) == enabled:
+            self.check_topmost()
             return
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, enabled)
         if visible:
             self.show()
             self.setGeometry(geometry)
+            self.check_topmost()
+
+    def check_topmost(self):
+        if self.isVisible() and self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint:
+            restore_topmost(int(self.winId()))
 
     def animate_to(self, target):
         self.animation.stop()
@@ -209,6 +217,9 @@ class EventToast(QObject):
         self.notifications_enabled = True
         self.topmost = True
         self.position = 'bottom-right'
+        self.topmost_timer = QTimer(self)
+        self.topmost_timer.setInterval(TOPMOST_CHECK_INTERVAL_MS)
+        self.topmost_timer.timeout.connect(self.check_topmost)
         self._screen = QApplication.primaryScreen()
         if self._screen:
             self._screen.availableGeometryChanged.connect(self.relayout)
@@ -217,6 +228,11 @@ class EventToast(QObject):
     def area(self):
         screen = QApplication.primaryScreen()
         return screen.availableGeometry() if screen else QRect(0, 0, 800, 600)
+
+    def check_topmost(self):
+        if self.topmost:
+            for card in self.active:
+                card.check_topmost()
 
     @staticmethod
     def event_kind(event):
@@ -258,6 +274,8 @@ class EventToast(QObject):
             card.set_topmost(self.topmost)
             self.relayout()
             card.present()
+        if self.active and not self.topmost_timer.isActive():
+            self.topmost_timer.start()
 
     def relayout(self, *_):
         area = self.area()
@@ -277,6 +295,8 @@ class EventToast(QObject):
         card.deleteLater()
         self.relayout()
         self.fill_slots()
+        if not self.active:
+            self.topmost_timer.stop()
 
     def preview(self, kind):
         self.enqueue([{'toast_kind': kind, 'preview': True,
@@ -284,6 +304,7 @@ class EventToast(QObject):
                        'description': 'Тестове повідомлення · Це лише приклад оформлення.'}])
 
     def stop(self):
+        self.topmost_timer.stop()
         self.pending.clear()
         for card in self.active:
             card.stop()

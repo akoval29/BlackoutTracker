@@ -1,18 +1,16 @@
-"""Restore a lost Windows topmost flag without activating or moving a window."""
+"""Reassert Windows topmost placement without activating or moving a window."""
 import sys
 import ctypes
 from ctypes import wintypes
 
+TOPMOST_CHECK_INTERVAL_MS = 5 * 60_000
 
 def restore_topmost(handle):
     if sys.platform != 'win32':
         return
     user32 = ctypes.WinDLL('user32', use_last_error=True)
-    get_style = user32.GetWindowLongW
-    get_style.argtypes = [wintypes.HWND, ctypes.c_int]
-    get_style.restype = wintypes.LONG
-    if get_style(handle, -20) & 0x00000008:  # GWL_EXSTYLE / WS_EX_TOPMOST
-        return
+    # WS_EX_TOPMOST may still be set while another topmost window covers us.
+    # Reassert the Z order as well as the flag, rather than checking the bit only.
     set_position = user32.SetWindowPos
     set_position.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
                             ctypes.c_int, ctypes.c_int, wintypes.UINT]

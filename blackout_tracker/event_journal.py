@@ -34,8 +34,10 @@ class EventJournal:
 
     def observe(self, schedule, now, previous=None):
         key = schedule['region'] + '/' + schedule['group']
+        if schedule.get('operator'):
+            key = json.dumps([schedule['region'], schedule['operator'], schedule['group']])
         baseline = self.snapshots.get(key)
-        if baseline is None and previous and (previous.get('region'), previous.get('group')) == (schedule['region'], schedule['group']):
+        if baseline is None and previous and (previous.get('region'), previous.get('operator'), previous.get('group')) == (schedule['region'], schedule.get('operator'), schedule['group']):
             baseline = previous.get('days', [])
         today = now.date().isoformat()
         old_days = {d['date']: d for d in (baseline or [])}
@@ -56,7 +58,7 @@ class EventJournal:
                 title = None
             if title:
                 events.append({'time': now.isoformat(), 'title': title, 'region': schedule['region'],
-                               'group': schedule['group'], 'date': day['date'],
+                               'group': schedule['group'], 'operator': schedule.get('operator'), 'date': day['date'],
                                'before': deepcopy(old), 'after': deepcopy(day)})
         self.snapshots[key] = deepcopy(schedule['days'])
         self.events = (self.events + events)[-500:]

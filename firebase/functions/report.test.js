@@ -23,7 +23,7 @@ test('persist, retry, conflict, rate limiting and method validation', async () =
     return response;
   }
   assert.equal((await call()).code, 201);
-  assert.equal(docs.get(`blackoutBugReports/${valid.report_id}`).received_at, 'SERVER_TIME');
+  assert.equal(docs.get(`bt_bug_reports/${valid.report_id}`).received_at, 'SERVER_TIME');
   assert.equal((await call()).code, 200);
   assert.equal((await call({...valid, description: 'changed'})).code, 409);
   assert.equal((await call(valid, 'GET')).code, 405);

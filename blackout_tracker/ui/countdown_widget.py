@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, Signal, QPoint, QPointF, QRectF, QPropertyAnimation, QEasingCurve, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect, QAbstractButton
-from blackout_tracker.windows_topmost import restore_topmost
+from blackout_tracker.windows_topmost import restore_topmost, TOPMOST_CHECK_INTERVAL_MS
 from blackout_tracker.ui.ripple_animation import RippleAnimation
 
 
@@ -51,8 +51,9 @@ class CountdownWidget(QWidget):
     SIDE_WIDTH = 20
     TEXT_PADDING = 6
 
-    def __init__(self):
+    def __init__(self, preview=False):
         super().__init__()
+        self.preview = preview
         self.setWindowTitle('BlackoutTracker · Оверлей')
         self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
                             Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
@@ -96,13 +97,18 @@ class CountdownWidget(QWidget):
         self.hover_animation = QPropertyAnimation(self.close_opacity, b'opacity', self)
         self.hover_animation.setDuration(180)
         self.topmost_timer = QTimer(self)
-        self.topmost_timer.setInterval(60_000)
+        self.topmost_timer.setInterval(TOPMOST_CHECK_INTERVAL_MS)
         self.topmost_timer.timeout.connect(self.check_topmost)
-        self.topmost_timer.start()
+        if not preview:
+            self.topmost_timer.start()
 
     def check_topmost(self):
-        if self.isVisible() and self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint:
+        if not self.preview and self.isVisible() and self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint:
             restore_topmost(int(self.winId()))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.check_topmost()
 
     def dismiss(self):
         self.hide()
@@ -253,6 +259,8 @@ class CountdownWidget(QWidget):
         self.ripple.sync_geometry()
         self.update()
         self.setAccessibleName(f'{label}: {countdown}')
+        if self.preview:
+            return
         screen = QApplication.primaryScreen()
         if screen and self.press_position is None:
             area = screen.availableGeometry()

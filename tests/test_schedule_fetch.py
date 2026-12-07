@@ -15,14 +15,14 @@ class SourceTests(unittest.TestCase):
             dt.fromtimestamp = datetime.fromtimestamp
             dt.strptime = datetime.strptime
             dt.fromisoformat = datetime.fromisoformat
-            result = core.fetch_schedule('6.1')
+            result = core.fetch_reserve_schedule('6.1')
             self.assertEqual([call.args[0] for call in read.call_args_list], [core.MONITOR_COMMITS, core.SCHEDULE_URL])
             self.assertEqual(result['warning'], '')
 
     def test_both_sources_fail_without_leaking_url(self):
         with patch('blackout_tracker.schedule.read_json', side_effect=OSError('https://example.invalid')) as read:
             with self.assertRaises(ValueError) as error:
-                core.fetch_schedule('6.1')
+                core.fetch_reserve_schedule('6.1')
             self.assertNotIn('https', str(error.exception))
             self.assertEqual(read.call_count, 2)
 

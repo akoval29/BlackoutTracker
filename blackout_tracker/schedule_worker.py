@@ -8,13 +8,13 @@ class ScheduleFetchWorker(QThread):
     ready = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, group, region=DEFAULT_REGION):
+    def __init__(self, group, region=DEFAULT_REGION, operator=None):
         super().__init__()
-        self.group, self.region = group, region
+        self.group, self.region, self.operator = group, region, operator
 
     def run(self):
         try:
-            self.ready.emit(fetch_schedule(self.group, self.region))
+            self.ready.emit(fetch_schedule(self.group, self.region, self.operator))
         except Exception as exc:
             self.failed.emit(str(exc))
 

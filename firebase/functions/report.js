@@ -26,8 +26,8 @@ function handler(db, serverTimestamp) {
     // Store diagnostics as JSON text: Firestore cannot represent nested arrays, and
     // arbitrary diagnostic keys must not become searchable indexed fields.
     const fingerprint = digest(JSON.stringify(report));
-    const ref = db.collection('blackoutBugReports').doc(report.report_id);
-    const rate = db.collection('blackoutBugReportLimits').doc(digest(req.ip || 'unknown'));
+    const ref = db.collection('bt_bug_reports').doc(report.report_id);
+    const rate = db.collection('bt_bug_report_limits').doc(digest(req.ip || 'unknown'));
     try {
       const result = await db.runTransaction(async tx => {
         const existing = await tx.get(ref);

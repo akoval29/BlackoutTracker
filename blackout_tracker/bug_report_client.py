@@ -4,7 +4,7 @@ import re
 from PySide6.QtCore import QObject, Signal, QUrl
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 
-ENDPOINT = 'https://europe-west1-portfolio-8227c.cloudfunctions.net/submitBlackoutBugReport'
+ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTSubmitBugReport'
 MAX_BYTES = 128 * 1024
 
 

@@ -130,14 +130,16 @@ class OverlayTests(unittest.TestCase):
             widget.hide()
             widget.deleteLater()
 
-    def test_topmost_check_once_per_minute_only_when_enabled_and_visible(self):
+    def test_topmost_check_every_five_minutes_only_when_enabled_and_visible(self):
         widget = CountdownWidget()
         try:
-            self.assertEqual(widget.topmost_timer.interval(), 60000)
+            self.assertEqual(widget.topmost_timer.interval(), 300000)
             with patch('blackout_tracker.ui.countdown_widget.restore_topmost') as restore:
                 widget.check_topmost()
                 restore.assert_not_called()
                 widget.present('Timer', '01:00:00', '#5ee0af')
+                restore.assert_called_once()
+                restore.reset_mock()
                 widget.check_topmost()
                 restore.assert_called_once()
                 widget.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, False)

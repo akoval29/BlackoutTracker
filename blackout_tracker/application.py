@@ -80,14 +80,16 @@ def main():
     try:
         stored = json.loads((folder / 'settings.json').read_text(encoding='utf-8'))
         group = stored['group']
-        if stored.get('region', DEFAULT_REGION) not in REGIONS or group not in groups_for(stored.get('region', DEFAULT_REGION)):
+        if not isinstance(group, str):
             raise ValueError('Invalid group')
+        # normalize_settings handles shared-location migration and optional queues.
+        # A location without power coverage must not reopen first-run setup.
     except (OSError, ValueError, KeyError, TypeError):
         dialog = SetupDialog('6.1')
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return 0
-        group = dialog.queue_selector.currentText()
-        save_json_atomic(folder / 'settings.json', {'region': dialog.region_selector.currentData(), 'group': group})
+        group = dialog.queue_selector.currentData() or ''
+        save_json_atomic(folder / 'settings.json', {'region': dialog.selected_region(), 'alert_location_uid': dialog.selected_location(), 'operator': dialog.operator_selector.currentData(), 'group': group})
     autostart_error = ''
     try:
         migrate_renamed_executable()

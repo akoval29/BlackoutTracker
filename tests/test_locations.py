@@ -20,24 +20,27 @@ class LocationTests(unittest.TestCase):
         self.assertEqual(children('31'), [])
         self.assertEqual(children('29'), [])
 
-    def test_location_roundtrip_and_power_selection_are_independent(self):
+    def test_location_roundtrip_drives_power_and_clears_queue(self):
         app = QApplication.instance() or QApplication([])
         preferences = normalize_settings({'alert_location_uid': '255', 'region': 'kyiv'}, '42.1')
         panel = SettingsPanel(preferences)
         try:
             self.assertEqual(panel.selected_location(), '255')
+            self.assertEqual(panel.values()['region'], 'lutsk')
             selector = panel.location_selectors[0]
             selector.setCurrentIndex(selector.findData('31'))
             self.assertEqual(panel.selected_location(), '31')
-            self.assertEqual(panel.values()['group'], '42.1')
+            self.assertEqual(panel.values()['group'], '')
             self.assertEqual(panel.values()['region'], 'kyiv')
             self.assertFalse(panel.location_selectors[1].isEnabled())
-            panel.region_selector.setCurrentIndex(panel.region_selector.findData('odesa'))
-            self.assertEqual(panel.selected_location(), '31')
+            panel.queue_selector.setCurrentText('42.1')
             saved = normalize_settings(panel.values(), panel.values()['group'])
             panel.load(saved)
-            self.assertEqual(panel.selected_location(), '31')
-            self.assertIsNone(normalize_settings({'alert_location_uid': 'invalid'})['alert_location_uid'])
-            self.assertIsNone(normalize_settings({})['alert_location_uid'])
+            self.assertEqual(panel.values()['group'], '42.1')
+            panel.operator_selector.setCurrentIndex(1)
+            self.assertEqual(panel.values()['group'], '')
+            selector.setCurrentIndex(selector.findData('28'))
+            self.assertIsNone(panel.values()['region'])
+            self.assertFalse(panel.queue_selector.isEnabled())
         finally:
             panel.deleteLater()

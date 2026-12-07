@@ -1,22 +1,28 @@
 from blackout_tracker.ui.styled_button import StyledButton as QPushButton
 from blackout_tracker.ui.theme import DIVIDER_COLOR, GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE, WIDGET_SCALE_SLIDER_STYLE
 import sys
-from PySide6.QtCore import Signal, Qt, QSize, QEvent
-from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QWheelEvent
+from PySide6.QtCore import Signal, Qt, QEvent
+from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QFrame, QCheckBox, QSpinBox, QSizePolicy, QTabBar, QButtonGroup, QSlider, QScrollArea, QComboBox, QApplication, QGraphicsOpacityEffect
 import blackout_tracker.windows_autostart as autostart
-from blackout_tracker.ui.side_selector import SideSelector
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for, valid_group
+from blackout_tracker.ui.side_selector import SideSelector, direction_icon
+from blackout_tracker.regions import DEFAULT_REGION, REGIONS, groups_for, valid_group, region_for_location, default_operator, operators_for
 from blackout_tracker.audio import play_warning, play_message, load_registry
 from blackout_tracker.settings import SOUND_MESSAGES
 from blackout_tracker.air_alert_audio import SCENARIO_LABELS, THREAT_LABELS, play_scenario
 from blackout_tracker.version import VERSION
 from blackout_tracker.settings import WIDGET_STYLES, TOAST_TYPES, TOAST_POSITIONS, normalize_toasts
-from blackout_tracker.locations import children, location_path
+from blackout_tracker.locations import location_path
+from blackout_tracker.ui.location_selection import LOCATION_LABELS, fill_location_selector, selected_location
 from blackout_tracker.ui.air_alert_card import AirAlertCard
 from blackout_tracker.ui.collapsible_panel import CollapsiblePanel
 from blackout_tracker.ui.tab_transition import TabTransition
 from blackout_tracker.ui.duration_input import DurationInput
+from blackout_tracker.ui.toggle_switch import ToggleSwitch
+from blackout_tracker.resources import ASSETS_DIRECTORY
+from blackout_tracker.ui.widget_style_preview import WidgetStylePreview, widget_style_snapshots
+from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES, ALERT_REFRESH_SECONDS
+from blackout_tracker.schedule import parse_timestamp, KYIV_TIMEZONE
 
 
 class SettingsPanel(QWidget):
@@ -68,7 +74,7 @@ class SettingsPanel(QWidget):
             card_layout = QVBoxLayout(card)
             card_layout.setContentsMargins(12, 12, 12, 12)
             card_layout.setSpacing(10)
-            if order not in (0, 1, 4):
+            if order not in (0, 4):
                 header = QHBoxLayout()
                 label = QLabel(name)
                 label.setStyleSheet('color: #e4edf9; font-size: 14px; font-weight: 600;')
@@ -99,6 +105,93 @@ class SettingsPanel(QWidget):
             card.setVisible(order == self.tabs.currentIndex())
             return body
 
+        def footer(body, *widgets):
+            body.addStretch(1)
+            line = QFrame()
+            line.setFixedHeight(1)
+            line.setStyleSheet(GRADIENT_DIVIDER_STYLE)
+            body.addWidget(line)
+            for widget in widgets:
+                widget.setStyleSheet('color: #c0ccdc; font-size: 11px;')
+                body.addWidget(widget)
+
+        def group(body, title, help_text=None):
+            heading = QHBoxLayout()
+            heading.setContentsMargins(0, 4, 0, 2)
+            heading.setSpacing(10)
+            def line(start, end):
+                divider = QFrame()
+                divider.setFixedHeight(1)
+                divider.setStyleSheet('border: none; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, '
+                                     f'stop:0 {start}, stop:1 {end});')
+                heading.addWidget(divider, 1)
+            line('transparent', DIVIDER_COLOR)
+            label = QLabel(title)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            label.setStyleSheet(f'color: {DIVIDER_COLOR}; font-size: 12px; font-weight: 600;')
+            heading.addWidget(label)
+            if help_text:
+                info = QPushButton('ⓘ')
+                info.setFixedSize(26, 26)
+                info.setStyleSheet('QPushButton { background: transparent; border: none; padding: 0; color: #aabbd0; }')
+                info.setToolTip(help_text)
+                info.setAccessibleName(help_text)
+                from PySide6.QtWidgets import QToolTip
+                info.clicked.connect(lambda: QToolTip.showText(info.mapToGlobal(info.rect().bottomLeft()), help_text, info))
+                heading.addWidget(info)
+            line(DIVIDER_COLOR, 'transparent')
+            body.addLayout(heading)
+            return heading
+
+        def switch_row(body, title, control, compact=False):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            label = QLabel(title)
+            label.setWordWrap(True)
+            label.setStyleSheet('font-size: 12px;')
+            label.setBuddy(control)
+            row.addWidget(label, 0 if compact else 1)
+            row.addWidget(control)
+            if compact:
+                row.addStretch(1)
+            body.addLayout(row)
+
+        def inline_choices(body, selector, titles=None, directions=False):
+            # Retain the selector's data/signals as the shared preference model.
+            selector.hide()
+            grid = QGridLayout()
+            grid.setSpacing(8)
+            buttons = QButtonGroup(self)
+            for index in range(selector.count()):
+                title = titles[index] if titles else selector.itemText(index)
+                button = QPushButton(title)
+                button.setCheckable(True)
+                button.setAccessibleName(f'{selector.accessibleName()}: {selector.itemText(index)}')
+                button.setMinimumHeight(34)
+                button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+                button.setStyleSheet('QPushButton { font-size: 12px; padding: 6px 4px; }')
+                if directions:
+                    button.setIcon(direction_icon(selector.itemData(index)))
+                buttons.addButton(button, index)
+                grid.addWidget(button, index // 3, index % 3)
+                grid.setColumnStretch(index % 3, 1)
+
+            def sync(*_):
+                buttons.setExclusive(False)
+                for index, button in enumerate(buttons.buttons()):
+                    button.setChecked(index == selector.currentIndex())
+                buttons.setExclusive(True)
+
+            def choose(index):
+                selector.setCurrentIndex(index)
+                selector.activated.emit(index)
+
+            buttons.idClicked.connect(choose)
+            selector.currentIndexChanged.connect(sync)
+            sync()
+            body.addLayout(grid)
+            return buttons, sync
+
         layout = section('Місце перебування', 0)
         location_layout = layout
         columns = QHBoxLayout()
@@ -113,44 +206,54 @@ class SettingsPanel(QWidget):
         columns.addLayout(alerts_column, 1)
         columns.addLayout(power_column, 1)
         layout = alerts_column
-        alert_heading = QLabel('Повітряні тривоги')
-        alert_heading.setStyleSheet('color: #e4edf9; font-size: 13px; font-weight: 600;')
-        layout.addWidget(alert_heading)
-        location_hint = QLabel('Оберіть область, район і громаду перебування.')
+        location_hint = QLabel('Спільна локація для тривог і графіків. Район та громада уточнюють територію тривог.')
         location_hint.setWordWrap(True)
         location_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         self.location_selectors = []
-        for level, label in enumerate(('Область / місто', 'Район', 'Громада')):
+        def location_field(body, selector):
+            field = QVBoxLayout()
+            field.setSpacing(4)
+            caption = QLabel(selector.label)
+            caption.setStyleSheet('color: #aabbd0; font-size: 11px;')
+            caption.setBuddy(selector)
+            selector.label = ''
+            selector.setStyleSheet('QComboBox { color: #e4edf9; font-size: 12px; '
+                                  'font-weight: 600; padding: 9px 7px; }')
+            field.addWidget(caption)
+            field.addWidget(selector)
+            body.addLayout(field)
+
+        for level, label in enumerate(LOCATION_LABELS):
             selector = SideSelector(label, self)
-            selector.setAccessibleName(f'{label} для повітряних тривог')
+            selector.setAccessibleName(f'{label} для тривог і графіків')
             selector.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             selector.currentIndexChanged.connect(lambda _, depth=level: self.location_changed(depth))
             selector.currentTextChanged.connect(selector.setToolTip)
             self.location_selectors.append(selector)
-            layout.addWidget(selector)
+            location_field(layout, selector)
         layout.addWidget(location_hint)
         self.air_alert_card = AirAlertCard()
         self.location_note = self.air_alert_card.details
         self.location_note.setWordWrap(True)
         self.location_note.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(self.air_alert_card)
-        self.region_selector = SideSelector('Регіон графіка', self)
-        self.region_selector.setAccessibleName('Регіон графіка відключень')
-        for key, title in REGIONS.items():
-            self.region_selector.addItem(title, key)
-        self.region_selector.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        self.region_selector.currentTextChanged.connect(self.region_selector.setToolTip)
-        self.region_selector.setToolTip(self.region_selector.currentText())
+        self.region_selector = self.location_selectors[0]
+        self._power_region = None
+        self.operator_selector = SideSelector('Оператор електромереж', self)
+        self.operator_selector.setAccessibleName('Оператор електромереж')
+        self.operator_selector.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.operator_selector.currentTextChanged.connect(self.operator_selector.setToolTip)
         self.queue_selector = SideSelector('Черга відключень', self)
         self.queue_selector.addItems(groups_for(DEFAULT_REGION))
         self.queue_selector.setAccessibleName('Черга відключень електроенергії')
         self.queue_selector.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         layout = power_column
-        power_heading = QLabel('Електропостачання')
-        power_heading.setStyleSheet('color: #e4edf9; font-size: 13px; font-weight: 600;')
-        layout.addWidget(power_heading)
-        layout.addWidget(self.region_selector)
-        layout.addWidget(self.queue_selector)
+        location_field(layout, self.operator_selector)
+        location_field(layout, self.queue_selector)
+        self.power_coverage_note = QLabel('Графіки для цієї території поки недоступні. Тривоги працюють для обраної локації.')
+        self.power_coverage_note.setWordWrap(True)
+        self.power_coverage_note.setStyleSheet('color: #ffd18c; font-size: 12px;')
+        layout.addWidget(self.power_coverage_note)
         queue_hint = QLabel('Оберіть чергу для вашої адреси. Її можна дізнатися у постачальника електроенергії.')
         queue_hint.setWordWrap(True)
         queue_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
@@ -163,72 +266,78 @@ class SettingsPanel(QWidget):
             body.setContentsMargins(12, 12, 12, 12)
             body.setSpacing(10)
             body.setAlignment(Qt.AlignmentFlag.AlignTop)
-            heading = QLabel(title)
-            heading.setWordWrap(True)
-            heading.setStyleSheet('color: #e4edf9; font-size: 13px; font-weight: 600;')
-            body.addWidget(heading)
+            group(body, title)
             return frame, body
 
+        def update_action(body, button):
+            body.addStretch(1)
+            button.setMinimumHeight(34)
+            button.setStyleSheet('QPushButton { font-size: 12px; padding: 6px 12px; }')
+            body.addWidget(button)
+
+        def last_update_label():
+            label = QLabel()
+            label.setTextFormat(Qt.TextFormat.RichText)
+            label.setWordWrap(True)
+            label.setContentsMargins(0, 6, 0, 8)
+            return label
+
         graph_updates, layout = update_group('Оновлення графіків відключень')
-        graph_hint = QLabel('Планові інтервали та інформація про екстрені відключення оновлюються разом.')
-        graph_hint.setWordWrap(True)
-        graph_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(graph_hint)
-        row = QHBoxLayout()
-        row.setSpacing(4)
-        refresh_label = QLabel('Оновлювати кожні')
-        refresh_label.setStyleSheet('font-size: 12px;')
-        row.addWidget(refresh_label)
-        self.interval = DurationInput()
-        self.interval.setRange(1, 30)
-        self.interval.setToolTip('Інтервал у хвилинах: введіть число або змініть стрілками клавіатури.')
-        self.interval.setSuffix(' хв')
-        self.interval.setKeyboardTracking(False)
-        self.interval.setFixedWidth(52)
-        self.interval.setStyleSheet('font-size: 12px;')
-        row.addWidget(self.interval)
+        self.auto_schedule_updates = ToggleSwitch('Оновлювати графіки автоматично')
+        switch_row(layout, 'Автоматичне оновлення', self.auto_schedule_updates)
+        self.schedule_frequency = QLabel(
+            f'Частота оновлення: кожні {SCHEDULE_REFRESH_MINUTES} хв.\n'
+            'Планові інтервали та інформація про екстрені відключення оновлюються разом.')
+        self.schedule_last_update = last_update_label()
+        for label in (self.schedule_last_update, self.schedule_frequency):
+            label.setWordWrap(True)
+            label.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+            layout.addWidget(label)
+        self.set_last_update('schedule', None)
         self.refresh_button = QPushButton('Зараз')
-        self.refresh_button.setFixedWidth(88)
-        checkmark = QPixmap(16, 16)
-        checkmark.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(checkmark)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor('#5ee0af'), 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        painter.drawLine(3, 8, 6, 11)
-        painter.drawLine(6, 11, 13, 4)
-        painter.end()
-        self.refresh_success_icon = QIcon(checkmark)
-        self.refresh_button.setIconSize(QSize(16, 16))
         self.set_refresh_status('idle')
-        row.addWidget(self.refresh_button)
-        layout.addLayout(row)
+        update_action(layout, self.refresh_button)
         layout = location_layout
         privacy_note = QLabel('Інформація про ваше місце знаходження є конфіденційною.')
         privacy_note.setWordWrap(True)
         privacy_note.setStyleSheet('color: #c0ccdc; font-size: 11px;')
-        layout.addStretch(1)
-        privacy_line = QFrame()
-        privacy_line.setFixedHeight(1)
-        privacy_line.setStyleSheet(GRADIENT_DIVIDER_STYLE)
-        layout.addWidget(privacy_line)
-        layout.addWidget(privacy_note)
+        footer(layout, privacy_note)
 
         layout = section('Віджет', 1)
-        self.widget_toggle = QPushButton('Увімкнути віджет')
-        layout.addWidget(self.widget_toggle)
+        widget_layout = layout
+        widget_heading = self.section_headers[1]
+        widget_heading.addStretch(1)
+        self.widget_help_button = QPushButton('Довідка')
+        self.widget_help_button.setCheckable(True)
+        self.widget_help_button.setAccessibleName('Показати або приховати довідку про віджет')
+        self.widget_help_button.setStyleSheet('QPushButton { padding: 4px 12px; font-size: 12px; }')
+        widget_heading.addWidget(self.widget_help_button)
+        self.widget_help = CollapsiblePanel()
+        self.widget_help_text = QLabel()
+        self.widget_help_text.setTextFormat(Qt.TextFormat.MarkdownText)
+        self.widget_help_text.setText((ASSETS_DIRECTORY / 'widget-readme.md').read_text(encoding='utf-8'))
+        self.widget_help_text.setWordWrap(True)
+        self.widget_help_text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.widget_help_text.setStyleSheet('color: #c0ccdc; font-size: 12px; padding: 8px;')
+        self.widget_help.body.addWidget(self.widget_help_text)
+        layout.addWidget(self.widget_help)
+        self.widget_help.set_expanded(False, animate=False)
+        self.widget_help_button.toggled.connect(self.widget_help.set_expanded)
+        self.widget_toggle = ToggleSwitch('Увімкнути або вимкнути віджет')
+        widget_heading.addWidget(self.widget_toggle)
         self.widget_display = SideSelector('Показувати', self)
         for title, key in [('Віджет', 'widget'), ('Кнопку на панелі завдань', 'taskbar'), ('Обидва варіанти', 'both')]:
             self.widget_display.addItem(title, key)
-        layout.addWidget(self.widget_display)
-        taskbar_hint = QLabel('Експериментально: таймер на кнопці видно, коли Windows показує підписи програм. Стиль і масштаб застосовуються до віджета.')
-        taskbar_hint.setWordWrap(True)
-        taskbar_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(taskbar_hint)
+        group(layout, 'Відображення')
+        self.widget_display_buttons, _ = inline_choices(
+            layout, self.widget_display, ['Віджет', 'Панель завдань', 'Обидва варіанти'])
         self.widget_options = CollapsiblePanel()
         layout.addWidget(self.widget_options)
         layout = self.widget_options.body
-        self.topmost = QCheckBox('Показувати віджет поверх усіх вікон')
+        group(layout, 'Оформлення')
+        self.topmost = ToggleSwitch('Показувати віджет поверх усіх вікон')
         self.widget_style = SideSelector('Оформлення', self)
+        self.widget_style.label = ''
         for key, title in WIDGET_STYLES.items():
             self.widget_style.addItem(title, key)
         self.position = SideSelector('Розташування віджета', self)
@@ -237,14 +346,23 @@ class SettingsPanel(QWidget):
         for title, key in [('Верх-ліво', 'top-left'), ('Верх-центр', 'top'), ('Верх-право', 'top-right'),
                            ('Низ-ліво', 'bottom-left'), ('Низ-центр', 'bottom'), ('Низ-право', 'bottom-right')]:
             self.position.addItem(title, key)
-        appearance_row = QHBoxLayout()
-        appearance_row.setSpacing(10)
-        for selector in (self.widget_style, self.position):
-            selector.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-            appearance_row.addWidget(selector, 1)
-        layout.addLayout(appearance_row)
-        self.position.activated.connect(lambda _: self.position_requested.emit())
+        self.widget_style.hide()
+        style_grid = QGridLayout()
+        style_grid.setSpacing(8)
+        self.widget_style_buttons = QButtonGroup(self)
+        snapshots = widget_style_snapshots(WIDGET_STYLES)
+        for index, (key, title) in enumerate(WIDGET_STYLES.items()):
+            button = WidgetStylePreview(title, snapshots[key])
+            self.widget_style_buttons.addButton(button, index)
+            style_grid.addWidget(button, index // 3, index % 3)
+            style_grid.setColumnStretch(index % 3, 1)
+        self.widget_style_buttons.idClicked.connect(self.widget_style.setCurrentIndex)
+        self.widget_style.currentIndexChanged.connect(
+            lambda index: self.widget_style_buttons.button(index).setChecked(True) if index >= 0 else None)
+        self.widget_style_buttons.button(self.widget_style.currentIndex()).setChecked(True)
+        layout.addLayout(style_grid)
         self.widget_scale_label = QLabel()
+        self.widget_scale_label.setStyleSheet('font-size: 12px;')
         layout.addWidget(self.widget_scale_label)
         self.widget_scale = QSlider(Qt.Orientation.Horizontal)
         self.widget_scale.setStyleSheet(WIDGET_SCALE_SLIDER_STYLE)
@@ -256,15 +374,16 @@ class SettingsPanel(QWidget):
         self.widget_scale.valueChanged.connect(
             lambda value: self.widget_scale_label.setText(f'Розмір віджета: {value}%'))
         layout.addWidget(self.widget_scale)
-        widget_hint = QLabel('Послідовні кліки: відкрити компактне вікно → розгорнути → приховати. Перетягніть віджет для зміни позиції. Хрестик при наведенні приховує віджет.')
-        widget_hint.setWordWrap(True)
-        widget_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(widget_hint)
-        widget_divider = QFrame()
-        widget_divider.setFixedHeight(1)
-        widget_divider.setStyleSheet(GRADIENT_DIVIDER_STYLE)
-        layout.addWidget(widget_divider)
-        layout.addWidget(self.topmost)
+        group(layout, 'Розташування')
+        self.position_buttons, self.sync_position_buttons = inline_choices(layout, self.position, directions=True)
+        self.custom_position_note = QLabel('Довільна позиція — віджет переміщено вручну.')
+        self.custom_position_note.setWordWrap(True)
+        self.custom_position_note.setStyleSheet('color: #c0ccdc; font-size: 11px;')
+        layout.addWidget(self.custom_position_note)
+        self.position.currentIndexChanged.connect(lambda index: self.custom_position_note.setVisible(index < 0))
+        self.position.activated.connect(lambda _: self.position_requested.emit())
+        switch_row(layout, 'Поверх усіх вікон', self.topmost, compact=True)
+        widget_layout.addStretch(1)
         self.widget_display.currentIndexChanged.connect(self.sync_widget_options)
 
         layout = section('Звукові попередження', 3)
@@ -296,22 +415,7 @@ class SettingsPanel(QWidget):
         audio_layout = layout
 
         def audio_group(title):
-            separator = QHBoxLayout()
-            separator.setContentsMargins(0, 10, 0, 4)
-            separator.setSpacing(10)
-            for index in range(2):
-                line = QFrame()
-                line.setFixedHeight(1)
-                start, end = ('transparent', DIVIDER_COLOR) if index == 0 else (DIVIDER_COLOR, 'transparent')
-                line.setStyleSheet('border: none; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, '
-                                  f'stop:0 {start}, stop:1 {end});')
-                separator.addWidget(line, 1)
-                if index == 0:
-                    label = QLabel(title)
-                    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                    label.setStyleSheet(f'color: {DIVIDER_COLOR}; font-size: 12px; font-weight: 600;')
-                    separator.addWidget(label)
-            audio_layout.addLayout(separator)
+            group(audio_layout, title)
             content = QVBoxLayout()
             audio_layout.addLayout(content)
             return content
@@ -410,9 +514,9 @@ class SettingsPanel(QWidget):
         hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(hint)
         startup, layout = update_group('Запуск програми')
-        self.autostart = QCheckBox('Запускати разом із Windows')
+        self.autostart = ToggleSwitch('Запускати разом із Windows')
         self.autostart.setToolTip('Після входу у Windows — одразу в трей. Після переміщення папки увімкніть опцію повторно. Якщо Windows вимкнула автозапуск, перевірте Диспетчер завдань.')
-        layout.addWidget(self.autostart)
+        switch_row(layout, 'Разом із Windows', self.autostart)
         self.autostart_error = QLabel()
         self.autostart_error.setWordWrap(True)
         self.autostart_error.setStyleSheet('color: #f6ad55; font-size: 12px;')
@@ -423,6 +527,7 @@ class SettingsPanel(QWidget):
         startup_hint.setWordWrap(True)
         startup_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(startup_hint)
+        layout.addStretch(1)
         updates_layout = section('Оновлення', 4)
         self.updates_grid = QGridLayout()
         self.updates_grid.setSpacing(12)
@@ -432,36 +537,42 @@ class SettingsPanel(QWidget):
         self.updates_grid.setRowStretch(1, 1)
         updates_layout.addLayout(self.updates_grid)
         app_updates, layout = update_group('Оновлення програми')
-        self.updates_grid.addWidget(app_updates, 0, 0)
-        self.updates_grid.addWidget(graph_updates, 0, 1)
+        self.updates_grid.addWidget(app_updates, 1, 0)
+        self.updates_grid.addWidget(graph_updates, 0, 0)
         self.updates_grid.addWidget(startup, 1, 1)
-        self.auto_updates = QCheckBox('Перевіряти автоматично')
+        self.auto_updates = ToggleSwitch('Перевіряти оновлення програми автоматично')
         self.auto_updates.setToolTip('Перевірка GitHub при запуску та кожні 6 годин. Завантаження — лише після вашого кліку.')
-        layout.addWidget(self.auto_updates)
+        switch_row(layout, 'Автоматична перевірка', self.auto_updates)
         self.update_status = QLabel(f'Версія {VERSION}. Завантаження й перезапуск — лише після вашого кліку.')
         self.update_status.setWordWrap(True)
         self.update_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.update_status.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         layout.addWidget(self.update_status)
         self.update_notes = QLabel()
         self.update_notes.setWordWrap(True)
         self.update_notes.setTextFormat(Qt.TextFormat.PlainText)
+        self.update_notes.setStyleSheet('color: #c0ccdc; font-size: 12px;')
         self.update_notes.hide()
         layout.addWidget(self.update_notes)
         self.update_button = QPushButton('Перевірити оновлення')
-        layout.addWidget(self.update_button)
+        update_action(layout, self.update_button)
         alert_updates, layout = update_group('Оновлення повітряних тривог')
-        self.updates_grid.addWidget(alert_updates, 1, 0)
-        alert_status = QLabel('Перевірка кожні 15 секунд через спільний серверний кеш. '
-                              'Джерело: Alerts.in.ua. Можливі затримки оновлення даних.')
-        alert_status.setWordWrap(True)
-        alert_status.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(alert_status)
-        self.auto_alert_updates = QCheckBox('Оновлювати автоматично')
+        self.updates_grid.addWidget(alert_updates, 0, 1)
+        self.auto_alert_updates = ToggleSwitch('Оновлювати повітряні тривоги автоматично')
         self.auto_alert_updates.setToolTip('Автоматично перевіряти стан тривог кожні 15 секунд.')
-        layout.addWidget(self.auto_alert_updates)
-        self.alert_update_button = QPushButton('Перевірити зараз')
+        switch_row(layout, 'Автоматичне оновлення', self.auto_alert_updates)
+        self.alert_frequency = QLabel(
+            f'Частота оновлення: кожні {ALERT_REFRESH_SECONDS} с.\n'
+            'Джерело: Alerts.in.ua. Можливі затримки оновлення даних.')
+        self.alert_last_update = last_update_label()
+        for label in (self.alert_last_update, self.alert_frequency):
+            label.setWordWrap(True)
+            label.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+            layout.addWidget(label)
+        self.set_last_update('alerts', None)
+        self.alert_update_button = QPushButton('Оновити зараз')
         self.alert_update_button.setToolTip('Отримати стан тривог зі спільного кешу сервера.')
-        layout.addWidget(self.alert_update_button)
+        update_action(layout, self.alert_update_button)
         layout = section(f'BlackoutTracker · {VERSION}', 5)
         about = QLabel(
             '<p><b>Безкоштовний помічник для планування дня зі світлом.</b><br>'
@@ -492,16 +603,11 @@ class SettingsPanel(QWidget):
         self.about_scroll = self.section_scrolls[5]
         layout.addWidget(about)
         layout = section('Спливаючі сповіщення', 2)
-        self.toasts_enabled = QCheckBox('Увімкнено')
+        self.toasts_enabled = ToggleSwitch('Увімкнути всі спливаючі сповіщення')
         self.toasts_enabled.setAccessibleName('Увімкнути всі спливаючі сповіщення')
         self.section_headers[2].addStretch()
         self.section_headers[2].addWidget(self.toasts_enabled)
         self.toasts_enabled.toggled.connect(self.changed)
-        note = QLabel('Виберіть, які повідомлення показувати та як довго. '
-                      'Час відраховується після появи. Звуки налаштовуються окремо у вкладці «Звук».')
-        note.setWordWrap(True)
-        note.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-        layout.addWidget(note)
         self.toast_controls = {}
         self.toast_rows = {}
         self.toast_previews = {}
@@ -510,18 +616,18 @@ class SettingsPanel(QWidget):
         self.toast_content_effect = QGraphicsOpacityEffect(self.toast_content)
         self.toast_content_effect.setOpacity(0.4)
         self.toast_content.setGraphicsEffect(self.toast_content_effect)
+        group(layout, 'Події', 'Тривалість відраховується після появи повідомлення. Повітряні тривоги та відбої — для вибраної локації для обраної території.')
         for index, (kind, title) in enumerate(TOAST_TYPES.items()):
             if index:
                 divider = QFrame()
                 divider.setFixedHeight(1)
-                divider.setStyleSheet(GRADIENT_DIVIDER_STYLE)
+                divider.setStyleSheet('border: none; background: #40536b;')
                 layout.addWidget(divider)
             row = QHBoxLayout()
             row.setSpacing(10)
-            enabled = QCheckBox()
+            enabled = ToggleSwitch()
             enabled.setAccessibleName(f'Показувати: {title}')
             enabled.setToolTip(f'Показувати: {title}')
-            row.addWidget(enabled, 0, Qt.AlignmentFlag.AlignTop)
             content = QWidget()
             body = QVBoxLayout(content)
             body.setContentsMargins(0, 0, 0, 0)
@@ -530,25 +636,22 @@ class SettingsPanel(QWidget):
             heading = QLabel(title)
             heading.setWordWrap(True)
             controls.addWidget(heading, 1)
-            controls.addWidget(QLabel('Тривалість'))
+            heading.setStyleSheet('font-size: 12px;')
             seconds = DurationInput()
             seconds.setRange(3, 30)
             seconds.setSuffix(' с')
+            seconds.setFixedWidth(64)
+            seconds.setToolTip('Тривалість показу: від 3 до 30 секунд')
             seconds.setAccessibleName(f'Тривалість: {title}')
             seconds.setStyleSheet('QSpinBox { min-height: 22px; padding: 1px 4px; }')
             controls.addWidget(seconds)
             preview = QPushButton('Приклад')
             preview.setStyleSheet('QPushButton { padding: 4px 12px; }')
             preview.setAccessibleName(f'Переглянути приклад: {title}')
-            enabled.setFixedHeight(max(preview.sizeHint().height(), seconds.sizeHint().height()))
+            preview.setFixedWidth(90)
             preview.clicked.connect(lambda checked=False, value=kind: self.toast_preview_requested.emit(value))
             controls.addWidget(preview)
             body.addLayout(controls)
-            if kind in ('air_raid', 'all_clear'):
-                hint = QLabel('Для вибраної локації, за актуальними даними Alerts.in.ua.')
-                hint.setWordWrap(True)
-                hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
-                body.addWidget(hint)
             effect = QGraphicsOpacityEffect(content)
             effect.setOpacity(0.4)
             content.setGraphicsEffect(effect)
@@ -556,27 +659,24 @@ class SettingsPanel(QWidget):
             self.toast_rows[kind] = content
             self.toast_previews[kind] = preview
             row.addWidget(content, 1)
+            row.addWidget(enabled)
             layout.addLayout(row)
             enabled.toggled.connect(self.sync_toast_controls)
             enabled.toggled.connect(self.changed)
             seconds.valueChanged.connect(self.changed)
             self.toast_controls[kind] = (enabled, seconds)
-        self.toast_position = SideSelector('Розташування сповіщень', self)
+        group(layout, 'Розташування')
+        self.toast_position = SideSelector('Розташування', self)
+        self.toast_position.setParent(self.toast_content)
         self.toast_position.menu_columns = 3
         for value, label in TOAST_POSITIONS.items():
             self.toast_position.addItem(label, value)
         self.toast_position.currentIndexChanged.connect(self.changed)
-        layout.addWidget(self.toast_position)
-        toast_divider = QFrame()
-        toast_divider.setFixedHeight(1)
-        toast_divider.setStyleSheet(GRADIENT_DIVIDER_STYLE)
-        layout.addWidget(toast_divider)
-        self.toast_topmost = QCheckBox('Поверх усіх вікон')
+        self.toast_position_buttons, _ = inline_choices(layout, self.toast_position, directions=True)
+        self.toast_topmost = ToggleSwitch('Показувати сповіщення поверх усіх вікон')
         self.toast_topmost.toggled.connect(self.changed)
-        display_row = QHBoxLayout()
-        display_row.addWidget(QLabel('Відображення'), 1)
-        display_row.addWidget(self.toast_topmost)
-        layout.addLayout(display_row)
+        switch_row(layout, 'Поверх усіх вікон', self.toast_topmost, compact=True)
+        layout.addStretch(1)
         self.toasts_enabled.toggled.connect(self.sync_toast_controls)
         from blackout_tracker.ui.bug_report_panel import BugReportPanel
         layout = section('Повідомити про баг', 6)
@@ -592,8 +692,8 @@ class SettingsPanel(QWidget):
         self.current_tab = self.tabs.currentIndex()
         self.tabs.currentChanged.connect(self.select_tab)
         self.load(preferences)
-        self.region_selector.currentIndexChanged.connect(self.region_changed)
-        for signal in (self.queue_selector.currentTextChanged, self.interval.valueChanged,
+        self.operator_selector.currentIndexChanged.connect(self.operator_changed)
+        for signal in (self.queue_selector.currentTextChanged, self.auto_schedule_updates.toggled,
                        self.position.currentIndexChanged, self.widget_display.currentIndexChanged, self.widget_style.currentIndexChanged, self.widget_scale.valueChanged, self.topmost.toggled, self.notify_5.toggled, self.notify_10.toggled, self.auto_updates.toggled, self.auto_alert_updates.toggled):
             signal.connect(self.changed)
         self.audio_language_group.buttonToggled.connect(self.audio_mode_changed)
@@ -650,27 +750,19 @@ class SettingsPanel(QWidget):
             self.changed()
 
     def fill_locations(self, depth, parent=None, selected=None):
-        selector = self.location_selectors[depth]
-        blocked = selector.blockSignals(True)
-        try:
-            selector.clear()
-            selector.addItem('Не обрано' if depth == 0 else 'Не уточнювати', None)
-            rows = children(parent) if depth == 0 or parent else []
-            for row in rows:
-                selector.addItem(row['name'], row['uid'])
-            selector.setCurrentIndex(max(0, selector.findData(selected)))
-            selector.setEnabled(depth == 0 or bool(rows))
-            selector.setToolTip(selector.currentText())
-        finally:
-            selector.blockSignals(blocked)
+        fill_location_selector(self.location_selectors[depth], depth, parent, selected)
 
     def location_changed(self, depth):
         for next_depth in range(depth + 1, 3):
             self.fill_locations(next_depth, self.location_selectors[next_depth - 1].currentData())
-        self.changed()
+        region = region_for_location(self.selected_location())
+        if region != self._power_region:
+            self.region_changed()
+        else:
+            self.changed()
 
     def selected_location(self):
-        return next((s.currentData() for s in reversed(self.location_selectors) if s.currentData()), None)
+        return selected_location(self.location_selectors)
 
     def preview_scenario(self, scenario_id, threats=()):
         try:
@@ -724,16 +816,19 @@ class SettingsPanel(QWidget):
         super().hideEvent(event)
 
     def set_refresh_status(self, status):
-        text, color = {
-            'idle': ('Зараз', '#f2f6fc'),
-            'loading': ('Оновлення…', '#c0ccdc'),
-            'success': ('Оновлено', '#5ee0af'),
-            'error': ('Помилка', '#f87171'),
-        }[status]
-        self.refresh_button.setText(text)
-        self.refresh_button.setIcon(self.refresh_success_icon if status == 'success' else QIcon())
-        self.refresh_button.setStyleSheet(f'font-size: 12px; padding: 9px 4px; color: {color};')
+        self.refresh_button.setText('Оновити зараз')
+        self.refresh_button.setStyleSheet('font-size: 12px; padding: 6px 12px;')
         self.refresh_button.setToolTip('Оновити графік зараз')
+
+    def set_last_update(self, kind, value):
+        label = self.schedule_last_update if kind == 'schedule' else self.alert_last_update
+        try:
+            date = parse_timestamp(value).astimezone(KYIV_TIMEZONE)
+            text = date.strftime('%d.%m.%Y %H:%M:%S')
+        except (ValueError, TypeError, AttributeError):
+            text = 'ще немає даних'
+        label.setText('Останнє оновлення · Київ<br>'
+                      f'<span style="font-size: 15px; font-weight: 600; color: #a2f5de;">{text}</span>')
 
     def refresh_autostart(self):
         self.autostart.blockSignals(True)
@@ -760,16 +855,35 @@ class SettingsPanel(QWidget):
         else:
             self.refresh_autostart()
 
+    def fill_operators(self, region, selected=None):
+        self.operator_selector.blockSignals(True)
+        self.operator_selector.clear()
+        for operator in operators_for(region):
+            self.operator_selector.addItem(operator['name'], operator['key'])
+        self.operator_selector.setCurrentIndex(self.operator_selector.findData(selected or default_operator(region)))
+        self.operator_selector.setEnabled(bool(operators_for(region)))
+        self.power_coverage_note.setVisible(region not in REGIONS)
+        self.operator_selector.blockSignals(False)
+
+    def fill_queues(self, region, selected=''):
+        self.queue_selector.blockSignals(True)
+        self.queue_selector.clear()
+        self.queue_selector.addItem('Оберіть чергу', '')
+        for queue in groups_for(region, self.operator_selector.currentData()):
+            self.queue_selector.addItem(queue, queue)
+        self.queue_selector.setCurrentIndex(max(0, self.queue_selector.findData(selected)))
+        self.queue_selector.setEnabled(region in REGIONS)
+        self.queue_selector.blockSignals(False)
+
     def region_changed(self, *_):
-        group = self.queue_selector.currentText()
-        region = self.region_selector.currentData()
-        self.loading = True
-        try:
-            self.queue_selector.clear()
-            self.queue_selector.addItems(groups_for(region))
-            self.queue_selector.setCurrentText(valid_group(region, group))
-        finally:
-            self.loading = False
+        region = region_for_location(self.selected_location())
+        self._power_region = region
+        self.fill_operators(region)
+        self.fill_queues(region)
+        self.changed()
+
+    def operator_changed(self, *_):
+        self.fill_queues(region_for_location(self.selected_location()))
         self.changed()
 
     def changed(self, *_):
@@ -780,23 +894,21 @@ class SettingsPanel(QWidget):
         self.refresh_autostart()
         self.loading = True
         try:
+            self.widget_toggle.setChecked(preferences.get('overlay_enabled', True))
             path = location_path(preferences.get('alert_location_uid'))
             for depth in range(3):
                 parent = path[depth - 1] if depth and depth <= len(path) else None
                 self.fill_locations(depth, parent, path[depth] if depth < len(path) else None)
-            self.region_selector.blockSignals(True)
-            self.region_selector.setCurrentIndex(self.region_selector.findData(preferences['region']))
-            self.region_selector.blockSignals(False)
-            self.queue_selector.clear()
-            self.queue_selector.addItems(groups_for(preferences['region']))
-            self.queue_selector.setCurrentText(preferences['group'])
+            self._power_region = region_for_location(self.selected_location())
+            self.fill_operators(preferences['region'], preferences.get('operator'))
+            self.fill_queues(preferences['region'], preferences['group'])
             self.topmost.setChecked(preferences['overlay_topmost'])
             self.load_overlay_position(preferences)
             self.widget_display.setCurrentIndex(self.widget_display.findData(preferences.get('overlay_display', 'widget')))
             self.widget_style.setCurrentIndex(self.widget_style.findData(preferences.get('overlay_style', 'gradient')))
             self.widget_scale.setValue(preferences.get('overlay_scale', 100))
             self.widget_scale_label.setText(f'Розмір віджета: {self.widget_scale.value()}%')
-            self.interval.setValue(preferences['refresh_minutes'])
+            self.auto_schedule_updates.setChecked(preferences.get('auto_schedule_updates', True))
             for key, checkbox in self.sound_controls.items():
                 checkbox.setChecked(preferences.get(key, False))
             self.legacy_audio_fragments = dict(preferences.get('audio_fragments', {}))
@@ -835,6 +947,8 @@ class SettingsPanel(QWidget):
             self.position.blockSignals(blocked)
         for index, button in enumerate(self.position.menu.buttons):
             button.setChecked(index == self.position.currentIndex())
+        self.sync_position_buttons()
+        self.custom_position_note.setVisible(self.position.currentIndex() < 0)
 
     def values(self):
         return {**{key: checkbox.isChecked() for key, checkbox in self.sound_controls.items()}, 'toast_position': self.toast_position.currentData(),
@@ -846,8 +960,8 @@ class SettingsPanel(QWidget):
                 'toast_topmost': self.toast_topmost.isChecked(),
                 'toasts': {kind: {'enabled': enabled.isChecked(), 'seconds': seconds.value()}
                            for kind, (enabled, seconds) in self.toast_controls.items()},
-                'alert_location_uid': self.selected_location(), 'region': self.region_selector.currentData(), 'group': self.queue_selector.currentText(), 'overlay_topmost': self.topmost.isChecked(),
-                'refresh_minutes': self.interval.value(), 'notify_5_minutes': self.notify_5.isChecked(),
+                'alert_location_uid': self.selected_location(), 'region': region_for_location(self.selected_location()), 'group': self.queue_selector.currentData() or '', 'operator': self.operator_selector.currentData() or '', 'overlay_topmost': self.topmost.isChecked(),
+                'refresh_minutes': SCHEDULE_REFRESH_MINUTES, 'auto_schedule_updates': self.auto_schedule_updates.isChecked(), 'notify_5_minutes': self.notify_5.isChecked(),
                 'notify_10_minutes': self.notify_10.isChecked(), 'overlay_position': self.position.currentData() or self.last_overlay_preset,
                 'audio_language': self.selected_audio_language(), 'check_updates': self.auto_updates.isChecked(),
                 'auto_alert_updates': self.auto_alert_updates.isChecked(),

@@ -56,15 +56,16 @@ class SideSelectTests(unittest.TestCase):
         saved = []
         panel.saved.connect(saved.append)
         try:
-            for selector in (panel.region_selector, panel.queue_selector, panel.position):
+            for selector in (panel.location_selectors[0], panel.queue_selector, panel.position):
                 panel.tabs.setCurrentIndex(1 if selector is panel.position else 0)
                 self.app.processEvents()
                 selector.showPopup()
                 QTest.qWait(400)
                 self.assertTrue(selector.menu.isVisible())
                 self.assertLess(selector.menu.geometry().right(), panel.mapToGlobal(QPoint()).x())
-                selector.menu.buttons[2].click()
-                self.assertEqual(selector.currentIndex(), 2)
+                index = selector.findData('31') if selector is panel.location_selectors[0] else 2
+                selector.menu.buttons[index].click()
+                self.assertEqual(selector.currentIndex(), index)
                 self.assertEqual(saved[-1], panel.values())
                 selector.hidePopup()
                 QTest.qWait(400)
@@ -89,7 +90,7 @@ class SideSelectTests(unittest.TestCase):
             QTest.qWait(400)
             self.assertTrue(selector.menu.isVisible())
             self.assertLessEqual(selector.menu.height(), panel.height())
-            self.assertEqual(len(selector.menu.buttons), 60)
+            self.assertEqual(len(selector.menu.buttons), 61)
             self.assertGreater(selector.menu.scroll.widget().layout().columnCount(), 1)
             QTest.mouseClick(selector, Qt.MouseButton.LeftButton)
             QTest.qWait(400)
@@ -139,7 +140,7 @@ class SideSelectTests(unittest.TestCase):
         panel.show()
         self.app.processEvents()
         try:
-            for selector in (panel.region_selector, panel.queue_selector, panel.position):
+            for selector in (panel.location_selectors[0], panel.queue_selector, panel.position):
                 panel.tabs.setCurrentIndex(1 if selector is panel.position else 0)
                 self.app.processEvents()
                 selector.showPopup()

@@ -1,0 +1,5 @@
+"""Application-controlled polling intervals shared by timers and settings UI."""
+SCHEDULE_REFRESH_MINUTES = 15
+ALERT_REFRESH_SECONDS = 15
+SCHEDULE_REQUEST_COOLDOWN_SECONDS = 120
+ALERT_MANUAL_COOLDOWN_SECONDS = 120

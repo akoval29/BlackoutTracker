@@ -1,9 +1,10 @@
 """Defaults and validation for persisted user settings."""
 import json
+from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES
 from blackout_tracker.locations import LOCATIONS
 WIDGET_STYLES = {'gradient': 'Градієнт', 'capsule': 'Капсула', 'stripe': 'Смужка стану',
                  'glow': 'Світний контур', 'indicator': 'Індикатор і таймер', 'card': 'Мінікартка'}
-from blackout_tracker.regions import DEFAULT_REGION, REGIONS, valid_group
+from blackout_tracker.regions import DEFAULT_REGION, REGIONS, valid_group, region_for_location, location_for_region, default_operator, operators_for
 
 DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': True, 'audio_language': 'ua', 'check_updates': True}
 
@@ -70,6 +71,7 @@ def normalize_settings(value, group='6.1'):
     # legacy field for callers, with all pieces available to every recipe.
     result['audio_fragments'] = {ident: True for ident in load_registry()['fragments']}
     result['auto_alert_updates'] = value.get('auto_alert_updates') if type(value.get('auto_alert_updates')) is bool else True
+    result['auto_schedule_updates'] = value.get('auto_schedule_updates') if type(value.get('auto_schedule_updates')) is bool else True
     result['toasts'] = normalize_toasts(value.get('toasts'))
     result['toast_topmost'] = value.get('toast_topmost') if type(value.get('toast_topmost')) is bool else True
     result['toasts_enabled'] = value.get('toasts_enabled') if type(value.get('toasts_enabled')) is bool else True
@@ -89,7 +91,15 @@ def normalize_settings(value, group='6.1'):
                                      and all(type(n) is int for n in coordinates) else None)
     if value.get('region') in REGIONS:
         result['region'] = value['region']
-    result['group'] = valid_group(result['region'], group)
+    if not result['alert_location_uid']:
+        result['alert_location_uid'] = location_for_region(result['region'])
+    shared_region = region_for_location(result['alert_location_uid'])
+    if shared_region != result['region']:
+        group = ''  # Never reuse a queue from another oblast.
+    result['region'] = shared_region
+    operator = value.get('operator', default_operator(shared_region))
+    result['operator'] = operator if any(o['key'] == operator for o in operators_for(shared_region)) else default_operator(shared_region)
+    result['group'] = valid_group(shared_region, group, result['operator'])
     for key in ('overlay_enabled', 'overlay_topmost', 'notify_5_minutes', 'notify_10_minutes', 'check_updates', *SOUND_MESSAGES):
         if type(value.get(key)) is bool:
             result[key] = value[key]
@@ -99,9 +109,7 @@ def normalize_settings(value, group='6.1'):
         result['audio_language'] = value['audio_language']
     if value.get('overlay_position') in ('top', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'bottom'):
         result['overlay_position'] = value['overlay_position']
-    interval = value.get('refresh_minutes')
-    if type(interval) is int and 1 <= interval <= 30:
-        result['refresh_minutes'] = interval
+    result['refresh_minutes'] = SCHEDULE_REFRESH_MINUTES
     return result
 
 

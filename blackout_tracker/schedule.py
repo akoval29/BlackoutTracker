@@ -46,7 +46,7 @@ def parse_monitor_response(data, group, region, published, now):
         days.append({'date': date, 'status': 'emergency' if emergency else 'scheduled', 'intervals': intervals})
     if not any(d['date'] == now.date().isoformat() for d in days):
         raise ValueError('Немає підтвердженого графіка на сьогодні')
-    warning = 'Час перевірки оператором невідомий; показано останній опублікований знімок.'
+    warning = ''
     if source['emergency']:
         warning = 'У регіоні повідомлено про екстрені відключення. План може не діяти.'
     return {'region': region, 'group': group, 'provider': 'ua-monitor',
@@ -122,10 +122,11 @@ def parse_schedule_response(data, group, region=DEFAULT_REGION):
 def is_schedule_fresh(schedule, now):
     age = (now - parse_timestamp(schedule['checked'])).total_seconds()
     source_fresh = schedule.get('provider') != 'ua-monitor' or -300 <= (now - parse_timestamp(schedule['updated'])).total_seconds() <= 21600
-    return not schedule['stale'] and -300 <= age <= 1800 and source_fresh
+    max_age = 900 if schedule.get('provider') == 'firebase-power' else 1800
+    return not schedule['stale'] and -300 <= age <= max_age and source_fresh
 
 
-def fetch_schedule(group, region=DEFAULT_REGION):
+def fetch_reserve_schedule(group, region=DEFAULT_REGION):
     if region not in REGIONS or group not in groups_for(region):
         raise ValueError('Невідома черга')
     try:
@@ -225,3 +226,13 @@ def get_schedule_state(schedule, now):
                 midnight + timedelta(days=1, minutes=start),
                 outage_color((midnight + timedelta(days=1, minutes=start) - now).total_seconds()))
     return 'У відомому графіку більше немає відключень', None, '#5ee0af'
+
+
+def fetch_schedule(group, region=DEFAULT_REGION, operator=None):
+    from blackout_tracker.power_client import fetch_power
+    try:
+        return fetch_power(group, region, operator)
+    except ValueError:
+        raise
+    except Exception:
+        raise ValueError('Не вдалося отримати графік. Спробуйте оновити пізніше.') from None

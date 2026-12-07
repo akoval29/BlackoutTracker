@@ -39,6 +39,7 @@ class UpdateController(QObject):
         self.installing = False
         self.helper = None
         self.panel.update_button.clicked.connect(self.clicked)
+        self.window.app_update_button.clicked.connect(self.clicked)
         self.panel.auto_updates.toggled.connect(self.preference_changed)
         self.action = self.make_action()
         window.tray.contextMenu().insertAction(window.tray.contextMenu().actions()[-1], self.action)
@@ -84,15 +85,19 @@ class UpdateController(QObject):
         self.panel.update_button.setEnabled(False)
         self.action.setEnabled(False)
         self.panel.update_status.setText('Завантаження оновлення…' if release else 'Перевіряємо GitHub Releases…')
+        if self.release:
+            self.window.show_app_update(self.release.version, busy=True,
+                                        message='Завантаження…' if release else 'Перевірка…')
         self.worker = UpdateWorker(release)
         self.worker.result.connect(self.prepared if release else self.checked)
         self.worker.failed.connect(self.failed)
-        self.worker.progress.connect(lambda percent: self.panel.update_status.setText(f'Завантаження: {percent}%'))
+        self.worker.progress.connect(self.progress)
         self.worker.finished.connect(self.finished)
         self.worker.start()
 
     def checked(self, release):
         self.release = release
+        self.window.show_app_update(release.version if release else None)
         if release:
             if release.version not in self.announced_versions:
                 self.announced_versions.add(release.version)
@@ -112,12 +117,20 @@ class UpdateController(QObject):
 
     def failed(self, message):
         self.panel.update_status.setText(f'Оновлення не виконано: {message}')
+        if self.release:
+            self.window.show_app_update(self.release.version, message='Не вдалося оновити. Спробуйте ще раз.')
+
+    def progress(self, percent):
+        self.panel.update_status.setText(f'Завантаження: {percent}%')
+        if self.release:
+            self.window.show_app_update(self.release.version, busy=True, message=f'Завантаження: {percent}%')
 
     def finished(self):
         self.worker.deleteLater()
         self.worker = None
         self.panel.update_button.setEnabled(not self.installing)
         self.action.setEnabled(not self.installing)
+        self.window.app_update_button.setEnabled(not self.installing)
         if self.window.quitting:
             self.window.quit_app()
 
@@ -134,6 +147,8 @@ class UpdateController(QObject):
         self.installing = True
         self.deadline = time.monotonic() + 30
         self.panel.update_status.setText('Готуємо перезапуск…')
+        if self.release:
+            self.window.show_app_update(self.release.version, busy=True, message='Готуємо перезапуск…')
         self.handoff_timer.start()
 
     def poll_helper(self):

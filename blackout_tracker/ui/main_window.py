@@ -10,7 +10,7 @@ from blackout_tracker.air_alerts import AirAlertsState, display_state
 from blackout_tracker.air_alert_audio import AirAlertAudio
 from blackout_tracker.sound_events import AirDataSounds, startup_messages, mode_message
 from blackout_tracker.air_alerts_client import AirAlertsClient, DEFAULT_ENDPOINT
-from blackout_tracker.ui.air_alert_card import AirAlertCard
+from blackout_tracker.ui.compact_air_alert import CompactAirAlert
 from blackout_tracker.locations import LOCATIONS
 import sys
 import time
@@ -32,6 +32,8 @@ from blackout_tracker.audio import play_warning, play_message, get_player
 from blackout_tracker.ui.countdown_widget import CountdownWidget
 from blackout_tracker.ui.taskbar_timer import TaskbarTimer
 from blackout_tracker.schedule_worker import ScheduleFetchWorker
+from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES, SCHEDULE_REQUEST_COOLDOWN_SECONDS
+import math
 
 
 class MainWindow(QMainWindow):
@@ -57,6 +59,7 @@ class MainWindow(QMainWindow):
         self.widget_manually_enabled = self.preferences['overlay_enabled']
         self.schedule = None
         self.schedule_worker = None
+        self.schedule_next_request_at = 0
         self.offline = False
         self.quitting = False
         self.hiding_to_tray = False
@@ -164,6 +167,28 @@ class MainWindow(QMainWindow):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             cardlayout.addWidget(label)
         layout.addWidget(card)
+        self.compact_air_alert = CompactAirAlert()
+        layout.addWidget(self.compact_air_alert)
+        self.app_update_card = QFrame()
+        self.app_update_card.setObjectName('appUpdateCard')
+        self.app_update_card.setStyleSheet('#appUpdateCard { background: #283e49; border: 1px solid #65d9bf; border-radius: 10px; }')
+        update_layout = QVBoxLayout(self.app_update_card)
+        update_layout.setContentsMargins(12, 10, 12, 10)
+        update_layout.setSpacing(7)
+        self.app_update_title = QLabel()
+        self.app_update_title.setStyleSheet('color: #a2f5de; font-size: 13px; font-weight: 600;')
+        update_layout.addWidget(self.app_update_title)
+        self.app_update_button = QPushButton('Оновити й перезапустити')
+        self.app_update_button.setMinimumHeight(40)
+        self.app_update_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.app_update_button.setStyleSheet('QPushButton { background: #79e5c9; color: #142f31; border: 1px solid #a5f5e1; border-radius: 7px; font-size: 14px; font-weight: 700; padding: 9px; } QPushButton:hover { background: #a0f2dc; } QPushButton:disabled { background: #3e665f; color: #d7eee8; border-color: #66958b; }')
+        update_layout.addWidget(self.app_update_button)
+        self.app_update_note = QLabel('Ваші налаштування збережуться')
+        self.app_update_note.setWordWrap(True)
+        self.app_update_note.setStyleSheet('color: #b9d3d0; font-size: 11px;')
+        update_layout.addWidget(self.app_update_note)
+        layout.addWidget(self.app_update_card)
+        self.app_update_card.hide()
         self.warning = QLabel()
         self.warning.setWordWrap(True)
         self.warning.setStyleSheet('color: #f6ad55; font-size: 12px;')
@@ -183,14 +208,9 @@ class MainWindow(QMainWindow):
         self.details.setWidget(details_body)
         self.chart = ScheduleChart()
         details_layout.addWidget(self.chart)
-        self.air_card = AirAlertCard()
-        self.air_status_label = self.air_card.details
-        self.air_status_label.setWordWrap(True)
-        self.air_status_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.air_status_label.setStyleSheet('font-size: 12px; color: #c0ccdc;')
-        details_layout.addWidget(self.air_card)
         self.update_status_label = QLabel()
         self.update_status_label.setWordWrap(True)
+        self.update_status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.update_status_label.setObjectName('muted')
         details_layout.addWidget(self.update_status_label)
         row = QHBoxLayout()
@@ -205,6 +225,7 @@ class MainWindow(QMainWindow):
         details_layout.addLayout(row)
         footer = QLabel('Час за Києвом · План, не фактичний стан мережі')
         footer.setWordWrap(True)
+        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setObjectName('muted')
         footer.setStyleSheet('font-size: 12px;')
         details_layout.addWidget(footer)
@@ -239,8 +260,10 @@ class MainWindow(QMainWindow):
         self.tick_timer.timeout.connect(self.tick)
         self.tick_timer.start(1000)
         self.poll_timer = QTimer(self)
-        self.poll_timer.timeout.connect(self.refresh)
-        self.poll_timer.start(self.preferences['refresh_minutes'] * 60_000)
+        self.poll_timer.timeout.connect(self.refresh_automatically)
+        self.poll_timer.setInterval(SCHEDULE_REFRESH_MINUTES * 60_000)
+        if self.preferences.get('auto_schedule_updates', True):
+            self.poll_timer.start()
         self.audio_player = get_player()
         self.audio_player.activity_changed.connect(self.audio_activity_changed)
         self.audio_player.notification_changed.connect(self.tick)
@@ -258,7 +281,8 @@ class MainWindow(QMainWindow):
         self.air_timer.start(1000)
         QApplication.instance().aboutToQuit.connect(self.air_client.stop)
         self.update_air_alerts()
-        self.settings_panel.alert_update_button.clicked.connect(self.air_client.refresh)
+        self.settings_panel.alert_update_button.clicked.connect(self.air_client.refresh_manually)
+        self.settings_panel.alert_update_button.clicked.connect(self.update_refresh_controls)
         if self.preferences.get('auto_alert_updates', True):
             self.air_client.start()
         self.tick()
@@ -269,7 +293,7 @@ class MainWindow(QMainWindow):
         self.outside_clicks = OutsideClickMonitor(self)
         self.outside_clicks.pressed.connect(self.outside_pressed)
         QApplication.instance().installEventFilter(self)
-        QTimer.singleShot(0, self.refresh)
+        QTimer.singleShot(0, self.refresh_automatically)
 
     def screen_changed(self, screen):
         self.dock_screen = screen
@@ -342,6 +366,14 @@ class MainWindow(QMainWindow):
         desired = min(self.content_height(min(420, self.width())), self.height())
         if abs(desired - self.main_end_height) > 1:
             self.anchor(animate=True)
+
+    def show_app_update(self, version=None, *, busy=False, message=None):
+        self.app_update_card.setVisible(bool(version))
+        self.app_update_title.setText(f'Доступна нова версія {version}' if version else '')
+        self.app_update_button.setEnabled(not busy)
+        self.app_update_button.setText(message if busy and message else 'Оновити й перезапустити')
+        self.app_update_note.setText(message if message and not busy else 'Ваші налаштування збережуться')
+        self.update_content_height()
 
     def animate_panels(self, progress):
         self.panel_height = self.main_start_height + (self.main_end_height - self.main_start_height) * progress
@@ -469,39 +501,52 @@ class MainWindow(QMainWindow):
                 return True
         return super().eventFilter(watched, event)
 
+    def power_cache_name(self):
+        import hashlib
+        identity = repr((self.region, self.preferences.get('operator'), self.group)).encode('utf-8')
+        return 'power-' + hashlib.sha256(identity).hexdigest()[:24] + '.json'
+
     def load_cache(self):
         self.schedule = None
+        self.settings_panel.set_last_update('schedule', None)
         try:
-            path = self.folder / f'cache-{self.region}-{self.group}.json'
-            if not path.exists() and self.region == DEFAULT_REGION:
-                path = self.folder / f'cache-{self.group}.json'
+            path = self.folder / self.power_cache_name()
             cached = json.loads(path.read_text(encoding='utf-8'))
-            if cached['group'] == self.group and cached.get('region', DEFAULT_REGION) == self.region and cached.get('provider') in ('github', 'ua-monitor'):
+            if cached['group'] == self.group and cached.get('region', DEFAULT_REGION) == self.region and cached.get('provider') == 'firebase-power' and cached.get('operator') == self.preferences.get('operator'):
                 get_schedule_state(cached, datetime.now(KYIV_TIMEZONE))
                 is_schedule_fresh(cached, datetime.now(KYIV_TIMEZONE))
                 self.schedule = cached
+                self.settings_panel.set_last_update('schedule', cached.get('checked'))
                 self.offline = True
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
-    def refresh(self):
-        if self.schedule_worker is not None:
+    def refresh_automatically(self):
+        if self.preferences.get('auto_schedule_updates', True):
+            self.refresh(automatic=True)
+
+    def refresh(self, *, automatic=False):
+        if self.schedule_worker is not None or (not automatic and time.monotonic() < self.schedule_next_request_at):
             return
+        if not automatic:
+            self.schedule_next_request_at = time.monotonic() + SCHEDULE_REQUEST_COOLDOWN_SECONDS
         self.refresh_button.setEnabled(False)
         self.settings_panel.set_refresh_status('loading')
-        self.schedule_worker = ScheduleFetchWorker(self.group, self.region)
+        self.schedule_worker = ScheduleFetchWorker(self.group, self.region, self.preferences.get('operator'))
         self.schedule_worker.ready.connect(self.received)
         self.schedule_worker.failed.connect(self.failed)
         self.schedule_worker.finished.connect(self.finished)
         self.schedule_worker.start()
+        self.update_refresh_controls()
 
     def received(self, schedule):
-        if (schedule.get('region', DEFAULT_REGION), schedule['group']) != (self.region, self.group):
+        if (schedule.get('region', DEFAULT_REGION), schedule['group'], schedule.get('operator')) != (self.region, self.group, self.preferences.get('operator')):
             return
         events = self.event_journal.observe(schedule, datetime.now(KYIV_TIMEZONE), self.schedule)
         self.journal_panel.refresh(self.event_journal)
         self.event_toast.enqueue(events)
         self.schedule, self.offline = schedule, False
+        self.settings_panel.set_last_update('schedule', schedule.get('checked'))
         self.schedule_checked = True
         if is_schedule_fresh(schedule, datetime.now(KYIV_TIMEZONE)) and any(
                 event['title'] == 'Змінено графік' for event in events):
@@ -510,38 +555,58 @@ class MainWindow(QMainWindow):
         self.warning.setText(schedule.get('warning', ''))
         self.warning.setToolTip('')
         try:
-            save_json_atomic(self.folder / f'cache-{self.region}-{self.group}.json', schedule)
+            save_json_atomic(self.folder / self.power_cache_name(), schedule)
         except OSError:
             self.warning.setText('Графік отримано, але не вдалося зберегти локальну копію.')
         self.tick()
 
     def failed(self, message):
-        if self.schedule_worker is not None and (self.schedule_worker.region, self.schedule_worker.group) != (self.region, self.group):
+        if self.schedule_worker is not None and (self.schedule_worker.region, self.schedule_worker.group, self.schedule_worker.operator) != (self.region, self.group, self.preferences.get('operator')):
             return
         self.offline = True
         self.schedule_checked = True
         self.settings_panel.set_refresh_status('error')
-        self.warning.setText('Немає оновлення. Показано збережений графік.' if self.schedule else f"Джерела недоступні. Повторимо через {self.preferences['refresh_minutes']} хв.")
+        retry = (f'Повторимо через {SCHEDULE_REFRESH_MINUTES} хв.' if self.preferences.get('auto_schedule_updates', True)
+                 else 'Автооновлення вимкнено. Спробуйте оновити вручну.')
+        self.warning.setText('Немає оновлення. Показано збережений графік.' if self.schedule else f'Джерела недоступні. {retry}')
         self.warning.setToolTip(message)
         self.tick()
 
     def finished(self):
-        old_selection = (self.schedule_worker.region, self.schedule_worker.group)
+        old_selection = (self.schedule_worker.region, self.schedule_worker.group, self.schedule_worker.operator)
         self.schedule_worker.deleteLater()
         self.schedule_worker = None
-        self.refresh_button.setEnabled(True)
+        self.update_refresh_controls()
         if self.quitting:
             self.quit_app()
-        elif old_selection != (self.region, self.group):
-            self.refresh()
+        elif old_selection != (self.region, self.group, self.preferences.get('operator')):
+            self.refresh_automatically()
 
     def receive_air_alerts(self, payload):
         self.air_payload = payload
         self.update_air_alerts()
+        self.update_refresh_controls()
+
+    def update_refresh_controls(self):
+        now = time.monotonic()
+        for button, deadline, busy in (
+            (self.refresh_button, self.schedule_next_request_at,
+             self.schedule_worker is not None),
+            (self.settings_panel.alert_update_button,
+             max(self.air_client.retry_at, self.air_client.next_manual_request_at), self.air_client.reply is not None),
+        ):
+            remaining = max(0, math.ceil(deadline - now))
+            button.setEnabled(not busy and not remaining)
+            button.setText(f'Оновити через {remaining // 60}:{remaining % 60:02d}' if remaining else
+                           'Оновлення…' if busy else 'Оновити зараз')
 
     def update_air_alerts(self):
+        if self.air_state.uid != self.preferences.get('alert_location_uid'):
+            self.settings_panel.set_last_update('alerts', None)
         self.air_state.select(self.preferences.get('alert_location_uid'))
         state = self.air_state.evaluate(self.air_payload)
+        if state['status'] not in ('unavailable', 'unselected', 'stale') and state.get('updated'):
+            self.settings_panel.set_last_update('alerts', state['updated'])
         displayed = display_state(state, self.preferences.get('auto_alert_updates', True))
         if state['status'] != 'unselected' and not self.air_client.endpoint and self.air_payload is None:
             state['text'] = 'Сервер тривог ще не підключено'
@@ -556,11 +621,13 @@ class MainWindow(QMainWindow):
             text += '\nОстанній підтверджений стан: тривога. Відбій не підтверджено.'
         self.settings_panel.location_note.setTextFormat(Qt.TextFormat.PlainText)
         self.settings_panel.location_note.setText(text)
-        self.air_status_label.setText('Повітряні тривоги · Alerts.in.ua\n' + text)
         color = '#ffbd78' if state['status'] in ('active', 'partial', 'stale', 'unavailable') else '#c0ccdc'
         self.settings_panel.location_note.setStyleSheet(f'color: {color}; font-size: 12px;')
         location = LOCATIONS.get(self.preferences.get('alert_location_uid'), {}).get('name', '')
-        self.air_card.present(displayed['status'], location, text)
+        self.compact_air_alert.present(
+            displayed['status'], scope=self.preferences.get('alert_location_uid'),
+            event=state.get('event'), last_active=self.air_state.active, updated=state.get('updated'),
+            details=f'{location}\n{text}' if location else text)
         self.settings_panel.air_alert_card.present(displayed['status'], location, text)
         self.event_journal.observe_air(state, self.preferences.get('alert_location_uid'), datetime.now(KYIV_TIMEZONE))
         self.journal_panel.refresh(self.event_journal)
@@ -598,6 +665,7 @@ class MainWindow(QMainWindow):
             self.play_notification(message)
 
     def tick(self):
+        self.update_refresh_controls()
         now = datetime.now(KYIV_TIMEZONE)
         label, target, color = get_schedule_state(self.schedule, now)
         if target is not None:
@@ -615,7 +683,7 @@ class MainWindow(QMainWindow):
         if stale:
             self.warning.setText('Дані застаріли. Розклад і відлік можуть бути неактуальними.')
         self.warning.setVisible(bool(self.warning.text()))
-        self.subtitle.setText(f'{REGIONS[self.region]}  /  Черга {self.group}')
+        self.subtitle.setText(f'{REGIONS.get(self.region, 'Графіки недоступні')}  /  Черга {self.group}')
         self.status.setText(label)
         if target:
             seconds = max(0, int(target.timestamp() - now.timestamp()))
@@ -626,7 +694,7 @@ class MainWindow(QMainWindow):
             self.target.setText('Час фактичного відновлення невідомий' if emergency else 'Очікуємо наступну відому подію')
         countdown_size = 40
         self.countdown.setStyleSheet(f'font-size: {countdown_size}px; font-weight: 650; color: {color};')
-        self.tray.setToolTip(f'{REGIONS[self.region]} · Черга {self.group}\n{label}\n{self.countdown.text()}')
+        self.tray.setToolTip(f'{REGIONS.get(self.region, 'Графіки недоступні')} · Черга {self.group}\n{label}\n{self.countdown.text()}')
         self.chart.set_schedule(self.schedule, now)
         if self.schedule:
             checked = parse_timestamp(self.schedule['checked']).astimezone(KYIV_TIMEZONE)
@@ -634,7 +702,8 @@ class MainWindow(QMainWindow):
             detail = f' · графік від {parse_timestamp(updated).astimezone(KYIV_TIMEZONE):%d.%m %H:%M}' if updated else ''
             self.update_status_label.setText(f"Перевірено {checked:%d.%m %H:%M}{detail}")
         else:
-            self.update_status_label.setText(f"Перевірка графіка кожні {self.preferences['refresh_minutes']} хв")
+            self.update_status_label.setText(f'Перевірка графіка кожні {SCHEDULE_REFRESH_MINUTES} хв' if self.preferences.get('auto_schedule_updates', True)
+                                             else 'Автооновлення графіка вимкнено')
         QTimer.singleShot(0, self.update_content_height)
         if not self.quitting:
             if self.schedule_checked:
@@ -678,7 +747,8 @@ class MainWindow(QMainWindow):
         visible = self.overlay.isVisible() or self.taskbar_timer.enabled
         self.widget_button.setText('Віджет: вкл' if visible else 'Віджет: викл')
         self.widget_button.setToolTip('Приховати віджет' if visible else 'Показати віджет')
-        self.settings_panel.widget_toggle.setText('Вимкнути віджет' if visible else 'Увімкнути віджет')
+        self.settings_panel.widget_toggle.setChecked(visible)
+        self.settings_panel.widget_toggle.setToolTip('Приховати віджет' if visible else 'Показати віджет')
 
     def save_overlay_coordinates(self, x, y):
         if self.set_overlay_enabled(True, overlay_coordinates=[x, y]):
@@ -790,7 +860,7 @@ class MainWindow(QMainWindow):
         if updated['overlay_position'] != self.preferences['overlay_position']:
             self.widget_manually_enabled = True
             self.alerts.dismissed = None
-        group_changed = (updated['region'], updated['group']) != (self.region, self.group)
+        group_changed = (updated['region'], updated['group'], updated.get('operator')) != (self.region, self.group, self.preferences.get('operator'))
         self.settings_panel.error.clear()
         self.settings_panel.error.hide()
         if updated['overlay_topmost'] != self.preferences['overlay_topmost']:
@@ -798,6 +868,8 @@ class MainWindow(QMainWindow):
         self.preferences = updated
         self.group = updated['group']
         self.event_toast.configure(updated)
+        if not updated.get('auto_alert_updates', True):
+            self.air_client.timer.stop()
         self.air_client.select(updated.get('alert_location_uid'))
         self.update_air_alerts()
         if updated.get('auto_alert_updates', True):
@@ -811,7 +883,11 @@ class MainWindow(QMainWindow):
         if confirmation:
             play_message(*confirmation, enabled_fragments=updated.get('audio_fragments'))
         self.region = updated['region']
-        self.poll_timer.start(updated['refresh_minutes'] * 60_000)
+        if updated.get('auto_schedule_updates', True):
+            if not self.poll_timer.isActive():
+                self.poll_timer.start()
+        else:
+            self.poll_timer.stop()
         if group_changed:
             self.alerts = AlertState()
             self.schedule_sounds = ScheduleSounds()
@@ -822,8 +898,8 @@ class MainWindow(QMainWindow):
             self.warning.clear()
             self.load_cache()
         self.tick()
-        if group_changed:
-            self.refresh()
+        if group_changed or (updated.get('auto_schedule_updates', True) and not previous_preferences.get('auto_schedule_updates', True)):
+            self.refresh_automatically()
 
     def toggle_from_overlay(self):
         if self.isVisible() and not self.isMinimized() and not self.hiding_to_tray:

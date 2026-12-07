@@ -13,7 +13,7 @@ from blackout_tracker.ui.main_window import MainWindow
 class JournalScrollingTests(unittest.TestCase):
     def test_settings_to_journal_has_only_inner_scroll_and_fixed_title(self):
         app = QApplication.instance() or QApplication([])
-        with tempfile.TemporaryDirectory() as folder, patch.object(MainWindow, 'refresh'):
+        with tempfile.TemporaryDirectory() as folder, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.air_alerts_client.AirAlertsClient.refresh'):
             window = MainWindow(Path(folder), '6.1')
             window.tick_timer.stop()
             try:

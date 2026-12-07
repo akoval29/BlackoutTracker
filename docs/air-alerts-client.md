@@ -1,6 +1,27 @@
 # Air alerts client
 
-The desktop client uses `https://europe-west1-niderlands-3bd21.cloudfunctions.net/getAirAlerts`.
+The desktop client uses `https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTGetAirAlerts`.
+
+The deployed handler source is preserved in `firebase/air-alerts`. Its shared
+Firestore cache is `bt_air_alerts_cache/current` in `niderlands-3bd21`. It was
+recovered from the deployed source; the handler logic is unchanged, with an explicit
+Niderlands Firestore app and the dedicated BT runtime service account. The old
+`blackout-alerts-cache/current` document is retained as a rollback copy and is
+not used by the current handler. Since version 1.6.0, the desktop uses
+`BTGetAirAlerts`. The old `getAirAlerts` URL remains available for older builds.
+Both handlers share the same Firestore cache and lease, so client versions do not
+create separate upstream polling loops.
+
+Deploy the new alert function independently; do not delete the old one:
+
+```powershell
+gcloud functions deploy BTGetAirAlerts --gen2 --region=europe-west1 --project=niderlands-3bd21 --runtime=nodejs22 --entry-point=BTGetAirAlerts --source=firebase/air-alerts --service-account=bt-backend@niderlands-3bd21.iam.gserviceaccount.com --trigger-http --allow-unauthenticated --set-secrets=ALERTS_IN_UA_TOKEN=ALERTS_IN_UA_TOKEN:latest --memory=256MiB --cpu=1 --timeout=30s --max-instances=3 --concurrency=40 --quiet
+```
+
+`tools/migrate_bt_caches.py` previews the four BT collection copies from Portfolio into Niderlands; `--execute` copies
+missing reports and verifies their fields. Cache documents may be refreshed only
+from a newer successful snapshot with an update-time precondition; originals are retained.
+Other collections in both shared projects are outside this migration.
 `BT_AIR_ALERTS_URL` optionally overrides this URL (empty disables the connection).
 Automatic polling is on by default and can be disabled independently in Updates;
 the manual refresh button remains available. The selected UID is sent as `?uid=...`.
@@ -46,7 +67,7 @@ Source: https://devs.alerts.in.ua/
 - API is not for critical infrastructure; source updates may be delayed.
   Unknown/stale data must never imply safety or all-clear.
 
-Only `functions:getAirAlerts` is deployed in the existing niderlands-3bd21 project.
+The alert handler is deployed independently as `BTGetAirAlerts`, alongside legacy `getAirAlerts` in niderlands-3bd21.
 The provider token is bound through Secret Manager `ALERTS_IN_UA_TOKEN`;
 the local token file is never bundled with the executable.
 

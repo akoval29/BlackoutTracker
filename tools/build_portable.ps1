@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read application version' }
 # Build a clean portable payload separately; never package or delete the user's data folder.
 $stage = 'build\portable-staging'
 $assetArgs = @()
-foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-locations.json')) {
+foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-locations.json', 'power-regions.json', 'widget-readme.md')) {
     $assetArgs += @('--add-data', "${projectRoot}\assets\${file}:assets")
 }
 $assetArgs += @('--add-data', "${projectRoot}\assets\audio\registry.json:assets/audio")

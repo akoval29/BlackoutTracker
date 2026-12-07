@@ -29,6 +29,17 @@ class EventJournalTests(unittest.TestCase):
         self.assertEqual(restarted.observe(self.schedule(end=660), self.now), [])
         self.assertEqual(len(restarted.events), 1)
 
+    def test_same_queue_in_different_operators_has_separate_baselines(self):
+        first = dict(self.schedule(), operator='operator-a')
+        second = dict(self.schedule(end=720), operator='operator-b')
+        self.assertEqual(self.journal.observe(first, self.now), [])
+        self.assertEqual(self.journal.observe(second, self.now, first), [])
+        changed = dict(self.schedule(end=780), operator='operator-b')
+        events = self.journal.observe(changed, self.now)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]['operator'], 'operator-b')
+        self.assertEqual(self.journal.observe(first, self.now), [])
+
     def test_emergency_and_return_to_plan(self):
         self.assertEqual(self.journal.observe(self.schedule('emergency'), self.now)[0]['title'], 'Екстрені відключення')
         self.assertEqual(self.journal.observe(self.schedule('emergency'), self.now), [])
