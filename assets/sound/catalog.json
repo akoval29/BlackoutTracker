@@ -36,17 +36,6 @@
       "channels": 2
     },
     {
-      "id": "notification-40",
-      "label": "Імпульс",
-      "path": "pulse.mp3",
-      "durationSeconds": 1.254,
-      "sourceFilename": "freepalestine_loverespect-notification-sound-40-585531.mp3",
-      "sha256": "f8df8c007a7cb59bd3465f9edbc1fb922e564ef19f4e4309767b34759dea98bb",
-      "trimmedSourceFilename": "pulse - segment 1.mp3",
-      "sampleRate": 44100,
-      "channels": 2
-    },
-    {
       "id": "notification-41",
       "label": "Відлуння",
       "path": "echo.mp3",
@@ -144,17 +133,6 @@
       "trimmedSourceFilename": "melody - segment 1.mp3",
       "sampleRate": 44100,
       "channels": 2
-    },
-    {
-      "id": "pickup-3",
-      "label": "Нота",
-      "path": "note.mp3",
-      "durationSeconds": 1.071,
-      "sourceFilename": "yodguard-item-pickup-3-540193.mp3",
-      "sha256": "8a3c96cb0ed751fd2c8dca776e87a1e5e2a318a3a3e25a10ecab990a65f35af0",
-      "trimmedSourceFilename": "note - segment 1.mp3",
-      "sampleRate": 44100,
-      "channels": 2
     }
   ],
   "retiredPaths": [
@@ -163,6 +141,8 @@
     "collected-item.mp3",
     "pickup.mp3",
     "notification-34.mp3",
-    "pickup-3.mp3"
+    "pickup-3.mp3",
+    "pulse.mp3",
+    "note.mp3"
   ]
 }

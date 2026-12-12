@@ -3,7 +3,7 @@ import json
 import unittest
 from datetime import datetime
 from pathlib import Path
-from blackout_tracker.power_schedule import KYIV_TIMEZONE, parse_schedule_response, get_schedule_state, is_schedule_fresh, widget_color
+from blackout_tracker.power.schedule import KYIV_TIMEZONE, parse_schedule_response, get_schedule_state, is_schedule_fresh, widget_color
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,14 +46,14 @@ class ScheduleTests(unittest.TestCase):
             self.assertEqual(widget_color(self.schedule, self.at(25, hour)), '#f6ad55')
         self.assertIn('орієнтовний', get_schedule_state(self.schedule, self.at(25, 12))[0])
 
-    def test_emergency_alternates_every_fifteen_seconds_without_mutating_plan(self):
-        from blackout_tracker.power_schedule import emergency_widget_state
+    def test_emergency_notice_uses_six_seconds_and_plan_color_without_mutating_plan(self):
+        from blackout_tracker.power.schedule import emergency_widget_state
         self.schedule['days'][1]['status'] = 'emergency'
         original = copy.deepcopy(self.schedule)
         now = self.at(26, 8)
-        for elapsed in (0, 14.99, 30, 44.99):
-            self.assertEqual(emergency_widget_state(self.schedule, now, elapsed)[1], 'Екстрені')
-        for elapsed in (15, 29.99, 45):
+        for elapsed in (0, 5.99, 30, 35.99):
+            self.assertEqual(emergency_widget_state(self.schedule, now, elapsed)[1:], ('Екстрені', '#f87171'))
+        for elapsed in (6, 15, 29.99, 36):
             label, text, color = emergency_widget_state(self.schedule, now, elapsed)
             self.assertIn('Орієнтовно', label)
             self.assertEqual(text, '≈ 03:30:00')
@@ -62,8 +62,9 @@ class ScheduleTests(unittest.TestCase):
         self.assertIsNone(get_schedule_state(self.schedule, now)[1])
 
     def test_emergency_tentative_plan_without_next_event(self):
-        from blackout_tracker.power_schedule import emergency_widget_state
+        from blackout_tracker.power.schedule import emergency_widget_state
         self.schedule['days'] = [{'date': '2026-11-26', 'status': 'emergency', 'intervals': []}]
+        self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 0)[1:], ('Екстрені', '#5ee0af'))
         self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 15)[1], '≈ ∞')
 
     def test_stale(self):

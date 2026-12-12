@@ -3,8 +3,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import unittest
 from PySide6.QtWidgets import QApplication, QComboBox
 from blackout_tracker.ui.setup_dialog import SetupDialog
-from blackout_tracker.ui.settings_panel import SettingsPanel
-from blackout_tracker.settings import normalize_settings
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
+from blackout_tracker.core.settings import normalize_settings
 
 
 class SharedLocationTests(unittest.TestCase):
@@ -24,6 +24,7 @@ class SharedLocationTests(unittest.TestCase):
             values = {'alert_location_uid': setup.selected_location(), 'region': setup.selected_region(),
                       'operator': setup.operator_selector.currentData(), 'group': setup.queue_selector.currentData()}
             panel = SettingsPanel(normalize_settings(values, values['group']))
+            panel.ensure_page(0)
             self.assertEqual(panel.selected_location(), '255')
             self.assertEqual(panel.values()['group'], '2.1')
             self.assertEqual(panel.values()['region'], 'lutsk')

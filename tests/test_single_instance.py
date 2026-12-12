@@ -7,7 +7,7 @@ from unittest.mock import Mock
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
 
-from blackout_tracker.single_instance import ActivationServer, request_activation, server_name
+from blackout_tracker.platform_windows.single_instance import ActivationServer, request_activation, server_name
 
 
 class SingleInstanceTests(unittest.TestCase):

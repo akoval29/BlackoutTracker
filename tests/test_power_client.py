@@ -3,11 +3,11 @@ import unittest
 from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
-from blackout_tracker.power_client import parse_power, fetch_power
-from blackout_tracker.power_schedule import KYIV_TIMEZONE
-from blackout_tracker.power_regions import CATALOGUE, region_for_location, groups_for
-from blackout_tracker.alert_locations import children
-from blackout_tracker.settings import normalize_settings
+from blackout_tracker.power.client import parse_power, fetch_power
+from blackout_tracker.power.schedule import KYIV_TIMEZONE
+from blackout_tracker.power.regions import CATALOGUE, region_for_location, groups_for
+from blackout_tracker.alerts.locations import children
+from blackout_tracker.core.settings import normalize_settings
 
 
 class PowerTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class PowerTests(unittest.TestCase):
             self.parse()
 
     def test_scoped_request_has_no_api_key(self):
-        with patch('blackout_tracker.power_schedule.read_json', return_value=self.data) as read:
+        with patch('blackout_tracker.power.schedule.read_json', return_value=self.data) as read:
             fetch_power('6.1', 'kyiv-region')
         query = parse_qs(urlparse(read.call_args.args[0]).query)
         self.assertEqual(set(query), {'region', 'operator', 'queue'})

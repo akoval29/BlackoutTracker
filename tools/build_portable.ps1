@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $projectRoot
-$version = & .\.venv\Scripts\python.exe -c "from blackout_tracker.version import VERSION; print(VERSION)"
+$version = & .\.venv\Scripts\python.exe -c "from blackout_tracker.core.version import VERSION; print(VERSION)"
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read application version' }
 # Build a clean portable payload separately; never package or delete the user's data folder.
 $stage = 'build\portable-staging'
@@ -18,6 +18,32 @@ foreach ($language in @('ua', 'en', 'de')) {
 & .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --onedir --distpath $stage --specpath build --name BlackoutTracker --icon "${projectRoot}\assets\app-icon.ico" --collect-data tzdata @assetArgs main.py
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $payload = Join-Path $stage 'BlackoutTracker'
+# Widgets uses native Windows input and raster/SVG icons. Only these two
+# optional plugins pull PDF, Qt Quick and QML into the pinned Qt build.
+$unusedQt = @(
+    'plugins\imageformats\qpdf.dll', 'Qt6Pdf.dll',
+    'plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll',
+    'Qt6VirtualKeyboard.dll', 'Qt6Quick.dll', 'Qt6Qml.dll',
+    'Qt6QmlMeta.dll', 'Qt6QmlModels.dll', 'Qt6QmlWorkerScript.dll'
+)
+function Remove-UnusedQtFiles([string]$AppFolder) {
+    $directory = [IO.Path]::GetFullPath((Join-Path $AppFolder '_internal\PySide6'))
+    if (-not $directory.StartsWith($projectRoot + '\')) { throw 'Unexpected Qt directory' }
+    foreach ($name in $unusedQt) {
+        $file = [IO.Path]::GetFullPath((Join-Path $directory $name))
+        if (-not $file.StartsWith($directory + '\')) { throw 'Unexpected Qt file' }
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        $cursor = $file
+        while ($cursor -ne $projectRoot) {
+            if ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Linked Qt path: $cursor"
+            }
+            $cursor = Split-Path -Parent $cursor
+        }
+        Remove-Item -LiteralPath $file -Force
+    }
+}
+Remove-UnusedQtFiles (Join-Path $projectRoot $payload)
 Rename-Item -LiteralPath (Join-Path $payload 'BlackoutTracker.exe') -NewName 'Blackout tracker.exe'
 & .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --onefile --windowed --distpath 'build\updater-dist' --workpath 'build\updater-work' --specpath build --name Updater tools/portable_updater.py
 if ($LASTEXITCODE -ne 0) { throw 'Updater build failed' }
@@ -26,6 +52,8 @@ Copy-Item -LiteralPath 'README.txt' -Destination (Join-Path $payload 'README.txt
 & .\.venv\Scripts\python.exe tools/collect_licenses.py (Join-Path $payload 'licenses')
 if ($LASTEXITCODE -ne 0) { throw 'License collection failed' }
 Set-Content -LiteralPath (Join-Path $payload 'portable.flag') -Value 'portable'
+& .\.venv\Scripts\python.exe tools/check_portable_payload.py $payload
+if ($LASTEXITCODE -ne 0) { throw 'Portable self-test failed before installation' }
 New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
 Compress-Archive -Path $payload -DestinationPath "dist\BlackoutTracker-$version-win-x64.zip" -Force
 # Keep one local archive. A publishing workflow can create a stable-name alias
@@ -36,13 +64,29 @@ $executable = Join-Path $destination 'Blackout tracker.exe'
 $oldExecutable = Join-Path $destination 'BlackoutTracker.exe'
 $running = Get-Process -Name 'BlackoutTracker','Blackout tracker' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable -or $_.Path -eq $oldExecutable }
 if ($running) {
-    # The user requested automatic restart after local rebuilds.
-    # Only stop instances from this exact portable destination.
-    $running | Stop-Process -Force
-    $running | ForEach-Object { $_.WaitForExit() }
+    foreach ($instance in $running) {
+        if ($instance.HasExited) { continue }
+        $pipe = [IO.Pipes.NamedPipeClientStream]::new('.', "BlackoutTracker.BuildExit.$($instance.Id)", [IO.Pipes.PipeDirection]::InOut)
+        try {
+            $pipe.Connect(3000)
+            $command = [Text.Encoding]::ASCII.GetBytes("quit`n")
+            $pipe.Write($command, 0, $command.Length)
+            $pipe.Flush()
+            if (-not $instance.WaitForExit(60000)) {
+                throw 'BlackoutTracker is still busy. Installation cancelled without forcing exit.'
+            }
+        } catch [TimeoutException] {
+            Write-Warning 'No shutdown channel. Please use Exit in the BlackoutTracker tray menu.'
+            if (-not $instance.WaitForExit(90000)) { throw 'Previous instance still running. No files replaced.' }
+        } finally {
+            $pipe.Dispose()
+        }
+        Write-Output "BlackoutTracker exited normally (PID $($instance.Id))."
+    }
 }
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
 Get-ChildItem -LiteralPath $payload -Force | Copy-Item -Destination $destination -Recurse -Force
+Remove-UnusedQtFiles $destination
 # Remove only the three retired sounds from an existing portable installation.
 $resolvedDestination = [IO.Path]::GetFullPath($destination)
 foreach ($legacyName in @('siren.wav', 'blackout_in_5.wav', 'blackout_in_10.wav')) {

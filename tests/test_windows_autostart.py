@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import MagicMock, patch
-import blackout_tracker.windows_autostart as autostart
+import blackout_tracker.platform_windows.autostart as autostart
 
 
 class AutostartTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class AutostartTests(unittest.TestCase):
         from pathlib import Path
         with patch.object(autostart.sys, 'frozen', False, create=True):
             command = autostart.startup_command()
-            entry_point = Path(autostart.__file__).resolve().parent.parent / 'main.py'
+            entry_point = Path(autostart.__file__).resolve().parents[2] / 'main.py'
             self.assertTrue(entry_point.is_file())
             self.assertIn(str(entry_point), command)
             self.assertTrue(command.endswith('--autostart'))

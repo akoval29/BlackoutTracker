@@ -1,10 +1,11 @@
 """Build the location page controls and signal connections."""
+from blackout_tracker.ui.theme import SETTINGS_HINT_STYLE, SETTINGS_CAPTION_STYLE
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy
-from blackout_tracker.ui.side_selector import SideSelector
-from blackout_tracker.power_regions import DEFAULT_REGION, groups_for
-from blackout_tracker.ui.location_selection import LOCATION_LABELS
-from blackout_tracker.ui.air_alert_card import AirAlertCard
+from blackout_tracker.ui.components.side_selector import SideSelector
+from blackout_tracker.power.regions import DEFAULT_REGION, groups_for
+from blackout_tracker.ui.components.location_selection import LOCATION_LABELS
+from blackout_tracker.ui.widgets.air_alert_card import AirAlertCard
 from blackout_tracker.ui.settings_pages.page_layout import section, footer
 
 def build_location_page(self):
@@ -24,7 +25,7 @@ def build_location_page(self):
     layout = alerts_column
     location_hint = QLabel('Спільна локація для тривог і графіків. Район та громада уточнюють територію тривог.')
     location_hint.setWordWrap(True)
-    location_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    location_hint.setStyleSheet(SETTINGS_HINT_STYLE)
     self.location_selectors = []
     def location_field(body, selector):
         field = QVBoxLayout()
@@ -51,7 +52,7 @@ def build_location_page(self):
     self.air_alert_card = AirAlertCard()
     self.location_note = self.air_alert_card.details
     self.location_note.setWordWrap(True)
-    self.location_note.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    self.location_note.setStyleSheet(SETTINGS_HINT_STYLE)
     layout.addWidget(self.air_alert_card)
     self.region_selector = self.location_selectors[0]
     self._power_region = None
@@ -72,11 +73,11 @@ def build_location_page(self):
     layout.addWidget(self.power_coverage_note)
     queue_hint = QLabel('Оберіть чергу для вашої адреси. Її можна дізнатися у постачальника електроенергії.')
     queue_hint.setWordWrap(True)
-    queue_hint.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    queue_hint.setStyleSheet(SETTINGS_HINT_STYLE)
     layout.addWidget(queue_hint)
     layout = location_layout
     privacy_note = QLabel('Інформація про ваше місце знаходження є конфіденційною.')
     privacy_note.setWordWrap(True)
-    privacy_note.setStyleSheet('color: #c0ccdc; font-size: 11px;')
+    privacy_note.setStyleSheet(SETTINGS_CAPTION_STYLE)
     footer(layout, privacy_note)
 

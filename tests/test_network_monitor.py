@@ -7,10 +7,10 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QFont, QFontDatabase
-from blackout_tracker.network_monitor import NetworkMonitor, classify
+from blackout_tracker.services.network_monitor import NetworkMonitor, classify
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.theme import APP_STYLESHEET
-from blackout_tracker.settings import load_settings, normalize_settings
+from blackout_tracker.core.settings import load_settings, normalize_settings
 
 
 class NetworkTests(unittest.TestCase):
@@ -107,9 +107,9 @@ class NetworkTests(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / 'settings.json').write_text('{}', encoding='utf-8')
         with patch.object(MainWindow, 'refresh'), patch.object(NetworkMonitor, 'start'), \
-                patch('blackout_tracker.notification_audio.AudioPlayer.enqueue'), \
+                patch('blackout_tracker.audio.player.AudioPlayer.enqueue'), \
                 patch.object(NetworkMonitor, 'refresh') as refresh, \
-                patch('blackout_tracker.air_alerts_client.AirAlertsClient.refresh'):
+                patch('blackout_tracker.alerts.client.AirAlertsClient.refresh'):
             window = MainWindow(folder, '6.1')
             try:
                 window.show()

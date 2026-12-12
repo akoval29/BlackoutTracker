@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from blackout_tracker.ui.main_window import MainWindow
-from blackout_tracker.settings import load_settings
+from blackout_tracker.core.settings import load_settings
 
 
 class WindowInteractionTests(unittest.TestCase):
@@ -20,6 +20,7 @@ class WindowInteractionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch.object(MainWindow, 'update_air_alerts'):
             window = MainWindow(Path(directory), '6.1')
             try:
+                window.settings_panel.ensure_page(3)
                 selector = window.settings_panel.audio_intro
                 for intro in ('harp', 'none', 'attention', 'message'):
                     selector.setCurrentIndex(selector.findData(intro))
@@ -27,6 +28,35 @@ class WindowInteractionTests(unittest.TestCase):
                     self.assertEqual(load_settings(Path(directory) / 'settings.json', '6.1')['audio_intro'], intro)
             finally:
                 window.audio_player.stop()
+                window.hide()
+                window.overlay.hide()
+                window.tray.hide()
+                window.deleteLater()
+
+    def test_header_separates_minimize_and_exit(self):
+        with (tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'),
+              patch('blackout_tracker.ui.main_window.QSystemTrayIcon.isSystemTrayAvailable', return_value=True),
+              patch.object(QApplication, 'quit') as quit_app):
+            window = MainWindow(Path(directory), '6.1')
+            try:
+                window.reveal_compact()
+                window.panel_animation.setCurrentTime(window.panel_animation.duration())
+                self.assertLess(window.minimize_button.geometry().right(), window.expand_button.x())
+                self.assertLess(window.expand_button.geometry().right(), window.exit_button.x())
+                self.assertEqual(window.expand_button.y(), window.exit_button.y())
+                QTest.mouseClick(window.minimize_button, Qt.MouseButton.LeftButton)
+                window.panel_animation.setCurrentTime(window.panel_animation.duration())
+                self.assertTrue(window.isHidden())
+                self.assertFalse(window.quitting)
+                quit_app.assert_not_called()
+                window.reveal_compact()
+                window.panel_animation.setCurrentTime(window.panel_animation.duration())
+                QTest.mouseClick(window.exit_button, Qt.MouseButton.LeftButton)
+                self.assertTrue(window.quitting)
+                self.assertTrue(window.isHidden())
+                self.assertFalse(window.tick_timer.isActive())
+                quit_app.assert_called_once()
+            finally:
                 window.hide()
                 window.overlay.hide()
                 window.tray.hide()
@@ -99,6 +129,7 @@ class WindowInteractionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):
             window = MainWindow(Path(directory), '6.1')
             try:
+                window.settings_panel.ensure_page(1)
                 selector = window.settings_panel.widget_display
                 selector.setCurrentIndex(selector.findData('taskbar'))
                 self.assertTrue(window.taskbar_timer.enabled)
@@ -169,6 +200,7 @@ class WindowInteractionTests(unittest.TestCase):
                 first = MainWindow(Path(directory), '6.1')
                 windows.append(first)
                 first.save_overlay_coordinates(120, 100)
+                first.settings_panel.ensure_page(1)
                 first.settings_panel.widget_scale.setValue(150)
                 first.settings_panel.widget_style.setCurrentIndex(first.settings_panel.widget_style.findData('capsule'))
                 self.assertEqual(first.overlay.widget_style, 'capsule')
@@ -182,6 +214,7 @@ class WindowInteractionTests(unittest.TestCase):
                 self.assertEqual(second.preferences['overlay_scale'], 150)
                 self.assertEqual(second.preferences['overlay_style'], 'capsule')
                 self.assertEqual(second.overlay.widget_style, 'capsule')
+                second.settings_panel.ensure_page(1)
                 self.assertEqual(second.settings_panel.widget_scale.value(), 150)
                 self.assertEqual(second.overlay.pos(), QPoint(120, 100))
                 self.assertEqual(second.settings_panel.position.currentIndex(), -1)
@@ -198,7 +231,7 @@ class WindowInteractionTests(unittest.TestCase):
                     window.deleteLater()
 
     def test_audio_temporarily_reveals_widget_and_restores_preferences(self):
-        from blackout_tracker.notification_audio import AudioPlayer
+        from blackout_tracker.audio.player import AudioPlayer
         # Other UI tests can leave previews queued on the shared player.
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), \
                 patch('blackout_tracker.ui.main_window.get_player', return_value=AudioPlayer()):
@@ -250,16 +283,24 @@ class WindowInteractionTests(unittest.TestCase):
                 QTest.mouseClick(window.countdown, Qt.MouseButton.LeftButton)
                 self.assertTrue(window.expanded)
                 window.panel_animation.setCurrentTime(260)
-                self.assertEqual(window.expand_button.text(), 'Згорнути')
-                self.assertEqual(window.expand_button.toolTip(), 'Згорнути вікно вниз')
-                for widget in (window.chart, window.update_status_label, window.main_panel):
+                self.assertTrue(window.expand_button.expanded)
+                self.assertEqual(window.expand_button.toolTip(), 'Згорнути графік')
+                for widget in (window.chart, window.update_status_label, window.main_panel, window.details.viewport()):
                     QTest.mouseClick(widget, Qt.MouseButton.LeftButton, pos=QPoint(1, 1))
+                    self.assertFalse(window.expanded)
+                    window.panel_animation.setCurrentTime(260)
+                    QTest.mouseClick(window.compact_air_alert, Qt.MouseButton.LeftButton)
                     self.assertTrue(window.expanded)
+                    window.panel_animation.setCurrentTime(260)
+                QTest.mouseClick(window.main_panel, Qt.MouseButton.RightButton)
+                QTest.mousePress(window.main_panel, Qt.MouseButton.LeftButton, pos=QPoint(10, 10))
+                QTest.mouseRelease(window.main_panel, Qt.MouseButton.LeftButton, pos=QPoint(100, 10))
+                self.assertTrue(window.expanded)
                 QTest.mouseClick(window.expand_button, Qt.MouseButton.LeftButton)
                 self.assertFalse(window.expanded)
                 window.panel_animation.setCurrentTime(260)
-                self.assertEqual(window.expand_button.text(), 'Показати графік')
-                self.assertEqual(window.expand_button.toolTip(), 'Розгорнути графік вгору')
+                self.assertFalse(window.expand_button.expanded)
+                self.assertEqual(window.expand_button.toolTip(), 'Показати графік')
                 QTest.mouseClick(window.expand_button, Qt.MouseButton.LeftButton)
                 self.assertTrue(window.expanded)
                 window.panel_animation.setCurrentTime(260)
@@ -287,7 +328,8 @@ class WindowInteractionTests(unittest.TestCase):
                 self.assertTrue(window.details.isHidden())
                 self.assertTrue(window.overlay.isVisible())
                 self.assertEqual(window.preferences['overlay_position'], 'bottom')
-                window.widget_button.click()
+                QTest.mouseClick(window.widget_button, Qt.MouseButton.LeftButton)
+                self.assertFalse(window.expanded)
                 self.assertFalse(window.overlay.isVisible())
                 self.assertFalse(load_settings(Path(directory) / 'settings.json', '6.1')['overlay_enabled'])
                 window.widget_button.click()
@@ -296,6 +338,7 @@ class WindowInteractionTests(unittest.TestCase):
                 self.assertTrue(window.overlay.isVisible())
                 window.overlay.hide()
                 window.dismiss_overlay()
+                window.settings_panel.ensure_page(1)
                 window.settings_panel.position.setCurrentIndex(0)
                 self.assertTrue(window.overlay.isVisible())
                 self.assertEqual(load_settings(Path(directory) / 'settings.json', '6.1')['overlay_position'], window.settings_panel.position.currentData())

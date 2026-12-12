@@ -8,8 +8,8 @@ from PySide6.QtTest import QTest
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.setup_dialog import SetupDialog
 from blackout_tracker.ui.theme import APP_STYLESHEET
-from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES
-from blackout_tracker.power_schedule import parse_schedule_response
+from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES
+from blackout_tracker.power.schedule import parse_schedule_response
 
 app = QApplication([])
 QFontDatabase.addApplicationFont('C:/Windows/Fonts/segoeui.ttf')
@@ -19,8 +19,8 @@ folder = Path('build/ui-check')
 folder.mkdir(parents=True, exist_ok=True)
 (folder / 'settings.json').write_text('{}', encoding='utf-8')
 with patch.object(MainWindow, 'refresh'), \
-        patch('blackout_tracker.air_alerts_client.AirAlertsClient.start'), \
-        patch('blackout_tracker.network_monitor.NetworkMonitor.start'), \
+        patch('blackout_tracker.alerts.client.AirAlertsClient.start'), \
+        patch('blackout_tracker.services.network_monitor.NetworkMonitor.start'), \
         patch('blackout_tracker.ui.main_window.play_message'):
     window = MainWindow(folder, '6.1')
     initial_schedule = parse_schedule_response(json.loads(Path('tests/fixtures/kyiv-region.json').read_text(encoding='utf-8')), '6.1')
@@ -43,7 +43,8 @@ with patch.object(MainWindow, 'refresh'), \
     window.expand_button.click()
     assert not window.expanded
     assert '6.1' in window.subtitle.text()
-    assert 'Перевірено' in window.update_status_label.text()
+    assert window.schedule is initial_schedule
+    assert window.update_status_label.text().startswith('Графік від ')
     assert 'GitHub' not in window.update_status_label.text()
     setup = SetupDialog('6.1')
     setup.show()
@@ -53,7 +54,7 @@ with patch.object(MainWindow, 'refresh'), \
     setup.queue_selector.setCurrentText('2.2')
     assert setup.queue_selector.currentText() == '2.2'
     from datetime import datetime
-    from blackout_tracker.power_schedule import KYIV_TIMEZONE
+    from blackout_tracker.power.schedule import KYIV_TIMEZONE
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     QTest.qWait(300)
@@ -66,6 +67,8 @@ with patch.object(MainWindow, 'refresh'), \
         assert window.main_panel.geometry().bottomRight() == fixed_panel.bottomRight()
         assert window.drawer_clip.geometry().right() + 1 == window.main_panel.x()
     settings = window.settings_panel
+    settings.ensure_page(1)
+    settings.ensure_page(3)
     assert settings.topmost.isChecked()
     assert window.drawer_clip.height() == window.main_panel.height()
     assert settings.window() == window

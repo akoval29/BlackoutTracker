@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QCheckBox, QMenu
-from blackout_tracker.update_controller import UpdateController
+from blackout_tracker.controllers.update_controller import UpdateController
 from blackout_tracker.ui.main_window import MainWindow
 
 
@@ -36,9 +36,9 @@ class RecoveryTests(unittest.TestCase):
         self.window = FakeWindow()
         self.controller = UpdateController(self.window)
         self.controller.supported = True
-        self.factory = patch('blackout_tracker.update_controller.UpdateWorker').start()
+        self.factory = patch('blackout_tracker.controllers.update_controller.UpdateWorker').start()
         self.factory.return_value.release = None
-        self.clock = patch('blackout_tracker.update_controller.time.monotonic', return_value=100).start()
+        self.clock = patch('blackout_tracker.controllers.update_controller.time.monotonic', return_value=100).start()
 
     def tearDown(self):
         self.controller.timer.stop()

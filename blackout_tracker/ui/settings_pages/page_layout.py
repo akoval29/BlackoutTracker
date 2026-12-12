@@ -1,9 +1,12 @@
 """Shared layout primitives for settings pages."""
-from blackout_tracker.ui.styled_button import StyledButton as QPushButton
+from blackout_tracker.ui.theme import SETTINGS_CAPTION_STYLE
+from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
 from blackout_tracker.ui.theme import DIVIDER_COLOR, GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QFrame, QSizePolicy, QButtonGroup, QScrollArea
-from blackout_tracker.ui.side_selector import direction_icon
+from blackout_tracker.ui.components.side_selector import direction_icon
+
+CONTROL_HEADING_STYLE = 'color: #86e9cf; font-size: 14px; font-weight: 600;'
 
 def section(self, name, order):
     card = QFrame()
@@ -14,10 +17,19 @@ def section(self, name, order):
     card_layout.setSpacing(10)
     if order not in (0, 4):
         header = QHBoxLayout()
+        header.setSpacing(8)
         label = QLabel(name)
-        label.setStyleSheet('color: #e4edf9; font-size: 14px; font-weight: 600;')
+        label.setStyleSheet(CONTROL_HEADING_STYLE if order in (1, 2, 3, 5, 6)
+                           else 'color: #e4edf9; font-size: 14px; font-weight: 600;')
+        if order in (1, 2, 3, 5, 6):
+            label.setMinimumHeight(30)
         header.addWidget(label)
         card_layout.addLayout(header)
+        if order in (1, 2, 3, 5, 6):
+            divider = QFrame()
+            divider.setFixedHeight(1)
+            divider.setStyleSheet(GRADIENT_DIVIDER_STYLE)
+            card_layout.addWidget(divider)
         self.section_headers[order] = header
     scroll = QScrollArea()
     scroll.setWidgetResizable(True)
@@ -39,7 +51,7 @@ def section(self, name, order):
     card_layout.addWidget(scroll, 1)
     self.section_scrolls[order] = scroll
     self.section_cards[order] = card
-    self.root_layout.addWidget(card, 1)
+    self.root_layout.insertWidget(self.root_layout.indexOf(self.error), card, 1)
     card.setVisible(order == self.tabs.currentIndex())
     return body
 
@@ -50,7 +62,7 @@ def footer(body, *widgets):
     line.setStyleSheet(GRADIENT_DIVIDER_STYLE)
     body.addWidget(line)
     for widget in widgets:
-        widget.setStyleSheet('color: #c0ccdc; font-size: 11px;')
+        widget.setStyleSheet(SETTINGS_CAPTION_STYLE)
         body.addWidget(widget)
 
 def group(body, title, help_text=None):
@@ -129,28 +141,3 @@ def inline_choices(self, body, selector, titles=None, directions=False):
     sync()
     body.addLayout(grid)
     return buttons, sync
-
-def update_group(title):
-    frame = QFrame()
-    frame.setObjectName('updateGroup')
-    frame.setStyleSheet('#updateGroup { background: #2b394c; border: 1px solid #4a607c; border-radius: 8px; }')
-    body = QVBoxLayout(frame)
-    body.setContentsMargins(12, 12, 12, 12)
-    body.setSpacing(10)
-    body.setAlignment(Qt.AlignmentFlag.AlignTop)
-    group(body, title)
-    return frame, body
-
-def update_action(body, button):
-    body.addStretch(1)
-    button.setMinimumHeight(34)
-    button.setStyleSheet('QPushButton { font-size: 12px; padding: 6px 12px; }')
-    body.addWidget(button)
-
-def last_update_label():
-    label = QLabel()
-    label.setTextFormat(Qt.TextFormat.RichText)
-    label.setWordWrap(True)
-    label.setContentsMargins(0, 6, 0, 8)
-    return label
-

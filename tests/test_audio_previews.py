@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.notification_audio import AudioPlayer
-from blackout_tracker.settings import normalize_settings
-from blackout_tracker.ui.settings_panel import SettingsPanel
+from blackout_tracker.audio.player import AudioPlayer
+from blackout_tracker.core.settings import normalize_settings
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
 from tests.test_notification_audio import FakePlayer, FakeOutput
 
 
@@ -18,11 +18,12 @@ class PreviewTests(unittest.TestCase):
     def setUp(self):
         self.player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
         self.patches = [patch(module + '.get_player', return_value=self.player) for module in
-                        ('blackout_tracker.notification_audio', 'blackout_tracker.air_alert_audio',
-                         'blackout_tracker.ui.settings_panel')]
+                        ('blackout_tracker.audio.player', 'blackout_tracker.alerts.audio',
+                         'blackout_tracker.ui.panels.settings_panel')]
         for item in self.patches:
             item.start()
         self.panel = SettingsPanel(normalize_settings({}))
+        self.panel.ensure_page(3)
 
     def tearDown(self):
         self.player.stop()

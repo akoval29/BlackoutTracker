@@ -3,8 +3,8 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-from blackout_tracker.air_alerts import AirAlertsState, display_state
-from blackout_tracker.alert_locations import children
+from blackout_tracker.alerts.state import AirAlertsState, display_state
+from blackout_tracker.alerts.locations import children
 
 NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc).timestamp()
 
@@ -98,7 +98,7 @@ class AirAlertsTests(unittest.TestCase):
     def test_client_blocks_provider_and_handles_rate_limits(self):
         from PySide6.QtWidgets import QApplication
         from PySide6.QtNetwork import QNetworkReply
-        from blackout_tracker.air_alerts_client import AirAlertsClient
+        from blackout_tracker.alerts.client import AirAlertsClient
         from unittest.mock import Mock
         app = QApplication.instance() or QApplication([])
         client = AirAlertsClient('https://api.alerts.in.ua/v1/alerts/active.json')
@@ -112,7 +112,7 @@ class AirAlertsTests(unittest.TestCase):
         reply.rawHeader.return_value = b'120'
         reply.error.return_value = QNetworkReply.NetworkError.UnknownContentError
         client.reply = reply
-        with patch('blackout_tracker.air_alerts_client.time.monotonic', return_value=100):
+        with patch('blackout_tracker.alerts.client.time.monotonic', return_value=100):
             client.finished()
             self.assertEqual(client.retry_at, 220)
         self.assertIsNone(received[-1])
@@ -120,9 +120,10 @@ class AirAlertsTests(unittest.TestCase):
         client.deleteLater()
 
     def test_automatic_updates_preference_roundtrip(self):
-        from blackout_tracker.settings import normalize_settings
-        from blackout_tracker.ui.settings_panel import SettingsPanel
+        from blackout_tracker.core.settings import normalize_settings
+        from blackout_tracker.ui.panels.settings_panel import SettingsPanel
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
         try:
             self.assertTrue(panel.auto_alert_updates.isChecked())
             self.assertTrue(panel.alert_update_button.isEnabled())
@@ -145,7 +146,7 @@ class AirAlertsTests(unittest.TestCase):
         import gzip
         from unittest.mock import Mock
         from PySide6.QtNetwork import QNetworkReply
-        from blackout_tracker.air_alerts_client import AirAlertsClient
+        from blackout_tracker.alerts.client import AirAlertsClient
         client = AirAlertsClient('https://example.test/alerts')
         client.select('255')
         client.request_uid = '255'
@@ -184,7 +185,7 @@ class AirAlertsTests(unittest.TestCase):
 
     def test_304_without_cached_body_cannot_create_clear(self):
         from unittest.mock import Mock
-        from blackout_tracker.air_alerts_client import AirAlertsClient
+        from blackout_tracker.alerts.client import AirAlertsClient
         client = AirAlertsClient()
         client.uid = client.request_uid = '255'
         received = []
@@ -198,21 +199,26 @@ class AirAlertsTests(unittest.TestCase):
     def test_ui_transitions_and_audio_use_existing_preferences(self):
         from PySide6.QtWidgets import QApplication
         from blackout_tracker.ui.main_window import MainWindow
-        from blackout_tracker.ui.settings_panel import SettingsPanel
-        from blackout_tracker.settings import normalize_settings
+        from blackout_tracker.ui.panels.settings_panel import SettingsPanel
+        from blackout_tracker.core.settings import normalize_settings
         from unittest.mock import Mock
         app = QApplication.instance() or QApplication([])
         owner = Mock()
         owner.preferences = normalize_settings({'alert_location_uid': '255'})
         owner.air_state = AirAlertsState()
-        from blackout_tracker.air_alert_audio import AirAlertAudio
+        from blackout_tracker.alerts.audio import AirAlertAudio
         player = Mock()
+        from blackout_tracker.services.text_notifications import ThreatChanges
+        from blackout_tracker.audio.events import AirDataSounds
+        owner.threat_changes = ThreatChanges()
+        owner.air_data_sounds = AirDataSounds()
         owner.air_audio = AirAlertAudio(player)
         owner.preferences.update(notify_air_raid=True, notify_all_clear=True)
         owner.air_client.endpoint = 'https://example.test/getAirAlerts'
         owner.settings_panel = SettingsPanel(owner.preferences)
+        owner.settings_panel.ensure_page(0)
         try:
-            with patch('blackout_tracker.air_alerts.datetime', wraps=datetime) as date:
+            with patch('blackout_tracker.alerts.state.datetime', wraps=datetime) as date:
                 date.now.return_value = datetime.fromtimestamp(NOW, timezone.utc)
                 for data in (snapshot('255'), snapshot('255'), None, snapshot(stale=True), snapshot()):
                     owner.air_payload = data

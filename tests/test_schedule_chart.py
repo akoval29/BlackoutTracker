@@ -2,8 +2,9 @@ import os
 import unittest
 from datetime import datetime
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-from PySide6.QtWidgets import QApplication
-from blackout_tracker.ui.schedule_chart import day_segments, ScheduleChart, ScheduleIntervalBlock
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel
+from blackout_tracker.ui.widgets.schedule_chart import day_segments, ScheduleChart, ScheduleIntervalBlock
 
 
 class SegmentTests(unittest.TestCase):
@@ -37,6 +38,26 @@ class ScheduleWaveTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_publication_time_above_intervals_and_below_emergency_notice(self):
+        chart = ScheduleChart()
+        self.addCleanup(chart.deleteLater)
+        now = datetime(2026, 11, 26, 12)
+        for status, index in [('scheduled', 0), ('emergency', 1), ('scheduled', 0)]:
+            schedule = {'updated': '2026-11-26T09:15:00Z', 'days': [
+                {'date': '2026-11-26', 'status': status, 'intervals': [[420, 690, 'off']]}]}
+            chart.set_schedule(schedule, now)
+            layout = chart.body.itemAt(0).widget().layout()
+            label = chart.update_status_label
+            self.assertEqual(layout.indexOf(label), index)
+            self.assertEqual(layout.count(), index + 2)
+            if index:
+                self.assertIn('ЕКСТРЕНІ', layout.itemAt(0).widget().text())
+            self.assertEqual(label.text(), 'Графік від 26.11 11:15')
+            self.assertFalse(label.isHidden())
+            del schedule['updated']
+            chart.set_schedule(schedule, now)
+            self.assertTrue(label.isHidden())
+
     def test_emergency_plan_is_visible_and_returns_to_normal(self):
         chart = ScheduleChart()
         try:
@@ -47,8 +68,15 @@ class ScheduleWaveTests(unittest.TestCase):
             show('emergency')
             self.assertEqual(len(chart.today_blocks), 3)
             block = chart.today_blocks[0][0]
-            self.assertEqual(block.background.name(), '#303c4c')
+            self.assertEqual(block.background.name(), '#254b3e')
             self.assertIn('не гарантоване', block.accessibleName())
+            chart.resize(392, 230)
+            chart.show()
+            self.app.processEvents()
+            for interval, _, _ in chart.today_blocks:
+                QTest.mouseMove(interval, interval.rect().center())
+                self.assertEqual(interval.toolTip(), interval.accessibleName())
+                self.assertNotIn(interval.toolTip(), [label.text() for label in chart.findChildren(QLabel)])
             show('scheduled')
             self.assertEqual(chart.today_blocks[0][0].background.name(), '#254b3e')
         finally:
@@ -74,7 +102,9 @@ class ScheduleWaveTests(unittest.TestCase):
             self.assertTrue(all(block.elapsed_fraction == 0 for block in tomorrow))
             chart.set_schedule(schedule, datetime(2026, 11, 26, 19, 47))
             self.assertIs(chart.today_blocks[3][0], blocks[3])
-            self.assertEqual(chart.day_titles[0].text(), 'Сьогодні · 26.11.26 19:47')
+            labels = [label.text() for label in chart.findChildren(QLabel)]
+            self.assertFalse(any(text.startswith('Сьогодні') for text in labels))
+            self.assertIn('Завтра · 27.11.26', labels)
             chart.set_schedule(schedule, datetime(2026, 11, 26, 21, 0))
             self.assertEqual(blocks[3].elapsed_fraction, 1)
             self.assertEqual(blocks[4].elapsed_fraction, 0)

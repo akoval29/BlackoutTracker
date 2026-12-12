@@ -1,14 +1,14 @@
 import unittest
 from unittest.mock import Mock, patch
-from blackout_tracker.windows_topmost import restore_topmost
+from blackout_tracker.platform_windows.topmost import restore_topmost
 
 
 class TopmostTests(unittest.TestCase):
     def test_reasserts_z_order_even_if_native_flag_is_still_set(self):
         user32 = Mock()
         user32.GetWindowLongW.return_value = 0x00000008
-        with patch('blackout_tracker.windows_topmost.sys.platform', 'win32'), \
-                patch('blackout_tracker.windows_topmost.ctypes.WinDLL', return_value=user32, create=True):
+        with patch('blackout_tracker.platform_windows.topmost.sys.platform', 'win32'), \
+                patch('blackout_tracker.platform_windows.topmost.ctypes.WinDLL', return_value=user32, create=True):
             restore_topmost(123)
             restore_topmost(123)
         self.assertEqual(user32.SetWindowPos.call_count, 2)

@@ -3,8 +3,8 @@ import tempfile
 from pathlib import Path
 from datetime import datetime
 from unittest.mock import patch
-from blackout_tracker.event_journal import EventJournal
-from blackout_tracker.power_schedule import KYIV_TIMEZONE
+from blackout_tracker.services.event_journal import EventJournal
+from blackout_tracker.power.schedule import KYIV_TIMEZONE
 
 
 class EventJournalTests(unittest.TestCase):
@@ -69,7 +69,7 @@ class EventJournalTests(unittest.TestCase):
 
     def test_clear_failure_preserves_events(self):
         self.journal.observe(self.schedule('emergency'), self.now)
-        with patch('blackout_tracker.event_journal.save_json_atomic', side_effect=OSError):
+        with patch('blackout_tracker.services.event_journal.save_json_atomic', side_effect=OSError):
             self.assertFalse(self.journal.clear())
         self.assertEqual(len(self.journal.events), 1)
         self.assertTrue(self.journal.error)

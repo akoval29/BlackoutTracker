@@ -1,8 +1,8 @@
 """Main window geometry, expansion and drawer transitions."""
-from blackout_tracker.ui.panel_animation import arrange_reveal
+from blackout_tracker.ui.components.panel_animation import arrange_reveal
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.ui.side_selector import SideSelector
+from blackout_tracker.ui.components.side_selector import SideSelector
 
 class WindowLayoutMixin:
     """Behavior shared with MainWindow; uses its initialized widgets and state."""
@@ -142,6 +142,7 @@ class WindowLayoutMixin:
     def open_drawer_page(self, page):
         if page == self.settings_scroll:
             self.settings_panel.load(self.preferences)
+            self.settings_panel.ensure_page(self.settings_panel.tabs.currentIndex())
         elif page == self.journal_panel:
             self.journal_panel.refresh(self.event_journal)
         elif page == self.network_panel:

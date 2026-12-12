@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-from blackout_tracker import power_schedule as core
+import blackout_tracker.power.schedule as core
 
 
 class MonitorTests(unittest.TestCase):

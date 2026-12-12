@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.ui.countdown_widget import CountdownWidget
+from blackout_tracker.ui.widgets.countdown_widget import CountdownWidget
 from blackout_tracker.ui.theme import APP_STYLESHEET
 
 
@@ -18,7 +18,7 @@ class OverlayTests(unittest.TestCase):
             cls.app.setStyleSheet(APP_STYLESHEET)
 
     def test_emergency_text_fits_every_style(self):
-        from blackout_tracker.settings import WIDGET_STYLES
+        from blackout_tracker.core.settings import WIDGET_STYLES
         widget = CountdownWidget()
         try:
             for style in WIDGET_STYLES:
@@ -33,7 +33,7 @@ class OverlayTests(unittest.TestCase):
             widget.deleteLater()
 
     def test_notification_wraps_and_restores_countdown_in_every_style(self):
-        from blackout_tracker.settings import WIDGET_STYLES
+        from blackout_tracker.core.settings import WIDGET_STYLES
         widget = CountdownWidget()
         text = 'Увага! Повітряна тривога. Негайно пройдіть до найближчого укриття. ' * 3
         try:
@@ -55,7 +55,7 @@ class OverlayTests(unittest.TestCase):
             widget.deleteLater()
 
     def test_all_styles_scale_and_keep_custom_position(self):
-        from blackout_tracker.settings import WIDGET_STYLES
+        from blackout_tracker.core.settings import WIDGET_STYLES
         widget = CountdownWidget()
         try:
             for style in WIDGET_STYLES:
@@ -134,7 +134,7 @@ class OverlayTests(unittest.TestCase):
         widget = CountdownWidget()
         try:
             self.assertEqual(widget.topmost_timer.interval(), 300000)
-            with patch('blackout_tracker.ui.countdown_widget.restore_topmost') as restore:
+            with patch('blackout_tracker.ui.widgets.countdown_widget.restore_topmost') as restore:
                 widget.check_topmost()
                 restore.assert_not_called()
                 widget.present('Timer', '01:00:00', '#5ee0af')

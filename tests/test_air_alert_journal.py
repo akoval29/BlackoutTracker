@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 from datetime import datetime, timezone
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-from blackout_tracker.event_journal import EventJournal, event_summary
-from blackout_tracker.ui.event_journal_panel import EventJournalPanel
-from blackout_tracker.ui.air_alert_card import AirAlertCard
+from blackout_tracker.services.event_journal import EventJournal, event_summary
+from blackout_tracker.ui.panels.event_journal_panel import EventJournalPanel
+from blackout_tracker.ui.widgets.air_alert_card import AirAlertCard
 from PySide6.QtWidgets import QApplication
 
 

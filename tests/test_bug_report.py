@@ -6,10 +6,10 @@ import unittest
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.ui.bug_report_panel import BugReportPanel
+from blackout_tracker.ui.panels.bug_report_panel import BugReportPanel
 from blackout_tracker.ui.main_window import MainWindow
-from blackout_tracker.bug_report import collect_diagnostics
-from blackout_tracker.bug_report_client import validate_report
+from blackout_tracker.services.bug_report import collect_diagnostics
+from blackout_tracker.services.bug_report_client import validate_report
 
 
 class BugReportTests(unittest.TestCase):

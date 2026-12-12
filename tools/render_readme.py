@@ -12,10 +12,10 @@ from PySide6.QtCore import QRect
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.air_alerts_client import AirAlertsClient
-from blackout_tracker.alert_locations import LOCATIONS
-from blackout_tracker.power_regions import location_for_region
-from blackout_tracker.power_schedule import KYIV_TIMEZONE, parse_schedule_response
+from blackout_tracker.alerts.client import AirAlertsClient
+from blackout_tracker.alerts.locations import LOCATIONS
+from blackout_tracker.power.regions import location_for_region
+from blackout_tracker.power.schedule import KYIV_TIMEZONE, parse_schedule_response
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.theme import APP_STYLESHEET
 
@@ -34,11 +34,11 @@ def main():
     folder.mkdir(parents=True)
     with patch.object(MainWindow, 'refresh'), \
             patch.object(AirAlertsClient, 'start'), \
-            patch('blackout_tracker.ui.event_toast.EventToast.enqueue'), \
+            patch('blackout_tracker.services.toast_queue.EventToast.enqueue'), \
             patch('PySide6.QtGui.QScreen.availableGeometry', return_value=QRect(0, 0, 1600, 1000)), \
             patch('blackout_tracker.ui.main_window.QSystemTrayIcon.show'), \
             patch('blackout_tracker.ui.main_window.datetime', wraps=datetime) as clock, \
-            patch('blackout_tracker.air_alerts.datetime', wraps=datetime) as alert_clock:
+            patch('blackout_tracker.alerts.state.datetime', wraps=datetime) as alert_clock:
         clock.now.return_value = alert_clock.now.return_value = now
         (folder / 'settings.json').write_text(json.dumps({
             'region': 'kyiv-region', 'group': '6.1', 'alert_location_uid': uid,

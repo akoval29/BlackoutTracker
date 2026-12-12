@@ -6,10 +6,10 @@ from unittest.mock import patch, Mock
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.settings import normalize_settings
-from blackout_tracker.json_storage import save_json_atomic
+from blackout_tracker.core.settings import normalize_settings
+from blackout_tracker.core.json_storage import save_json_atomic
 from blackout_tracker.ui.main_window import MainWindow
-from blackout_tracker.ui.settings_panel import SettingsPanel
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
 
 
 class RefreshControlsTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class RefreshControlsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             save_json_atomic(folder / 'settings.json', dict(auto_schedule_updates=False, auto_alert_updates=False))
-            with patch('blackout_tracker.ui.main_window.ScheduleFetchWorker') as worker_type, \
+            with patch('blackout_tracker.controllers.schedule_controller.ScheduleFetchWorker') as worker_type, \
                     patch('blackout_tracker.ui.main_window.time.monotonic', return_value=100) as clock:
                 window = MainWindow(folder, '6.1')
                 worker_type.return_value.region = window.region
@@ -59,12 +59,12 @@ class RefreshControlsTests(unittest.TestCase):
                     self.app.processEvents()
 
     def test_alert_manual_request_after_auto_has_independent_cooldown(self):
-        from blackout_tracker.air_alerts_client import AirAlertsClient
+        from blackout_tracker.alerts.client import AirAlertsClient
         client = AirAlertsClient('https://example.com/alerts')
         client.select('255')
         client.network = Mock()
         try:
-            with patch('blackout_tracker.air_alerts_client.time.monotonic', return_value=100) as clock:
+            with patch('blackout_tracker.alerts.client.time.monotonic', return_value=100) as clock:
                 client.refresh()
                 self.assertEqual(client.network.get.call_count, 1)
                 client.reply = None
@@ -97,6 +97,7 @@ class RefreshControlsTests(unittest.TestCase):
 
     def test_fixed_frequency_and_roundtrip(self):
         panel = SettingsPanel(normalize_settings({'refresh_minutes': 1}))
+        panel.ensure_page(4)
         try:
             panel.auto_schedule_updates.setChecked(False)
             panel.load(normalize_settings(panel.values()))

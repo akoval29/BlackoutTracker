@@ -4,10 +4,10 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
-from blackout_tracker.ui.settings_panel import SettingsPanel
-from blackout_tracker.ui.side_selector import SideSelector
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
+from blackout_tracker.ui.components.side_selector import SideSelector
 from blackout_tracker.ui.theme import APP_STYLESHEET
-from blackout_tracker.settings import normalize_settings
+from blackout_tracker.core.settings import normalize_settings
 
 
 class SideSelectTests(unittest.TestCase):
@@ -25,6 +25,8 @@ class SideSelectTests(unittest.TestCase):
         owner.drawer_clip = QWidget(owner)
         owner.drawer_clip.setGeometry(0, 0, 300, 550)
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
+        panel.ensure_page(1)
         panel.setParent(owner.drawer_clip)
         # Inner page offsets (margins/scrolling) must not move the popup anchor.
         panel.setGeometry(25, -20, 360, 570)
@@ -49,6 +51,8 @@ class SideSelectTests(unittest.TestCase):
 
     def test_both_menus_open_left_and_apply_selection(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
+        panel.ensure_page(1)
         panel.resize(360, 560)
         panel.move(450, 0)
         panel.show()
@@ -80,6 +84,8 @@ class SideSelectTests(unittest.TestCase):
 
     def test_grid_height_and_click_toggle(self):
         panel = SettingsPanel(normalize_settings({'region': 'kyiv'}))
+        panel.ensure_page(0)
+        panel.ensure_page(1)
         panel.resize(360, 290)
         panel.move(450, 0)
         panel.show()
@@ -112,6 +118,8 @@ class SideSelectTests(unittest.TestCase):
 
     def test_position_grid_matches_screen_directions(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
+        panel.ensure_page(1)
         panel.resize(360, 530)
         panel.move(450, 0)
         panel.show()
@@ -135,6 +143,8 @@ class SideSelectTests(unittest.TestCase):
 
     def test_reveal_keeps_native_canvas_and_content_size_fixed(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
+        panel.ensure_page(1)
         panel.resize(360, 530)
         panel.move(450, 0)
         panel.show()

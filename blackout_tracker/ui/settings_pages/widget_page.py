@@ -1,20 +1,36 @@
 """Build the widget page controls and signal connections."""
-from blackout_tracker.ui.styled_button import StyledButton as QPushButton
+from blackout_tracker.ui.theme import SETTINGS_CAPTION_STYLE
+from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
 from blackout_tracker.ui.theme import WIDGET_SCALE_SLIDER_STYLE
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QLabel, QButtonGroup, QSlider
-from blackout_tracker.ui.side_selector import SideSelector
-from blackout_tracker.settings import WIDGET_STYLES
-from blackout_tracker.ui.collapsible_panel import CollapsiblePanel
-from blackout_tracker.ui.toggle_switch import ToggleSwitch
-from blackout_tracker.resources import ASSETS_DIRECTORY
-from blackout_tracker.ui.widget_style_preview import WidgetStylePreview, widget_style_snapshots
+from PySide6.QtWidgets import QGridLayout, QLabel, QButtonGroup, QSlider, QSizePolicy
+from blackout_tracker.ui.components.side_selector import SideSelector
+from blackout_tracker.core.settings import WIDGET_STYLES
+from blackout_tracker.ui.components.collapsible_panel import CollapsiblePanel
+from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
+from blackout_tracker.core.resources import ASSETS_DIRECTORY
+from blackout_tracker.ui.widgets.widget_style_preview import WidgetStylePreview, widget_style_snapshots
 from blackout_tracker.ui.settings_pages.page_layout import section, group, switch_row, inline_choices
 
 def build_widget_page(self):
     layout = section(self, 'Віджет', 1)
     widget_layout = layout
     widget_heading = self.section_headers[1]
+    widget_heading.setSpacing(8)
+    display_heading = widget_heading.itemAt(0).widget()
+    display_heading.setText('Режим показу')
+    self.widget_display = SideSelector('Показувати', self)
+    for title, key in [('Віджет', 'widget'), ('Кнопку на панелі завдань', 'taskbar'), ('Обидва варіанти', 'both')]:
+        self.widget_display.addItem(title, key)
+    self.widget_display_buttons, _ = inline_choices(
+        self, widget_heading, self.widget_display, ['Віджет', 'Панель завдань', 'Обидва варіанти'])
+    for index, button in enumerate(self.widget_display_buttons.buttons()):
+        button.setMinimumHeight(30)
+        button.setStyleSheet('QPushButton { font-size: 12px; padding: 4px 10px; }')
+        button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        button.setFixedWidth(button.sizeHint().width())
+        widget_heading.itemAt(1).layout().setColumnStretch(index, 0)
+    widget_heading.addSpacing(12)
     widget_heading.addStretch(1)
     self.widget_help_button = QPushButton('Довідка')
     self.widget_help_button.setCheckable(True)
@@ -32,14 +48,8 @@ def build_widget_page(self):
     layout.addWidget(self.widget_help)
     self.widget_help.set_expanded(False, animate=False)
     self.widget_help_button.toggled.connect(self.widget_help.set_expanded)
-    self.widget_toggle = ToggleSwitch('Увімкнути або вимкнути віджет')
+    widget_heading.addSpacing(6)
     widget_heading.addWidget(self.widget_toggle)
-    self.widget_display = SideSelector('Показувати', self)
-    for title, key in [('Віджет', 'widget'), ('Кнопку на панелі завдань', 'taskbar'), ('Обидва варіанти', 'both')]:
-        self.widget_display.addItem(title, key)
-    group(layout, 'Відображення')
-    self.widget_display_buttons, _ = inline_choices(self, 
-        layout, self.widget_display, ['Віджет', 'Панель завдань', 'Обидва варіанти'])
     self.widget_options = CollapsiblePanel()
     layout.addWidget(self.widget_options)
     layout = self.widget_options.body
@@ -76,6 +86,7 @@ def build_widget_page(self):
     self.widget_scale = QSlider(Qt.Orientation.Horizontal)
     self.widget_scale.setStyleSheet(WIDGET_SCALE_SLIDER_STYLE)
     self.widget_scale.setMinimumHeight(32)
+    self.widget_scale.setTracking(False)
     self.widget_scale.setRange(75, 200)
     self.widget_scale.setSingleStep(5)
     self.widget_scale.setPageStep(25)
@@ -87,7 +98,7 @@ def build_widget_page(self):
     self.position_buttons, self.sync_position_buttons = inline_choices(self, layout, self.position, directions=True)
     self.custom_position_note = QLabel('Довільна позиція — віджет переміщено вручну.')
     self.custom_position_note.setWordWrap(True)
-    self.custom_position_note.setStyleSheet('color: #c0ccdc; font-size: 11px;')
+    self.custom_position_note.setStyleSheet(SETTINGS_CAPTION_STYLE)
     layout.addWidget(self.custom_position_note)
     self.position.currentIndexChanged.connect(lambda index: self.custom_position_note.setVisible(index < 0))
     self.position.activated.connect(lambda _: self.position_requested.emit())

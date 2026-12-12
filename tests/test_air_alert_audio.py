@@ -3,9 +3,9 @@ os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 import unittest
 from unittest.mock import Mock
 from datetime import datetime, timezone
-from blackout_tracker.air_alert_audio import AirAlertAudio, scenario_fragments, configuration
-from blackout_tracker.notification_audio import message_paths
-from blackout_tracker.air_alerts import AirAlertsState
+from blackout_tracker.alerts.audio import AirAlertAudio, scenario_fragments, configuration
+from blackout_tracker.audio.player import message_paths
+from blackout_tracker.alerts.state import AirAlertsState
 from tests.test_air_alerts import snapshot, NOW
 
 class ModularAudioTests(unittest.TestCase):

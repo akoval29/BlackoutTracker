@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QApplication
 from PySide6.QtMultimedia import QMediaPlayer
-from blackout_tracker.notification_audio import AudioPlayer, AUDIO_DIRECTORY, load_registry, message_paths, play_warning, play_message
+from blackout_tracker.audio.player import AudioPlayer, AUDIO_DIRECTORY, load_registry, message_paths, play_warning, play_message
 
 class FakeOutput(QObject):
     pass
@@ -46,8 +46,8 @@ class AudioTests(unittest.TestCase):
             player.deleteLater()
 
     def test_messages_and_warning_previews_use_configured_pause(self):
-        from blackout_tracker.notification_audio import fragment_pause_ms
-        with patch('blackout_tracker.notification_audio.get_player') as get:
+        from blackout_tracker.audio.player import fragment_pause_ms
+        with patch('blackout_tracker.audio.player.get_player') as get:
             for language in ('ua', 'en', 'de'):
                 play_message('alert.air_raid', language)
                 get().enqueue.assert_called_with(message_paths('alert.air_raid', language), pause_ms=fragment_pause_ms(), with_intro=True, language=language)
@@ -55,7 +55,7 @@ class AudioTests(unittest.TestCase):
                 get().enqueue.assert_called_with(message_paths('power.outage_in_5_minutes', language), pause_ms=fragment_pause_ms(), with_intro=True, language=language)
 
     def test_silent_mode_never_queues_audio(self):
-        with patch('blackout_tracker.notification_audio.get_player') as player:
+        with patch('blackout_tracker.audio.player.get_player') as player:
             play_warning(5, 'none')
             play_message('alert.air_raid', 'none')
             player.assert_not_called()
@@ -149,7 +149,7 @@ class AudioTests(unittest.TestCase):
         player._finish(player._active); self.app.processEvents()
 
     def test_existing_warning_entry_point_uses_registry(self):
-        with patch('blackout_tracker.notification_audio.play_message') as play:
+        with patch('blackout_tracker.audio.player.play_message') as play:
             for minutes in (5, 10):
                 self.assertTrue(play_warning(minutes))
                 play.assert_called_with(f'power.outage_in_{minutes}_minutes', 'ua')
@@ -185,19 +185,20 @@ class IntroTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_catalog_and_settings(self):
-        from blackout_tracker.notification_audio import intro_options, intro_paths
-        from blackout_tracker.settings import normalize_settings
-        self.assertEqual(len(intro_options()), 16)
+        from blackout_tracker.audio.player import intro_options, intro_paths
+        from blackout_tracker.core.settings import normalize_settings
+        self.assertEqual(len(intro_options()), 14)
+        self.assertEqual(normalize_settings({})['audio_intro'], 'pop')
         for ident in intro_options():
             self.assertEqual(normalize_settings({'audio_intro': ident})['audio_intro'], ident)
             for path in intro_paths(ident):
                 self.assertTrue(path.is_file())
-        for invalid in ('missing', None, [], 5):
-            self.assertEqual(normalize_settings({'audio_intro': invalid})['audio_intro'], 'message')
+        for invalid in ('missing', 'pickup-3', 'notification-40', None, [], 5):
+            self.assertEqual(normalize_settings({'audio_intro': invalid})['audio_intro'], 'pop')
 
     def test_all_messages_and_scenarios_replace_attention_exactly_once(self):
-        from blackout_tracker.notification_audio import with_notification_intro, intro_paths
-        from blackout_tracker.air_alert_audio import configuration, scenario_fragments
+        from blackout_tracker.audio.player import with_notification_intro, intro_paths
+        from blackout_tracker.alerts.audio import configuration, scenario_fragments
         for language in ('ua', 'en', 'de'):
             attention = message_paths('common.attention', language, False)[0]
             sequences = [message_paths(ident, language) for ident, entry in load_registry()['messages'].items()
@@ -212,7 +213,7 @@ class IntroTests(unittest.TestCase):
         self.assertEqual(with_notification_intro([], 'harp', 'ua'), [])
 
     def test_intro_is_in_same_cancellable_sequence_and_only_body_completes(self):
-        from blackout_tracker.notification_audio import intro_paths
+        from blackout_tracker.audio.player import intro_paths
         player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
         player.intro_id = 'harp'
         complete = []
@@ -235,8 +236,8 @@ class IntroTests(unittest.TestCase):
             player.deleteLater()
 
     def test_preview_plays_only_chosen_sound_and_silent_mode_skips_it(self):
-        from blackout_tracker.notification_audio import play_intro, intro_paths
-        with patch('blackout_tracker.notification_audio.get_player') as get:
+        from blackout_tracker.audio.player import play_intro, intro_paths
+        with patch('blackout_tracker.audio.player.get_player') as get:
             play_intro('harp')
             self.assertEqual(get().enqueue.call_args.args[0], intro_paths('harp'))
             self.assertNotIn('with_intro', get().enqueue.call_args.kwargs)
@@ -251,7 +252,7 @@ class IntroPauseTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_only_intro_has_zero_pause_and_explicit_selection_overrides_player(self):
-        from blackout_tracker.notification_audio import intro_paths
+        from blackout_tracker.audio.player import intro_paths
         for intro in ('harp', 'attention', 'none'):
             player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
             player.intro_id = 'message'

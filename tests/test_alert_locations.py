@@ -2,9 +2,9 @@ import os
 import unittest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.alert_locations import LOCATIONS, children, location_path
-from blackout_tracker.settings import normalize_settings
-from blackout_tracker.ui.settings_panel import SettingsPanel
+from blackout_tracker.alerts.locations import LOCATIONS, children, location_path
+from blackout_tracker.core.settings import normalize_settings
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
 
 
 class LocationTests(unittest.TestCase):
@@ -24,6 +24,7 @@ class LocationTests(unittest.TestCase):
         app = QApplication.instance() or QApplication([])
         preferences = normalize_settings({'alert_location_uid': '255', 'region': 'kyiv'}, '42.1')
         panel = SettingsPanel(preferences)
+        panel.ensure_page(0)
         try:
             self.assertEqual(panel.selected_location(), '255')
             self.assertEqual(panel.values()['region'], 'lutsk')

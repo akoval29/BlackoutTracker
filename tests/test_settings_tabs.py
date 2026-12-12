@@ -5,15 +5,16 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication, QScrollArea, QLabel
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
-from blackout_tracker.settings import normalize_settings
-from blackout_tracker.ui.settings_panel import SettingsPanel
+from blackout_tracker.core.settings import normalize_settings
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
 
 
 class SettingsTabsTests(unittest.TestCase):
     def test_style_previews_select_save_and_reload_without_showing_overlays(self):
-        from blackout_tracker.settings import WIDGET_STYLES
-        from blackout_tracker.ui.countdown_widget import CountdownWidget
+        from blackout_tracker.core.settings import WIDGET_STYLES
+        from blackout_tracker.ui.widgets.countdown_widget import CountdownWidget
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(1)
         saved = []
         panel.saved.connect(saved.append)
         try:
@@ -34,6 +35,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_inline_widget_choices_preserve_custom_position_and_preferences(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(1)
         requested = []
         panel.position_requested.connect(lambda: requested.append(True))
         try:
@@ -60,7 +62,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_switch_supports_keyboard_mouse_and_disabled_state(self):
         from PySide6.QtTest import QTest
-        from blackout_tracker.ui.toggle_switch import ToggleSwitch
+        from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
         switch = ToggleSwitch('Поверх усіх вікон')
         switch.show()
         self.app.processEvents()
@@ -81,6 +83,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_toast_preferences_survive_reload(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(2)
         saved = []
         panel.saved.connect(saved.append)
         try:
@@ -106,6 +109,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_toast_switches_disable_content_without_losing_values(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(2)
         try:
             enabled, seconds = panel.toast_controls['schedule']
             seconds.setValue(15)
@@ -170,6 +174,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_widget_options_animate_and_preserve_values(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(4)
         panel.tabs.setCurrentIndex(1)
         panel.resize(700, 450)
         panel.show()
@@ -211,6 +216,9 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_wheel_over_inputs_scrolls_page_without_changing_preferences(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(1)
+        panel.ensure_page(2)
+        panel.ensure_page(3)
         panel.resize(700, 220)
         panel.show()
         saved = []
@@ -274,6 +282,13 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_all_tabs_scroll_only_overflow_and_keep_headings_fixed(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
+        panel.ensure_page(1)
+        panel.ensure_page(2)
+        panel.ensure_page(3)
+        panel.ensure_page(4)
+        panel.ensure_page(5)
+        panel.ensure_page(6)
         outer = QScrollArea()
         outer.setWidgetResizable(True)
         outer.setWidget(panel)
@@ -310,6 +325,7 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_audio_language_persists_and_previews_do_not_change_it(self):
         panel = SettingsPanel(normalize_settings({'audio_language': 'de'}))
+        panel.ensure_page(3)
         saved = []
         panel.saved.connect(saved.append)
         try:
@@ -325,7 +341,7 @@ class SettingsTabsTests(unittest.TestCase):
                 panel.audio_previews[5].click()
                 play.assert_called_with(5, 'en', intro_id=panel.audio_intro.currentData())
                 self.assertEqual(panel.values()['audio_language'], 'en')
-            with patch('blackout_tracker.ui.settings_panel.play_message') as play:
+            with patch('blackout_tracker.ui.panels.settings_panel.play_message') as play:
                 for ident, button in panel.message_previews.items():
                     button.click()
                     play.assert_called_with(ident, 'en', intro_id=panel.audio_intro.currentData())
@@ -336,9 +352,10 @@ class SettingsTabsTests(unittest.TestCase):
             panel.deleteLater()
 
     def test_new_sound_options_persist_and_use_registry_text(self):
-        from blackout_tracker.settings import SOUND_MESSAGES
-        from blackout_tracker.notification_audio import load_registry
+        from blackout_tracker.core.settings import SOUND_MESSAGES
+        from blackout_tracker.audio.player import load_registry
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(3)
         try:
             for checkbox in panel.sound_controls.values():
                 checkbox.setChecked(True)
@@ -358,13 +375,14 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_previews_use_current_intro_without_waiting_for_saved_preferences(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(3)
         try:
             for intro in ('harp', 'none', 'message', 'attention'):
                 panel.audio_intro.setCurrentIndex(panel.audio_intro.findData(intro))
-                with patch('blackout_tracker.ui.settings_panel.play_scenario') as play:
+                with patch('blackout_tracker.ui.panels.settings_panel.play_scenario') as play:
                     panel.preview_scenario('red_started')
                     play.assert_called_once_with('red_started', 'ua', (), intro_id=intro)
-                with patch('blackout_tracker.ui.settings_panel.play_message') as play:
+                with patch('blackout_tracker.ui.panels.settings_panel.play_message') as play:
                     panel.preview_message('app.updated')
                     play.assert_called_once_with('app.updated', 'ua', intro_id=intro)
                 with patch('blackout_tracker.ui.settings_pages.audio_page.play_warning') as play:
@@ -375,10 +393,11 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_intro_selection_preview_and_no_intro_persist(self):
         panel = SettingsPanel(normalize_settings({'audio_intro': 'harp'}))
+        panel.ensure_page(3)
         try:
-            self.assertEqual(panel.audio_intro.count(), 16)
+            self.assertEqual(panel.audio_intro.count(), 14)
             self.assertEqual(panel.audio_intro.currentData(), 'harp')
-            with patch('blackout_tracker.ui.settings_panel.play_intro') as play:
+            with patch('blackout_tracker.ui.panels.settings_panel.play_intro') as play:
                 panel.intro_preview.click()
                 play.assert_called_once_with('harp', 'ua')
             panel.audio_intro.setCurrentIndex(panel.audio_intro.findData('none'))
@@ -402,6 +421,9 @@ class SettingsTabsTests(unittest.TestCase):
 
     def test_silent_mode_disables_audio_controls_and_restores_language_mode(self):
         panel = SettingsPanel(normalize_settings({}))
+        panel.ensure_page(0)
+        panel.ensure_page(3)
+        panel.ensure_page(4)
         saved = []
         panel.saved.connect(saved.append)
         try:
@@ -422,8 +444,8 @@ class SettingsTabsTests(unittest.TestCase):
             self.assertTrue(all(button.isEnabled() for button in panel.audio_previews.values()))
             self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.auto_schedule_updates))
             self.assertTrue(panel.section_scrolls[4].isAncestorOf(panel.autostart))
-            self.assertEqual(panel.updates_grid.rowCount(), 2)
-            self.assertEqual(panel.updates_grid.columnCount(), 2)
+            self.assertEqual(panel.updates_grid.rowCount(), 4)
+            self.assertEqual(panel.updates_grid.columnCount(), 1)
             self.assertFalse(panel.section_scrolls[0].isAncestorOf(panel.auto_schedule_updates))
         finally:
             panel.deleteLater()

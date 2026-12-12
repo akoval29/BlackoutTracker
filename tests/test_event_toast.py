@@ -6,8 +6,8 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt, QRect, QEvent, QPointF
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
-from blackout_tracker.ui.event_toast import EventToast
-from blackout_tracker.settings import normalize_settings, TOAST_POSITIONS
+from blackout_tracker.services.toast_queue import EventToast
+from blackout_tracker.core.settings import normalize_settings, TOAST_POSITIONS
 
 
 def event(title, status='scheduled'):
@@ -17,7 +17,7 @@ def event(title, status='scheduled'):
 
 class ToastTests(unittest.TestCase):
     def test_topmost_reasserted_on_appearance_and_periodically_without_changing_lifetime(self):
-        with patch('blackout_tracker.ui.event_toast.restore_topmost') as restore:
+        with patch('blackout_tracker.ui.widgets.toast_card.restore_topmost') as restore:
             self.toast.enqueue([event('Перша')])
             card = self.toast.active[0]
             restore.assert_called_once_with(int(card.winId()))

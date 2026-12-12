@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from blackout_tracker.json_storage import get_data_directory
+from blackout_tracker.core.json_storage import get_data_directory
 
 
 class StorageTests(unittest.TestCase):

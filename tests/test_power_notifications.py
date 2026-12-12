@@ -2,9 +2,9 @@ import json
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
-from blackout_tracker.power_notifications import AlertState
-from blackout_tracker.power_schedule import KYIV_TIMEZONE, parse_schedule_response
-from blackout_tracker.settings import normalize_settings
+from blackout_tracker.power.notifications import AlertState
+from blackout_tracker.power.schedule import KYIV_TIMEZONE, parse_schedule_response
+from blackout_tracker.core.settings import normalize_settings
 
 
 class AlertTests(unittest.TestCase):
@@ -82,7 +82,7 @@ class AlertTests(unittest.TestCase):
 
 class ScheduleSoundTests(unittest.TestCase):
     def setUp(self):
-        from blackout_tracker.power_notifications import ScheduleSounds
+        from blackout_tracker.power.notifications import ScheduleSounds
         self.state = ScheduleSounds()
         self.now = datetime(2026, 11, 25, 10, 0, tzinfo=KYIV_TIMEZONE)
         self.schedule = {'region': 'kyiv-region', 'group': '6.1', 'stale': False,
@@ -162,7 +162,7 @@ class SoundIntegrationTests(unittest.TestCase):
     def test_update_audio_once_per_version(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from blackout_tracker.update_controller import UpdateController
+        from blackout_tracker.controllers.update_controller import UpdateController
         controller = SimpleNamespace(announced_versions=set(), window=Mock(), panel=Mock(), action=Mock(),
                                      update_service_health=Mock())
         release = SimpleNamespace(version='2.0.0', notes='Changes')

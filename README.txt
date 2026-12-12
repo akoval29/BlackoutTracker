@@ -28,8 +28,8 @@ Python, Qt та залежності вже включено. Не перено�
 
 Керування
 Іконка в треї відкриває головну панель. Хрестик приховує її в трей.
-Нижній рядок «Показати графік ↓» показує інтервали на сьогодні й завтра.
-«Згорнути ↑» приховує подробиці та налаштування.
+Кнопка з квадратом між «−» і «×» показує або ховає графік на сьогодні й завтра.
+Повторне натискання кнопки з квадратом повертає компактний вигляд.
 Клік на картці з таймером і статусом також перемикає подробиці.
 Клік поза панелями й відкритими меню приховує їх у трей.
 Повторне відкриття показує згорнуту панель з анімацією появи.
@@ -147,7 +147,7 @@ Updater.exe чекає виходу основного процесу, замі�
 SHA-256 перевіряється за digest GitHub; це контроль цілісності, не незалежний цифровий підпис.
 
 Публікація релізу
-1. Змініть VERSION у blackout_tracker/version.py, наприклад на 0.14.0.
+1. Змініть VERSION у blackout_tracker/core/version.py, наприклад на 0.14.0.
 2. Запустіть тести й tools/build_portable.ps1.
 3. Створіть GitHub Release з тегом v0.14.0 на коміті цієї збірки.
 4. Прикріпіть ОБИДВА файли у Assets без перейменування:
@@ -193,22 +193,33 @@ data, налаштування, .venv, вихідний код та build/preser
 
 Структура коду
 
-blackout_tracker/ui/settings_panel.py — навігація, значення налаштувань і дії перегляду.
+blackout_tracker/ui/panels/settings_panel.py — навігація, значення налаштувань і дії перегляду.
 blackout_tracker/ui/settings_pages/ — побудова вкладок: location_page, widget_page,
 audio_page, updates_page, about_page, toast_page; спільне компонування — page_layout.
 blackout_tracker/ui/window_layout.py — геометрія головного вікна й висувних панелей.
-blackout_tracker/ui/network_status.py — керування перевірками мережі та їх індикація.
-blackout_tracker/audio_catalog.py — каталог звуків, мов і складання аудіопослідовностей.
-blackout_tracker/notification_audio.py — черга та відтворення сповіщень через Qt.
-blackout_tracker/power_regions.py — регіони, оператори й черги електромереж.
-blackout_tracker/alert_locations.py — довідник територій повітряних тривог.
-blackout_tracker/release_updates.py — перевірка релізів і підготовка оновлення.
+blackout_tracker/controllers/network_status.py — керування перевірками мережі та їх індикація.
+blackout_tracker/audio/catalog.py — каталог звуків, мов і складання аудіопослідовностей.
+blackout_tracker/audio/player.py — черга та відтворення сповіщень через Qt.
+blackout_tracker/power/regions.py — регіони, оператори й черги електромереж.
+blackout_tracker/alerts/locations.py — довідник територій повітряних тривог.
+blackout_tracker/services/release_updates.py — перевірка релізів і підготовка оновлення.
 main.py — точка запуску.
-blackout_tracker/application.py — ініціалізація та цикл застосунку.
+blackout_tracker/core/application.py — ініціалізація та цикл застосунку.
 blackout_tracker/ui — головне вікно, налаштування, віджет і анімації.
-blackout_tracker/power_schedule.py — отримання, перевірка та обчислення графіка.
-blackout_tracker/schedule_worker.py — фонове завантаження графіка.
-blackout_tracker/settings.py і json_storage.py — налаштування та збереження даних.
-blackout_tracker/power_notifications.py, notification_audio.py — сповіщення та звуки.
-blackout_tracker/windows_autostart.py — автозапуск Windows.
+blackout_tracker/power/schedule.py — отримання графіка й вибір джерела.
+blackout_tracker/power/schedule_parser.py — перевірка й нормалізація відповідей.
+blackout_tracker/power/schedule_state.py — обчислення відліку та стану електропостачання.
+blackout_tracker/controllers/ — взаємодія вікна з графіками, тривогами, віджетом і налаштуваннями.
+blackout_tracker/ui/components/ — елементи керування, меню та анімації.
+blackout_tracker/ui/widgets/ — віджет, картки сповіщень і графік.
+blackout_tracker/ui/panels/ — налаштування, діагностика мережі, журнал і звіти.
+blackout_tracker/services/ — фонові служби, черга сповіщень і журнал подій.
+blackout_tracker/platform_windows/ — інтеграція з Windows.
+Вкладки налаштувань і панель мережі створюються при першому відкритті.
+Для трьох вимірювань запуску та роботи інтерфейсу виконайте python -m tools.benchmark_ui.
+Заміри виконуються з тестовими даними без мережі, без запуску встановленої програми.
+blackout_tracker/power/schedule_worker.py — фонове завантаження графіка.
+blackout_tracker/core/settings.py і json_storage.py — налаштування та збереження даних.
+blackout_tracker/power/notifications.py, blackout_tracker/audio/player.py — сповіщення та звуки.
+blackout_tracker/platform_windows/autostart.py — автозапуск Windows.
 assets — іконка й звуки; tools — збірка та перевірка інтерфейсу; tests — тести.

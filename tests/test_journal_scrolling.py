@@ -2,18 +2,59 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 from PySide6.QtTest import QTest
 from blackout_tracker.ui.main_window import MainWindow
+from blackout_tracker.ui.panels.event_journal_panel import EventJournalPanel
 
 
 class JournalScrollingTests(unittest.TestCase):
+    def test_pages_reuse_cards_preserve_position_and_reset_on_close(self):
+        app = QApplication.instance() or QApplication([])
+        panel = EventJournalPanel()
+        self.addCleanup(panel.deleteLater)
+        self.addCleanup(panel.close)
+        panel.resize(700, 470)
+        def entry(i):
+            return dict(kind='air_alert', title=str(i), time='2026-12-12T12:00:00+02:00',
+                        location_name='Київ', description='Тест')
+        journal = SimpleNamespace(events=[entry(i) for i in range(500)], error='')
+        panel.refresh(journal)
+        panel.show()
+        QTest.qWait(60)
+        bar = panel.history.verticalScrollBar()
+        self.assertEqual(panel.caption.text(), 'Подій: 500')
+        self.assertEqual(panel.cards.count(), 20)
+        for count in (40, 60):
+            old_end = bar.maximum()
+            bar.setValue(old_end)
+            QTest.qWait(60)
+            self.assertEqual(panel.cards.count(), count)
+            self.assertEqual(bar.value(), old_end)
+            self.assertGreater(bar.maximum(), old_end)
+            last = panel.cards.itemAt(count - 1).widget()
+            self.assertIn(str(500 - count), [label.text() for label in last.findChildren(QLabel)])
+        anchor = panel.cards.itemAt(39).widget()
+        position = anchor.mapTo(panel.history.viewport(), QPoint()).y()
+        journal.events = journal.events[1:] + [entry(500)]
+        panel.refresh(journal)
+        QTest.qWait(80)
+        self.assertIs(panel.cards.itemAt(40).widget(), anchor)
+        self.assertEqual(anchor.mapTo(panel.history.viewport(), QPoint()).y(), position)
+        panel.hide()
+        panel.show()
+        app.processEvents()
+        self.assertEqual(panel.cards.count(), 20)
+        self.assertEqual(bar.value(), 0)
+        self.assertEqual(len(journal.events), 500)
+
     def test_settings_to_journal_has_only_inner_scroll_and_fixed_title(self):
         app = QApplication.instance() or QApplication([])
-        with tempfile.TemporaryDirectory() as folder, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.air_alerts_client.AirAlertsClient.refresh'):
+        with tempfile.TemporaryDirectory() as folder, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.alerts.client.AirAlertsClient.refresh'):
             window = MainWindow(Path(folder), '6.1')
             window.tick_timer.stop()
             try:
@@ -49,8 +90,10 @@ class JournalScrollingTests(unittest.TestCase):
                 title_position = title.mapToGlobal(QPoint())
                 scrollbar = panel.history.verticalScrollBar()
                 self.assertTrue(scrollbar.isVisible())
+                self.assertEqual(panel.cards.count(), 20)
                 scrollbar.setValue(scrollbar.maximum())
                 app.processEvents()
+                self.assertEqual(panel.cards.count(), 30)
                 self.assertEqual(title.mapToGlobal(QPoint()), title_position)
                 self.assertEqual(panel.height(), window.drawer_clip.height())
                 history_height = panel.history.height()

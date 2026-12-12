@@ -2,7 +2,7 @@ import os
 import unittest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
-from blackout_tracker.ui.compact_air_alert import CompactAirAlert
+from blackout_tracker.ui.widgets.compact_air_alert import CompactAirAlert
 
 
 class CompactAirAlertTests(unittest.TestCase):

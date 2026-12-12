@@ -1,7 +1,7 @@
 import unittest
-from blackout_tracker.audio_catalog import load_registry, message_paths
-from blackout_tracker.air_alert_audio import scenario_fragments
-from blackout_tracker.sound_events import NetworkSounds
+from blackout_tracker.audio.catalog import load_registry, message_paths
+from blackout_tracker.alerts.audio import scenario_fragments
+from blackout_tracker.audio.events import NetworkSounds
 
 
 class UkrainianVoiceTests(unittest.TestCase):
@@ -59,7 +59,7 @@ class UkrainianVoiceTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import Mock
         from PySide6.QtWidgets import QApplication, QPushButton
-        from blackout_tracker.ui.network_status import NetworkStatusMixin
+        from blackout_tracker.controllers.network_status import NetworkStatusMixin
         app = QApplication.instance() or QApplication([])
         for language in ('ua', 'en', 'de', 'none'):
             host = SimpleNamespace(network_monitor=SimpleNamespace(state='online', checked=None, enabled=True),

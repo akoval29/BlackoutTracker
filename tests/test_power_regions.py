@@ -8,11 +8,11 @@ from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
 from blackout_tracker.ui.main_window import MainWindow
-from blackout_tracker.ui.settings_panel import SettingsPanel
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
 from blackout_tracker.ui.setup_dialog import SetupDialog
-from blackout_tracker.power_schedule import parse_schedule_response, fetch_reserve_schedule
-from blackout_tracker.settings import normalize_settings, load_settings
-from blackout_tracker.power_regions import REGIONS, DEFAULT_REGION, groups_for
+from blackout_tracker.power.schedule import parse_schedule_response, fetch_reserve_schedule
+from blackout_tracker.core.settings import normalize_settings, load_settings
+from blackout_tracker.power.regions import REGIONS, DEFAULT_REGION, groups_for
 
 
 class RegionTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class RegionTests(unittest.TestCase):
         for region in ('kyiv-region', 'kyiv', 'odesa', 'dnipro'):
             raw = copy.deepcopy(self.raw)
             raw['regionId'] = region
-            with patch('blackout_tracker.power_schedule.read_json', return_value=raw) as read, patch('blackout_tracker.power_schedule.is_schedule_fresh', return_value=True):
+            with patch('blackout_tracker.power.schedule.read_json', return_value=raw) as read, patch('blackout_tracker.power.schedule.is_schedule_fresh', return_value=True):
                 # Fetch may reject the fixture date; URL and normalization remain verifiable.
                 try:
                     fetch_reserve_schedule('6.1', region)
@@ -59,6 +59,7 @@ class RegionTests(unittest.TestCase):
                 kyiv = dict(parse_schedule_response(self.raw, '6.1'), provider='firebase-power', operator=window.preferences['operator'])
                 window.received(kyiv)
                 self.assertTrue((folder / window.power_cache_name()).exists())
+                window.settings_panel.ensure_page(0)
                 root = window.settings_panel.location_selectors[0]
                 root.setCurrentIndex(root.findData('18'))
                 window.settings_panel.queue_selector.setCurrentText('6.1')

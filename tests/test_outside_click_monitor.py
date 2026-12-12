@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QApplication
 from PySide6.QtTest import QTest
-from blackout_tracker.ui.outside_click_monitor import OutsideClickMonitor
+from blackout_tracker.platform_windows.outside_click_monitor import OutsideClickMonitor
 from blackout_tracker.ui.main_window import MainWindow
 
 
@@ -36,7 +36,7 @@ class OutsideClickTests(unittest.TestCase):
         monitor.user32 = mouse
         received = []
         monitor.pressed.connect(received.append)
-        with patch('blackout_tracker.ui.outside_click_monitor.QCursor', create=True) as cursor:
+        with patch('blackout_tracker.platform_windows.outside_click_monitor.QCursor', create=True) as cursor:
             cursor.pos.return_value = QPoint(1000, 600)
             mouse.down = {1}
             monitor.poll()
@@ -63,7 +63,7 @@ class OutsideClickTests(unittest.TestCase):
                 monitor = window.outside_clicks
                 monitor.user32 = mouse
                 monitor.down.clear()
-                with patch('blackout_tracker.ui.outside_click_monitor.QCursor', create=True) as cursor:
+                with patch('blackout_tracker.platform_windows.outside_click_monitor.QCursor', create=True) as cursor:
                     for widget in (window.countdown, window.expand_button):
                         cursor.pos.return_value = widget.mapToGlobal(widget.rect().center())
                         mouse.down = {1}

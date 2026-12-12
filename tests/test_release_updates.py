@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from blackout_tracker.release_updates import (Release, extract_payload, parse_release, prepare_update, version_tuple)
+from blackout_tracker.services.release_updates import (Release, extract_payload, parse_release, prepare_update, version_tuple)
 from tools.portable_updater import install
 
 
@@ -27,7 +27,7 @@ class UpdateTests(unittest.TestCase):
             version_tuple('v1.0.0-beta')
 
     def test_current_release_updates_both_previously_published_versions(self):
-        from blackout_tracker.version import VERSION
+        from blackout_tracker.core.version import VERSION
         for previous in ('0.13.0', '1.0.0'):
             self.assertEqual(parse_release(self.release('v' + VERSION), previous).version, VERSION)
         self.assertIsNone(parse_release(self.release('v' + VERSION), VERSION))
@@ -108,7 +108,7 @@ class UpdateTests(unittest.TestCase):
         from PySide6.QtWidgets import QApplication
         from PySide6.QtTest import QTest
         from blackout_tracker.ui.main_window import MainWindow
-        from blackout_tracker.update_controller import UpdateController
+        from blackout_tracker.controllers.update_controller import UpdateController
         app = QApplication.instance() or QApplication([])
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
@@ -118,7 +118,7 @@ class UpdateTests(unittest.TestCase):
                 window = MainWindow(base, '6.1')
                 controller = UpdateController(window)
                 window.updates = controller
-                with patch('blackout_tracker.update_controller.check_release', return_value=parse_release(self.release(), '0.13.0')) as check, patch('blackout_tracker.update_controller.prepare_update', side_effect=ValueError('test download failed')) as download:
+                with patch('blackout_tracker.controllers.update_controller.check_release', return_value=parse_release(self.release(), '0.13.0')) as check, patch('blackout_tracker.controllers.update_controller.prepare_update', side_effect=ValueError('test download failed')) as download:
                     window.preferences['check_updates'] = False
                     controller.auto_check()
                     check.assert_not_called()

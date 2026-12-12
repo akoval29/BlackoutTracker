@@ -31,10 +31,10 @@ QMenu::item:selected { background: #4a6483; }
 QToolTip { background: #34485f; color: #f2f6fc; border: 1px solid #7186a0; padding: 5px; }
 '''
 
-from blackout_tracker.ui.styled_button import BUTTON_STYLE
+from blackout_tracker.ui.components.styled_button import BUTTON_STYLE
 APP_STYLESHEET = APP_STYLESHEET.replace('BUTTON_SURFACES', BUTTON_STYLE)
 
-from blackout_tracker.resources import ASSETS_DIRECTORY
+from blackout_tracker.core.resources import ASSETS_DIRECTORY
 APP_STYLESHEET = APP_STYLESHEET.replace('CHECKMARK_ASSET', (ASSETS_DIRECTORY / 'checkmark.svg').as_posix())
 
 DIVIDER_COLOR = '#72e0bd'
@@ -80,3 +80,6 @@ QScrollBar::handle:vertical:pressed { background: #bad1ed; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
 '''
+
+SETTINGS_HINT_STYLE = 'color: #c0ccdc; font-size: 12px;'
+SETTINGS_CAPTION_STYLE = 'color: #c0ccdc; font-size: 11px;'

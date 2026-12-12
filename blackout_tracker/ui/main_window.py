@@ -1,47 +1,49 @@
-"""Application window and orchestration of power, alert and notification services."""
+"""Main window, service wiring and presentation of the current countdown."""
 from blackout_tracker.ui.theme import MAIN_CARD_DIVIDER_STYLE
-from blackout_tracker.ui.styled_button import StyledButton as QPushButton
-from blackout_tracker.ui.expand_button import ExpandButton
-from blackout_tracker.ui.panel_animation import create_panel_animation
-from blackout_tracker.event_journal import EventJournal
-from blackout_tracker.ui.event_journal_panel import EventJournalPanel
-from blackout_tracker.ui.event_toast import EventToast
-from blackout_tracker.network_monitor import NetworkMonitor
-from blackout_tracker.ui.network_panel import NetworkPanel
-import json
+from blackout_tracker.ui.components.styled_button import WindowControlButton, StyledButton as QPushButton
+from blackout_tracker.ui.components.expand_button import ExpandButton
+from blackout_tracker.ui.components.panel_animation import create_panel_animation
+from blackout_tracker.services.event_journal import EventJournal
+from blackout_tracker.ui.panels.event_journal_panel import EventJournalPanel
+from blackout_tracker.services.toast_queue import EventToast
+from blackout_tracker.services.text_notifications import ThreatChanges, message_toast
+from blackout_tracker.services.network_monitor import NetworkMonitor
 import os
-from blackout_tracker.air_alerts import AirAlertsState, display_state
-from blackout_tracker.air_alert_audio import AirAlertAudio
-from blackout_tracker.sound_events import AirDataSounds, startup_messages, mode_message
-from blackout_tracker.air_alerts_client import AirAlertsClient, DEFAULT_ENDPOINT
-from blackout_tracker.ui.compact_air_alert import CompactAirAlert
-from blackout_tracker.alert_locations import LOCATIONS
+from functools import cached_property
+from blackout_tracker.alerts.state import AirAlertsState
+from blackout_tracker.alerts.audio import AirAlertAudio
+from blackout_tracker.audio.events import AirDataSounds, startup_messages
+from blackout_tracker.alerts.client import AirAlertsClient, DEFAULT_ENDPOINT
+from blackout_tracker.ui.widgets.compact_air_alert import CompactAirAlert
 import sys
 import time
-from blackout_tracker.power_schedule import emergency_widget_state
+from blackout_tracker.power.schedule import emergency_widget_state, tentative_plan
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
 from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
-from blackout_tracker.settings import load_settings, SOUND_MESSAGES
-from blackout_tracker.power_notifications import AlertState, ScheduleSounds
-from blackout_tracker.ui.schedule_chart import ScheduleChart
-from blackout_tracker.ui.side_selector import SideSelector
-from blackout_tracker.ui.outside_click_monitor import OutsideClickMonitor
-from blackout_tracker.power_regions import DEFAULT_REGION, REGIONS
-from blackout_tracker.power_schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, parse_timestamp, widget_color
-from blackout_tracker.resources import load_app_icon
-from blackout_tracker.json_storage import save_json_atomic
-from blackout_tracker.ui.settings_panel import SettingsPanel
-from blackout_tracker.notification_audio import play_warning, play_message, get_player
-from blackout_tracker.ui.countdown_widget import CountdownWidget
-from blackout_tracker.ui.taskbar_timer import TaskbarTimer
-from blackout_tracker.schedule_worker import ScheduleFetchWorker
-from blackout_tracker.refresh_policy import SCHEDULE_REFRESH_MINUTES, SCHEDULE_REQUEST_COOLDOWN_SECONDS
+from blackout_tracker.core.settings import load_settings, SOUND_MESSAGES
+from blackout_tracker.power.notifications import AlertState, ScheduleSounds
+from blackout_tracker.ui.widgets.schedule_chart import ScheduleChart
+from blackout_tracker.ui.components.side_selector import SideSelector
+from blackout_tracker.platform_windows.outside_click_monitor import OutsideClickMonitor
+from blackout_tracker.power.regions import REGIONS
+from blackout_tracker.power.schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, widget_color
+from blackout_tracker.core.resources import load_app_icon
+from blackout_tracker.ui.panels.settings_panel import SettingsPanel
+from blackout_tracker.audio.player import play_warning, play_message, get_player
+from blackout_tracker.ui.widgets.countdown_widget import CountdownWidget
+from blackout_tracker.platform_windows.taskbar_timer import TaskbarTimer
+from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES
 import math
 from blackout_tracker.ui.window_layout import WindowLayoutMixin
-from blackout_tracker.ui.network_status import NetworkStatusMixin
+from blackout_tracker.controllers.network_status import NetworkStatusMixin
+from blackout_tracker.controllers.schedule_controller import ScheduleController
+from blackout_tracker.controllers.alerts_controller import AlertsController
+from blackout_tracker.controllers.overlay_controller import OverlayController
+from blackout_tracker.controllers.settings_controller import SettingsController
 
-class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
+
+class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, AlertsController, OverlayController, SettingsController, QMainWindow):
     def __init__(self, folder, group):
         super().__init__()
         self.folder, self.group = folder, group
@@ -53,6 +55,9 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.event_toast.configure(self.preferences)
         self.alerts = AlertState()
         self.schedule_sounds = ScheduleSounds()
+        self.text_outage_alerts = AlertState()
+        self.threat_changes = ThreatChanges()
+        self.announced_versions = set()
         self.schedule_checked = False
         self.overlay = CountdownWidget()
         self.taskbar_timer = TaskbarTimer(self)
@@ -86,6 +91,8 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.container.setStyleSheet('#shell { background: transparent; }')
         self.setCentralWidget(self.container)
         self.main_panel = root = QWidget(self.container)
+        self._panel_press = None
+        root.setCursor(Qt.CursorShape.PointingHandCursor)
         root.setObjectName('mainPanel')
         root.setStyleSheet('#mainPanel { background: #202b3b; border-top-left-radius: 14px; }')
         self.main_corner_rounded = True
@@ -93,8 +100,8 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.drawer_clip.setObjectName('drawerClip')
         self.drawer_clip.setStyleSheet('#drawerClip { background: transparent; }')
         self.settings_panel = SettingsPanel(self.preferences)
-        from blackout_tracker.bug_report import collect_diagnostics
-        self.settings_panel.bug_report.collector = lambda: collect_diagnostics(self)
+        from blackout_tracker.services.bug_report import collect_diagnostics
+        self.settings_panel.report_collector = lambda: collect_diagnostics(self)
         self.settings_panel.toast_preview_requested.connect(self.event_toast.preview)
         self.settings_panel.setObjectName('settingsPanel')
         self.settings_panel.setStyleSheet('#settingsPanel { background: #2b394c; } QCheckBox { background: transparent; }')
@@ -118,10 +125,6 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.network_monitor = NetworkMonitor(self)
         self.network_monitor.interval_seconds = self.preferences.get('network_check_seconds', 60)
         self.network_monitor.set_enabled(self.preferences.get('network_monitor_enabled', True))
-        self.network_panel = NetworkPanel(self.network_monitor)
-        self.network_panel.enabled_changed.connect(self.set_network_enabled)
-        self.network_panel.schedule_changed.connect(self.set_network_schedule)
-        self.drawer_pages.addWidget(self.network_panel)
         self.settings_panel.saved.connect(self.apply_settings)
         self.settings_panel.position_requested.connect(self.select_overlay_preset)
         self.settings_panel.widget_toggle.clicked.connect(self.toggle_overlay)
@@ -141,23 +144,30 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         title = QLabel('BlackoutTracker')
         title.setStyleSheet('font-size: 16px; font-weight: 700;')
         header.addWidget(title)
-        header.addStretch()
+        header.addStretch(1)
         self.widget_button = QPushButton('Віджет: викл')
-        self.widget_button.setStyleSheet('font-size: 12px; padding: 9px 7px;')
+        self.widget_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.widget_button.setStyleSheet('font-size: 12px; padding: 9px 7px; outline: none;')
+        # Reserve the wider "викл" label so toggling does not shift the header.
+        self.widget_button.setMinimumWidth(self.widget_button.sizeHint().width())
         self.widget_button.clicked.connect(self.toggle_overlay)
         header.addWidget(self.widget_button)
-        hide = QPushButton('×')
-        hide.setAccessibleName('Сховати у трей')
-        hide.setToolTip('Сховати у трей')
-        hide.setFixedWidth(32)
-        hide.setStyleSheet('padding: 9px 4px;')
-        hide.clicked.connect(self.hide_to_tray)
-        header.addWidget(hide)
+        header.addStretch(1)
+        self.minimize_button = WindowControlButton()
+        self.minimize_button.clicked.connect(self.hide_to_tray)
+        header.addWidget(self.minimize_button)
+        self.expand_button = ExpandButton()
+        self.expand_button.clicked.connect(self.toggle_expanded)
+        header.addWidget(self.expand_button)
+        self.exit_button = WindowControlButton(exits_app=True)
+        self.exit_button.clicked.connect(self.quit_app)
+        header.addWidget(self.exit_button)
         layout.addLayout(header)
+        # Start without highlighting the first header button. Tab still reaches all four.
+        self.main_panel.setFocus()
         self.subtitle = QLabel()
         self.subtitle.setObjectName('muted')
         self.status_card = card = QFrame()
-        card.setCursor(Qt.CursorShape.PointingHandCursor)
         card.setObjectName('card')
         card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         cardlayout = QVBoxLayout(card)
@@ -220,11 +230,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.details.setWidget(details_body)
         self.chart = ScheduleChart()
         details_layout.addWidget(self.chart)
-        self.update_status_label = QLabel()
-        self.update_status_label.setWordWrap(True)
-        self.update_status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.update_status_label.setObjectName('muted')
-        details_layout.addWidget(self.update_status_label)
+        self.update_status_label = self.chart.update_status_label
         row = QHBoxLayout()
         self.refresh_button = self.settings_panel.refresh_button
         self.refresh_button.clicked.connect(self.refresh)
@@ -240,18 +246,9 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.network_button.clicked.connect(self.show_network)
         row.addWidget(self.network_button)
         details_layout.addLayout(row)
-        footer = QLabel('Час за Києвом · План, не фактичний стан електропостачання')
-        footer.setWordWrap(True)
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer.setObjectName('muted')
-        footer.setStyleSheet('font-size: 12px;')
-        details_layout.addWidget(footer)
 
         layout.addWidget(self.details, 1)
         self.details.hide()
-        self.expand_button = ExpandButton()
-        self.expand_button.clicked.connect(self.toggle_expanded)
-        layout.addWidget(self.expand_button)
         self.network_monitor.changed.connect(self.update_network_indicator)
         self.update_network_indicator()
         self.tray = QSystemTrayIcon(load_app_icon(), self)
@@ -264,10 +261,9 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         menu.addAction('Вийти', self.quit_app)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(self.activated)
-        self.tray.show()
         self.load_cache()
         self.tick_timer = QTimer(self)
-        self.tick_timer.timeout.connect(self.tick)
+        self.tick_timer.timeout.connect(self._periodic_tick)
         self.tick_timer.start(1000)
         self.poll_timer = QTimer(self)
         self.poll_timer.timeout.connect(self.refresh_automatically)
@@ -275,7 +271,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         if self.preferences.get('auto_schedule_updates', True):
             self.poll_timer.start()
         self.audio_player = get_player()
-        self.audio_player.intro_id = self.preferences.get('audio_intro', 'message')
+        self.audio_player.intro_id = self.preferences.get('audio_intro', 'pop')
         self.audio_player.activity_changed.connect(self.audio_activity_changed)
         self.audio_player.notification_changed.connect(self.tick)
         self.audio_active = self.audio_player.is_active
@@ -306,16 +302,30 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         QApplication.instance().installEventFilter(self)
         QApplication.instance().aboutToQuit.connect(self.network_monitor.stop)
         self.network_monitor.start()
-        QTimer.singleShot(0, self.refresh_automatically)
+        QTimer.singleShot(0, self, self.refresh_automatically)
 
 
     def show_app_update(self, version=None, *, busy=False, message=None):
+        if version and not busy and version not in self.announced_versions:
+            self.announced_versions.add(version)
+            self.event_toast.enqueue([{'toast_kind': 'app_update',
+                'title': f'Доступна нова версія BT {version}',
+                'description': 'Перегляньте опис змін і оновіть програму зі збереженням налаштувань.',
+                'action_text': 'Перейти до оновлення', 'action': self.open_update_settings}])
         self.app_update_card.setVisible(bool(version))
         self.app_update_title.setText(f'Доступна нова версія {version}' if version else '')
         self.app_update_button.setEnabled(not busy)
         self.app_update_button.setText(message if busy and message else 'Оновити й перезапустити')
         self.app_update_note.setText(message if message and not busy else 'Ваші налаштування збережуться')
         self.update_content_height()
+
+    def open_update_settings(self):
+        self.reveal()
+        if not self.expanded:
+            self.toggle_expanded()
+        self.pending_drawer_page = None
+        self.settings_panel.tabs.setCurrentIndex(4)
+        self.open_drawer_page(self.settings_scroll)
 
 
     def resizeEvent(self, event):
@@ -325,8 +335,10 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
+        if hasattr(self, 'outside_clicks') and not self.taskbar_timer.changing:
+            self.tick()
         if self.taskbar_timer.changing:
-            if hasattr(self, 'outside_clicks') and not self.isMinimized():
+            if hasattr(self, 'outside_clicks') and not self.isMinimized() and not self.taskbar_timer.enabled:
                 self.outside_clicks.start()
             return
         if not self.expanded:
@@ -334,7 +346,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
             self.anchor(animate=True)
         else:
             self.anchor()
-        if hasattr(self, 'outside_clicks'):
+        if hasattr(self, 'outside_clicks') and not self.taskbar_timer.enabled and not self.isMinimized():
             self.outside_clicks.start()
 
     def hideEvent(self, event):
@@ -372,7 +384,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
                 and taskbar.enabled and not taskbar.changing
                 and event.oldState() & Qt.WindowState.WindowMinimized
                 and not self.isMinimized()):
-            QTimer.singleShot(0, self.reveal_compact)
+            QTimer.singleShot(0, self, self.reveal_compact)
 
     def nativeEvent(self, event_type, message):
         taskbar = getattr(self, 'taskbar_timer', None)
@@ -393,102 +405,23 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         return super().nativeEvent(event_type, message)
 
     def eventFilter(self, watched, event):
-        if self.isVisible() and event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
-            if isinstance(watched, QWidget) and (watched == self.status_card or self.status_card.isAncestorOf(watched)):
-                control = watched
-                while control != self.status_card:
-                    if isinstance(control, (QAbstractButton, QComboBox, QAbstractSlider, QAbstractSpinBox)):
-                        return False
-                    control = control.parentWidget()
+        if (event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)
+                and event.button() == Qt.MouseButton.LeftButton and self.isVisible()
+                and isinstance(watched, QWidget)
+                and (watched == self.main_panel or self.main_panel.isAncestorOf(watched))):
+            start, self._panel_press = self._panel_press, None
+            control = watched
+            while control != self.main_panel:
+                if isinstance(control, (QAbstractButton, QComboBox, QAbstractSlider, QAbstractSpinBox)):
+                    return False
+                control = control.parentWidget()
+            point = event.globalPosition().toPoint()
+            if event.type() == QEvent.Type.MouseButtonPress:
+                self._panel_press = point
+            elif start is not None and (point - start).manhattanLength() < QApplication.startDragDistance():
                 self.toggle_expanded()
-                return True
+            return True
         return super().eventFilter(watched, event)
-
-    def power_cache_name(self):
-        import hashlib
-        identity = repr((self.region, self.preferences.get('operator'), self.group)).encode('utf-8')
-        return 'power-' + hashlib.sha256(identity).hexdigest()[:24] + '.json'
-
-    def load_cache(self):
-        self.schedule = None
-        self.settings_panel.set_last_update('schedule', None)
-        try:
-            path = self.folder / self.power_cache_name()
-            cached = json.loads(path.read_text(encoding='utf-8'))
-            if cached['group'] == self.group and cached.get('region', DEFAULT_REGION) == self.region and cached.get('provider') == 'firebase-power' and cached.get('operator') == self.preferences.get('operator'):
-                get_schedule_state(cached, datetime.now(KYIV_TIMEZONE))
-                is_schedule_fresh(cached, datetime.now(KYIV_TIMEZONE))
-                self.schedule = cached
-                self.settings_panel.set_last_update('schedule', cached.get('checked'))
-                self.offline = True
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-
-    def refresh_automatically(self):
-        if self.preferences.get('auto_schedule_updates', True):
-            self.refresh(automatic=True)
-
-    def refresh(self, *, automatic=False):
-        if self.schedule_worker is not None or (not automatic and time.monotonic() < self.schedule_next_request_at):
-            return
-        if not automatic:
-            self.schedule_next_request_at = time.monotonic() + SCHEDULE_REQUEST_COOLDOWN_SECONDS
-        self.refresh_button.setEnabled(False)
-        self.settings_panel.set_refresh_status('loading')
-        self.schedule_worker = ScheduleFetchWorker(self.group, self.region, self.preferences.get('operator'))
-        self.schedule_worker.ready.connect(self.received)
-        self.schedule_worker.failed.connect(self.failed)
-        self.schedule_worker.finished.connect(self.finished)
-        self.schedule_worker.start()
-        self.update_refresh_controls()
-
-    def received(self, schedule):
-        if (schedule.get('region', DEFAULT_REGION), schedule['group'], schedule.get('operator')) != (self.region, self.group, self.preferences.get('operator')):
-            return
-        events = self.event_journal.observe(schedule, datetime.now(KYIV_TIMEZONE), self.schedule)
-        self.journal_panel.refresh(self.event_journal)
-        self.event_toast.enqueue(events)
-        self.schedule, self.offline = schedule, False
-        self.settings_panel.set_last_update('schedule', schedule.get('checked'))
-        self.schedule_checked = True
-        if is_schedule_fresh(schedule, datetime.now(KYIV_TIMEZONE)) and any(
-                event['title'] == 'Змінено графік' for event in events):
-            self.play_notification('power.schedule_changed')
-        self.settings_panel.set_refresh_status('success')
-        self.warning.setText(schedule.get('warning', ''))
-        self.warning.setToolTip('')
-        try:
-            save_json_atomic(self.folder / self.power_cache_name(), schedule)
-        except OSError:
-            self.warning.setText('Графік отримано, але не вдалося зберегти локальну копію.')
-        self.tick()
-
-    def failed(self, message):
-        if self.schedule_worker is not None and (self.schedule_worker.region, self.schedule_worker.group, self.schedule_worker.operator) != (self.region, self.group, self.preferences.get('operator')):
-            return
-        self.offline = True
-        self.schedule_checked = True
-        self.settings_panel.set_refresh_status('error')
-        retry = (f'Повторимо через {SCHEDULE_REFRESH_MINUTES} хв.' if self.preferences.get('auto_schedule_updates', True)
-                 else 'Автооновлення вимкнено. Спробуйте оновити вручну.')
-        self.warning.setText('Немає оновлення. Показано збережений графік.' if self.schedule else f'Джерела недоступні. {retry}')
-        self.warning.setToolTip(message)
-        self.tick()
-
-    def finished(self):
-        old_selection = (self.schedule_worker.region, self.schedule_worker.group, self.schedule_worker.operator)
-        self.schedule_worker.deleteLater()
-        self.schedule_worker = None
-        self.update_refresh_controls()
-        if self.quitting:
-            self.quit_app()
-        elif old_selection != (self.region, self.group, self.preferences.get('operator')):
-            self.refresh_automatically()
-
-    def receive_air_alerts(self, payload):
-        self.air_payload = payload
-        self.update_air_alerts()
-        self.update_refresh_controls()
 
     def update_refresh_controls(self):
         now = time.monotonic()
@@ -516,64 +449,13 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
             failures.add('alerts')
         return failures
 
-    def update_air_alerts(self):
-        if self.air_state.uid != self.preferences.get('alert_location_uid'):
-            self.settings_panel.set_last_update('alerts', None)
-        self.air_state.select(self.preferences.get('alert_location_uid'))
-        state = self.air_state.evaluate(self.air_payload)
-        if state['status'] not in ('unavailable', 'unselected', 'stale') and state.get('updated'):
-            self.settings_panel.set_last_update('alerts', state['updated'])
-        displayed = display_state(state, self.preferences.get('auto_alert_updates', True))
-        self.air_service_status = displayed['status']
-        if state['status'] != 'unselected' and not self.air_client.endpoint and self.air_payload is None:
-            state['text'] = 'Сервер тривог ще не підключено'
-        text = displayed['text']
-        if state.get('updated'):
-            checked = datetime.fromisoformat(state['updated'].replace('Z', '+00:00')).astimezone(KYIV_TIMEZONE)
-            text += '\nОновлено: ' + checked.strftime('%d.%m %H:%M:%S')
-        if state.get('started_at'):
-            started = datetime.fromisoformat(state['started_at'].replace('Z', '+00:00')).astimezone(KYIV_TIMEZONE)
-            text += '\nПочаток: ' + started.strftime('%d.%m %H:%M')
-        if state['status'] in ('stale', 'unavailable') and self.air_state.active:
-            text += '\nОстанній підтверджений стан: тривога. Відбій не підтверджено.'
-        self.settings_panel.location_note.setTextFormat(Qt.TextFormat.PlainText)
-        self.settings_panel.location_note.setText(text)
-        color = '#ffbd78' if state['status'] in ('active', 'partial', 'stale', 'unavailable') else '#c0ccdc'
-        self.settings_panel.location_note.setStyleSheet(f'color: {color}; font-size: 12px;')
-        location = LOCATIONS.get(self.preferences.get('alert_location_uid'), {}).get('name', '')
-        self.compact_air_alert.present(
-            displayed['status'], scope=self.preferences.get('alert_location_uid'),
-            event=state.get('event'), last_active=self.air_state.active, updated=state.get('updated'),
-            details=f'{location}\n{text}' if location else text)
-        self.settings_panel.air_alert_card.present(displayed['status'], location, text)
-        self.event_journal.observe_air(state, self.preferences.get('alert_location_uid'), datetime.now(KYIV_TIMEZONE))
-        self.journal_panel.refresh(self.event_journal)
-        if state['event']:
-            title = 'Відбій повітряної тривоги' if state['event'] == 'all_clear' else state['text']
-            self.event_toast.enqueue([{'toast_kind': state['event'], 'title': title, 'description': location + '\n' + text}])
-        self.air_audio.update(state, self.preferences.get('alert_location_uid'), self.preferences)
-        from blackout_tracker.notification_audio import message_paths, fragment_pause_ms
-        monitor = self.air_data_sounds
-        before = (monitor.uid, monitor.mode)
-        message = monitor.evaluate(state, self.preferences.get('alert_location_uid'), self.preferences.get('auto_alert_updates', True))
-        scope = (monitor.uid, monitor.mode)
-        if scope != before:
-            self.audio_player.cancel_tag('air-data')
-        key = next((k for k, v in SOUND_MESSAGES.items() if v == message), None)
-        if message and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
-            language = self.preferences['audio_language']
-            self.audio_player.enqueue(message_paths(message, language, enabled_fragments=self.preferences.get('audio_fragments')),
-                                      tag='air-data', pause_ms=fragment_pause_ms(), with_intro=True, language=language,
-                                      guard=lambda: (monitor.uid, monitor.mode) == scope and self.preferences.get(key, False)
-                                      and self.preferences['audio_language'] == language)
-
     def play_notification(self, message_id):
         key = next((key for key, value in SOUND_MESSAGES.items() if value == message_id), None)
         if key and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
             play_message(message_id, self.preferences['audio_language'], enabled_fragments=self.preferences.get('audio_fragments'))
 
     def startup_audio(self):
-        from blackout_tracker.version import VERSION
+        from blackout_tracker.core.version import VERSION
         try:
             messages = startup_messages(self.folder, VERSION)
         except OSError:
@@ -581,15 +463,26 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         for message in messages:
             self.play_notification(message)
 
-    def tick(self):
-        self.update_refresh_controls()
-        self.update_network_services()
+    def _periodic_tick(self):
+        self.tick(background=not self.isVisible() or self.isMinimized())
+
+    def tick(self, *_signal_args, background=False):
+        if not background:
+            self.update_refresh_controls()
+            if self.settings_open and self.drawer_pages.currentWidget() is self.__dict__.get("network_panel"):
+                self.update_network_services()
         now = datetime.now(KYIV_TIMEZONE)
         label, target, color = get_schedule_state(self.schedule, now)
-        if target is not None:
-            color = widget_color(self.schedule, now)
         emergency = any(day['date'] == now.date().isoformat() and day['status'] == 'emergency'
                         for day in (self.schedule or {}).get('days', []))
+        plan = self.schedule
+        if emergency:
+            plan = tentative_plan(self.schedule)
+            label, target, _ = get_schedule_state(plan, now)
+            if not target:
+                label = 'Наступна планова подія невідома'
+        if target is not None:
+            color = widget_color(plan, now)
         emergency_key = (self.region, self.group, now.date()) if emergency else None
         if emergency_key != getattr(self, '_emergency_key', None):
             self._emergency_key = emergency_key
@@ -598,40 +491,50 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         if stale or self.offline:
             color = '#8190a8'
             label = 'Збережений графік · ' + label
-        if stale:
-            self.warning.setText('Дані застаріли. Розклад і відлік можуть бути неактуальними.')
-        self.warning.setVisible(bool(self.warning.text()))
-        self.subtitle.setText(f'{REGIONS.get(self.region, 'Графіки недоступні')}  /  Черга {self.group}')
-        self.status.setText(label)
         if target:
             seconds = max(0, int(target.timestamp() - now.timestamp()))
-            self.countdown.setText(f'{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}')
-            self.target.setText(f'{target:%d.%m о %H:%M} · за графіком')
+            prefix = '≈ ' if emergency else ''
+            countdown = f'{prefix}{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}'
         else:
-            self.countdown.setText('—' if emergency else '∞')
-            self.target.setText('Час фактичного відновлення невідомий' if emergency else 'Очікуємо наступну відому подію')
-        countdown_size = 40
-        self.countdown.setStyleSheet(f'font-size: {countdown_size}px; font-weight: 650; color: {color};')
-        self.tray.setToolTip(f'{REGIONS.get(self.region, 'Графіки недоступні')} · Черга {self.group}\n{label}\n{self.countdown.text()}')
-        self.chart.set_schedule(self.schedule, now)
-        if self.schedule:
-            checked = parse_timestamp(self.schedule['checked']).astimezone(KYIV_TIMEZONE)
-            updated = self.schedule.get('updated')
-            detail = f' · графік від {parse_timestamp(updated).astimezone(KYIV_TIMEZONE):%d.%m %H:%M}' if updated else ''
-            self.update_status_label.setText(f"Перевірено {checked:%d.%m %H:%M}{detail}")
-        else:
-            self.update_status_label.setText(f'Перевірка графіка кожні {SCHEDULE_REFRESH_MINUTES} хв' if self.preferences.get('auto_schedule_updates', True)
-                                             else 'Автооновлення графіка вимкнено')
-        QTimer.singleShot(0, self.update_content_height)
+            countdown = '—' if emergency else '∞'
+        notice = '\nДіють екстрені відключення' if emergency else ''
+        tooltip = f"{REGIONS.get(self.region, 'Графіки недоступні')} · Черга {self.group}\n{label}\n{countdown}{notice}"
+        if self.tray.toolTip() != tooltip:
+            self.tray.setToolTip(tooltip)
+        if not background:
+            if stale:
+                self.warning.setText('Дані застаріли. Розклад і відлік можуть бути неактуальними.')
+            self.warning.setVisible(bool(self.warning.text()))
+            self.subtitle.setText(f"{REGIONS.get(self.region, 'Графіки недоступні')}  /  Черга {self.group}")
+            self.status.setText(label)
+            self.countdown.setText(countdown)
+            self.target.setText('Діють екстрені відключення' if emergency else
+                                f'{target:%d.%m о %H:%M} · за графіком' if target else 'Очікуємо наступну відому подію')
+            if color != getattr(self, '_countdown_color', None):
+                self._countdown_color = color
+                self.countdown.setStyleSheet(f'font-size: 40px; font-weight: 650; color: {color};')
+            self.chart.set_schedule(self.schedule, now)
+            layout_key = (label, self.warning.text(), self.subtitle.text(), self.target.text(),
+                          len(countdown), self.expanded, now.date(), id(self.schedule))
+            if layout_key != getattr(self, '_layout_key', None):
+                self._layout_key = layout_key
+                QTimer.singleShot(0, self, self.update_content_height)
         if not self.quitting:
             if self.schedule_checked:
                 for message in self.schedule_sounds.evaluate(self.schedule, now):
                     self.play_notification(message)
+                    self.event_toast.enqueue(message_toast(message, f'Черга {self.group}'))
+                _, threshold = self.text_outage_alerts.evaluate(
+                    self.schedule, now, (self.region, self.preferences.get('operator'), self.group), notify_minutes=(5,))
+                if threshold:
+                    self.event_toast.enqueue([{'toast_kind': 'outage_5',
+                        'title': 'До відключення за графіком залишилося до 5 хвилин',
+                        'description': f'Черга {self.group}. Збережіть роботу та підготуйтеся до планового відключення.'}])
             notify_minutes = tuple(minutes for minutes in (5, 10) if self.preferences[f'notify_{minutes}_minutes'])
             visible, sound = self.alerts.evaluate(self.schedule, now, self.group, self.widget_manually_enabled, notify_minutes)
             display = self.preferences.get('overlay_display', 'widget')
             enabled = (visible and self.widget_manually_enabled) or self.audio_active
-            widget_text = 'Екстрені' if emergency else self.countdown.text()
+            widget_text = 'Екстрені' if emergency else countdown
             widget_label = label
             widget_tint = widget_color(self.schedule, now)
             if emergency:
@@ -653,70 +556,20 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
             if sound is not None:
                 play_warning(sound, self.preferences['audio_language'], enabled_fragments=self.preferences.get('audio_fragments'))
 
-    def audio_activity_changed(self, active):
-        if self.quitting:
-            return
-        self.audio_active = active
-        self.overlay.set_audio_active(active)
-        # Audio previews may temporarily reveal the widget without changing preferences.
-        self.tick()
-
-    def sync_widget_button(self):
-        visible = self.overlay.isVisible() or self.taskbar_timer.enabled
-        self.widget_button.setText('Віджет: вкл' if visible else 'Віджет: викл')
-        self.widget_button.setToolTip('Приховати віджет' if visible else 'Показати віджет')
-        self.settings_panel.widget_toggle.setChecked(visible)
-        self.settings_panel.widget_toggle.setToolTip('Приховати віджет' if visible else 'Показати віджет')
-
-    def save_overlay_coordinates(self, x, y):
-        if self.set_overlay_enabled(True, overlay_coordinates=[x, y]):
-            self.overlay.last_position = (self.preferences['overlay_position'], (x, y))
-            self.settings_panel.load_overlay_position(self.preferences)
-
-    def select_overlay_preset(self):
-        if self.set_overlay_enabled(True, overlay_coordinates=None):
-            self.alerts.dismissed = None
-            self.tick()
-
-    def set_overlay_enabled(self, enabled, **changes):
-        updated = dict(self.preferences, overlay_enabled=enabled, **changes)
-        try:
-            save_json_atomic(self.folder / 'settings.json', updated)
-        except OSError as exc:
-            self.settings_panel.error.setText(f'Не вдалося зберегти: {exc}')
-            self.settings_panel.error.show()
-            return False
-        self.preferences = updated
-        self.widget_manually_enabled = enabled
-        return True
-
-    def dismiss_overlay(self):
-        if not self.set_overlay_enabled(False):
-            self.tick()
-            return
-        self.alerts.dismiss()
-        self.taskbar_timer.present(self.countdown.text(), self.taskbar_timer.last_color or '#5ee0af', False)
-        self.overlay.hide()
-        self.sync_widget_button()
-
-    def show_overlay(self):
-        if not self.set_overlay_enabled(True):
-            return
-        self.alerts.dismissed = None
-        self.tick()
-
-    def toggle_overlay(self):
-        if self.overlay.isVisible() or self.taskbar_timer.enabled:
-            self.overlay.hide()
-            self.dismiss_overlay()
-        else:
-            self.show_overlay()
-
     def configure(self):
         self.toggle_drawer_page(self.settings_scroll)
 
     def show_journal(self):
         self.toggle_drawer_page(self.journal_panel)
+
+    @cached_property
+    def network_panel(self):
+        from blackout_tracker.ui.panels.network_panel import NetworkPanel
+        panel = NetworkPanel(self.network_monitor)
+        panel.enabled_changed.connect(self.set_network_enabled)
+        panel.schedule_changed.connect(self.set_network_schedule)
+        self.drawer_pages.addWidget(panel)
+        return panel
 
     def show_network(self):
         self.toggle_drawer_page(self.network_panel)
@@ -726,67 +579,6 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
         self.event_journal.clear()
         self.journal_panel.refresh(self.event_journal)
 
-
-    def apply_settings(self, updated):
-        previous_preferences = self.preferences
-        updated = dict(updated)
-        updated['network_monitor_enabled'] = self.preferences.get('network_monitor_enabled', True)
-        updated['network_check_seconds'] = self.preferences.get('network_check_seconds', 60)
-        updated['overlay_enabled'] = self.preferences['overlay_enabled']
-        updated['overlay_coordinates'] = self.preferences.get('overlay_coordinates')
-        if updated['overlay_position'] != self.preferences['overlay_position']:
-            updated['overlay_enabled'] = True
-            updated['overlay_coordinates'] = None
-        try:
-            save_json_atomic(self.folder / 'settings.json', updated)
-        except OSError as exc:
-            self.settings_panel.error.setText(f'Не вдалося зберегти: {exc}')
-            self.settings_panel.error.show()
-            return
-        if updated['overlay_position'] != self.preferences['overlay_position']:
-            self.widget_manually_enabled = True
-            self.alerts.dismissed = None
-        group_changed = (updated['region'], updated['group'], updated.get('operator')) != (self.region, self.group, self.preferences.get('operator'))
-        self.settings_panel.error.clear()
-        self.settings_panel.error.hide()
-        if updated['overlay_topmost'] != self.preferences['overlay_topmost']:
-            self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, updated['overlay_topmost'])
-        self.preferences = updated
-        self.audio_player.intro_id = updated.get('audio_intro', 'message')
-        self.group = updated['group']
-        self.event_toast.configure(updated)
-        if not updated.get('auto_alert_updates', True):
-            self.air_client.timer.stop()
-        self.air_client.select(updated.get('alert_location_uid'))
-        self.update_air_alerts()
-        if updated.get('auto_alert_updates', True):
-            if not self.air_client.timer.isActive():
-                self.air_client.start()
-        else:
-            self.air_client.timer.stop()
-        if updated['audio_language'] == 'none':
-            self.audio_player.stop()
-        confirmation = mode_message(previous_preferences, updated)
-        if confirmation:
-            play_message(*confirmation, enabled_fragments=updated.get('audio_fragments'))
-        self.region = updated['region']
-        if updated.get('auto_schedule_updates', True):
-            if not self.poll_timer.isActive():
-                self.poll_timer.start()
-        else:
-            self.poll_timer.stop()
-        if group_changed:
-            self.alerts = AlertState()
-            self.schedule_sounds = ScheduleSounds()
-            self.schedule_checked = False
-            self.overlay.dismissed.disconnect()
-            self.overlay.dismissed.connect(self.dismiss_overlay)
-            self.offline = False
-            self.warning.clear()
-            self.load_cache()
-        self.tick()
-        if group_changed or (updated.get('auto_schedule_updates', True) and not previous_preferences.get('auto_schedule_updates', True)):
-            self.refresh_automatically()
 
     def toggle_from_overlay(self):
         if self.isVisible() and not self.isMinimized() and not self.hiding_to_tray:
@@ -871,17 +663,19 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, QMainWindow):
             event.ignore()
 
     def quit_app(self):
+        self.tray.hide()
+        self.quitting = True
+        self.tick_timer.stop()
+        self.air_timer.stop()
+        self.air_client.stop()
         self.network_monitor.stop()
         self.taskbar_timer.enabled = False
         self.pending_drawer_page = None
-        self.quitting = True
         if hasattr(self, 'updates') and self.updates.worker is not None:
             self.updates.worker.requestInterruption()
         self.event_toast.stop()
         self.overlay.hide()
         self.poll_timer.stop()
         self.hide()
-        self.tray.hide()
         if self.schedule_worker is None and (not hasattr(self, 'updates') or self.updates.worker is None):
             QApplication.instance().quit()
-

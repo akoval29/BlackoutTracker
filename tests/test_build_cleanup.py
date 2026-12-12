@@ -43,7 +43,7 @@ class BuildCleanupTests(unittest.TestCase):
             self.put('build/preserved-data/settings.json'),
             self.put('build/custom-tool.py'),
             self.put('.venv/Lib/dependency.py'),
-            self.put('blackout_tracker/application.py'),
+            self.put('blackout_tracker/core/application.py'),
         ]
         removed = [self.put(name) for name in (
             'dist/BlackoutTracker-1.5.0-win-x64.zip',

@@ -4,10 +4,10 @@ import unittest
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch
-from blackout_tracker.sound_events import AirDataSounds, startup_messages, mode_message
-from blackout_tracker.settings import normalize_settings, SOUND_MESSAGES
-from blackout_tracker.notification_audio import load_registry, message_paths, AUDIO_DIRECTORY
-from blackout_tracker.air_alert_audio import AirAlertAudio
+from blackout_tracker.audio.events import AirDataSounds, startup_messages, mode_message
+from blackout_tracker.core.settings import normalize_settings, SOUND_MESSAGES
+from blackout_tracker.audio.player import load_registry, message_paths, AUDIO_DIRECTORY
+from blackout_tracker.alerts.audio import AirAlertAudio
 
 
 class SoundEventsTests(unittest.TestCase):
@@ -71,12 +71,13 @@ class SoundEventsTests(unittest.TestCase):
 
     def test_every_file_has_a_settings_preview_and_persisted_control(self):
         from PySide6.QtWidgets import QApplication
-        from blackout_tracker.ui.settings_panel import SettingsPanel
+        from blackout_tracker.ui.panels.settings_panel import SettingsPanel
         app = QApplication.instance() or QApplication([])
         panel = SettingsPanel(normalize_settings({'audio_language': 'de'}))
+        panel.ensure_page(3)
         try:
             registry = load_registry()
-            from blackout_tracker.air_alert_audio import SCENARIO_LABELS, THREAT_LABELS, scenario_fragments
+            from blackout_tracker.alerts.audio import SCENARIO_LABELS, THREAT_LABELS, scenario_fragments
             self.assertEqual(set(panel.scenario_controls), set(SCENARIO_LABELS))
             self.assertEqual(set(panel.threat_controls), set(THREAT_LABELS))
             self.assertFalse(hasattr(panel, 'fragment_controls'))
@@ -85,7 +86,7 @@ class SoundEventsTests(unittest.TestCase):
             saved = normalize_settings(panel.values())
             self.assertFalse(any(saved['audio_scenarios'].values()))
             panel.load(saved)
-            with patch('blackout_tracker.ui.settings_panel.play_scenario') as play:
+            with patch('blackout_tracker.ui.panels.settings_panel.play_scenario') as play:
                 for ident, button in panel.scenario_previews.items():
                     button.click()
                     play.assert_called_with(ident, 'de', ('drones',) if ident == 'new_threats' else (), intro_id=panel.audio_intro.currentData())

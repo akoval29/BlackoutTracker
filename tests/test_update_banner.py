@@ -7,13 +7,13 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
 from blackout_tracker.ui.main_window import MainWindow
-from blackout_tracker.update_controller import UpdateController
+from blackout_tracker.controllers.update_controller import UpdateController
 
 
 class UpdateBannerTests(unittest.TestCase):
     def test_available_progress_retry_and_current_version(self):
         app = QApplication.instance() or QApplication([])
-        with tempfile.TemporaryDirectory() as folder, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.air_alerts_client.AirAlertsClient.refresh'):
+        with tempfile.TemporaryDirectory() as folder, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.alerts.client.AirAlertsClient.refresh'):
             window = MainWindow(Path(folder), '6.1')
             controller = UpdateController(window)
             controller.supported = True
