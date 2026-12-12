@@ -35,7 +35,7 @@ class AirJournalTests(unittest.TestCase):
             self.assertIn('Київ', event_summary(journal.events[0]))
             panel = EventJournalPanel()
             panel.refresh(journal)
-            self.assertEqual(panel.cards.count(), 2)
+            self.assertEqual(panel.loaded, 2)
             panel.deleteLater()
             self.assertTrue(journal.clear())
             self.assertEqual(EventJournal(path).observe_air(clear, '31', now), [])

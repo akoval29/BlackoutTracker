@@ -65,7 +65,16 @@ class ScheduleTests(unittest.TestCase):
         from blackout_tracker.power.schedule import emergency_widget_state
         self.schedule['days'] = [{'date': '2026-11-26', 'status': 'emergency', 'intervals': []}]
         self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 0)[1:], ('Екстрені', '#5ee0af'))
-        self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 15)[1], '≈ ∞')
+        self.assertEqual(emergency_widget_state(self.schedule, self.at(26, 8), 15)[1], '—')
+
+    def test_emergency_outage_without_known_end_matches_main_window(self):
+        from blackout_tracker.power.schedule import countdown_state, emergency_widget_state
+        now = self.at(26, 22)
+        self.schedule.update(checked=now.isoformat(), stale=False, days=[
+            dict(date='2026-11-26', status='emergency', intervals=[[1200, 1440, 'off']], plan_available=True)])
+        main = countdown_state(self.schedule, now)
+        self.assertEqual(main.countdown, '—')
+        self.assertEqual(emergency_widget_state(self.schedule, now, 15)[1:], (main.countdown, main.color))
 
     def test_stale(self):
         self.assertTrue(is_schedule_fresh(self.schedule, self.at(25, 22, 48)))

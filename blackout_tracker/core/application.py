@@ -1,7 +1,7 @@
 from blackout_tracker.platform_windows.autostart import migrate_renamed_executable
 """Application startup, single-instance lock and event loop."""
 from blackout_tracker.core.resources import ASSETS_DIRECTORY
-import json
+from blackout_tracker.core.settings import read_settings
 import sys
 from pathlib import Path
 from PySide6.QtCore import QLockFile
@@ -80,10 +80,14 @@ def main():
         return 0
     activation_server = ActivationServer(folder, app)
     try:
-        stored = json.loads((folder / 'settings.json').read_text(encoding='utf-8'))
+        stored = read_settings(folder / 'settings.json', require_group=True)
         group = stored['group']
-        if not isinstance(group, str):
-            raise ValueError('Invalid group')
+        backup = folder / 'settings.backup.json'
+        if not backup.exists():
+            try:
+                save_json_atomic(backup, stored)
+            except OSError:
+                pass
         # normalize_settings handles shared-location migration and optional queues.
         # A location without power coverage must not reopen first-run setup.
     except (OSError, ValueError, KeyError, TypeError):

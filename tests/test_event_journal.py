@@ -19,6 +19,27 @@ class EventJournalTests(unittest.TestCase):
         return {'region': region, 'group': '6.1', 'days': [
             {'date': '2026-11-26', 'status': status, 'intervals': [[420, end, 'off']]}]}
 
+    def test_skip_broken_records_but_retain_valid_history(self):
+        import json
+        self.journal.observe(self.schedule(), self.now)
+        self.journal.observe(self.schedule(end=660), self.now)
+        data = json.loads(self.path.read_text(encoding='utf-8'))
+        data['events'].extend([{}, None, dict(data['events'][0], time='bad')])
+        data['snapshots']['broken'] = [{'date': 'bad'}]
+        self.path.write_text(json.dumps(data), encoding='utf-8')
+        restored = EventJournal(self.path)
+        self.assertEqual(restored.events, self.journal.events)
+        self.assertNotIn('broken', restored.snapshots)
+
+    def test_reject_noncanonical_date_before_rendering(self):
+        import json
+        self.journal.observe(self.schedule(), self.now)
+        self.journal.observe(self.schedule(end=660), self.now)
+        valid = self.journal.events[0]
+        records = [dict(valid, date='2026-1-1'), valid, dict(valid, date='2026-02-30')]
+        self.path.write_text(json.dumps(dict(events=records)), encoding='utf-8')
+        self.assertEqual(EventJournal(self.path).events, [valid])
+
     def test_initial_baseline_changes_and_restart_deduplication(self):
         self.assertEqual(self.journal.observe(self.schedule(), self.now), [])
         events = self.journal.observe(self.schedule(end=660), self.now)

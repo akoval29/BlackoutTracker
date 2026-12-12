@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, QThread, QTimer, Signal
 
 from blackout_tracker.services.release_updates import check_release, prepare_update
 from blackout_tracker.core.version import VERSION
+from blackout_tracker.ui.components.activity import Spinner
 from blackout_tracker.core.refresh_policy import APP_UPDATE_NORMAL_SECONDS, APP_UPDATE_RECOVERY_SECONDS
 
 
@@ -42,6 +43,8 @@ class UpdateController(QObject):
         self.last_check_at = None
         self.check_unavailable = False
         self.recovery_mode = False
+        self.check_spinner = Spinner(self.panel.update_button)
+        self.banner_spinner = Spinner(self.window.app_update_button)
         self.panel.update_button.clicked.connect(self.clicked)
         self.window.app_update_button.clicked.connect(self.clicked)
         self.panel.auto_updates.toggled.connect(self.preference_changed)
@@ -109,6 +112,8 @@ class UpdateController(QObject):
         if self.release:
             self.window.show_app_update(self.release.version, busy=True,
                                         message='Завантаження…' if release else 'Перевірка…')
+        self.check_spinner.set_busy(True)
+        self.banner_spinner.set_busy(True)
         self.worker = UpdateWorker(release)
         self.worker.result.connect(self.prepared if release else self.checked)
         self.worker.failed.connect(self.failed)
@@ -159,6 +164,8 @@ class UpdateController(QObject):
     def finished(self):
         self.worker.deleteLater()
         self.worker = None
+        self.check_spinner.set_busy(False)
+        self.banner_spinner.set_busy(False)
         self.panel.update_button.setEnabled(not self.installing)
         self.action.setEnabled(not self.installing)
         self.window.app_update_button.setEnabled(not self.installing)

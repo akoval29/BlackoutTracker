@@ -121,6 +121,67 @@ class ScheduleSoundTests(unittest.TestCase):
         self.schedule['stale'] = True
         self.assertEqual(self.evaluate(901), ['power.schedule_unavailable'])
 
+    def test_expired_schedule_needs_refresh_to_confirm_boundary(self):
+        for delta, message in [(0, 'power.scheduled_outage_start'), (1200, 'power.scheduled_outage_end')]:
+            self.state = type(self.state)()
+            self.schedule.update(provider='firebase-power',
+                                 checked=(self.now + timedelta(seconds=delta - 901)).isoformat())
+            self.evaluate(delta - 1)
+            self.assertEqual(self.evaluate(delta), [])
+            self.schedule['checked'] = (self.now + timedelta(seconds=delta + 2)).isoformat()
+            self.assertEqual(self.evaluate(delta + 2), [message])
+            self.assertEqual(self.evaluate(delta + 3), [])
+
+    def test_tomorrow_publication_does_not_cancel_confirmed_transition(self):
+        for delta, message in [(0, 'power.scheduled_outage_start'), (1200, 'power.scheduled_outage_end')]:
+            self.state = type(self.state)()
+            self.schedule['days'] = self.schedule['days'][:1]
+            self.schedule.update(provider='firebase-power',
+                                 checked=(self.now + timedelta(seconds=delta - 901)).isoformat())
+            self.evaluate(delta - 1)
+            self.assertEqual(self.evaluate(delta), [])
+            self.schedule['checked'] = (self.now + timedelta(seconds=delta + 2)).isoformat()
+            self.schedule['days'].append(dict(date='2026-11-26', status='no-outages', intervals=[]))
+            self.assertEqual(self.evaluate(delta + 2), [message])
+            self.assertEqual(self.evaluate(delta + 3), [])
+
+    def test_midnight_start_survives_date_rollover(self):
+        self.now = self.now.replace(hour=23, minute=59, second=59)
+        self.schedule['checked'] = self.now.isoformat()
+        self.schedule['days'].append(dict(date='2026-11-26', status='scheduled', intervals=[[0, 60, 'off']]))
+        self.evaluate(0)
+        self.schedule['days'].pop(0)
+        self.assertEqual(self.evaluate(1), ['power.scheduled_outage_start'])
+
+    def test_missing_or_changed_confirmation_does_not_replay(self):
+        self.schedule.update(provider='firebase-power', checked=(self.now - timedelta(seconds=901)).isoformat())
+        self.evaluate(-1)
+        self.assertEqual(self.evaluate(0), [])
+        self.assertEqual(self.evaluate(31), ['power.schedule_unavailable'])
+        self.schedule['checked'] = self.now.isoformat()
+        self.assertEqual(self.evaluate(32), [])
+
+    def test_confirmation_after_grace_without_intermediate_tick(self):
+        self.schedule.update(provider='firebase-power', checked=(self.now - timedelta(seconds=901)).isoformat())
+        self.evaluate(-1)
+        self.evaluate(0)
+        self.schedule['checked'] = self.now.isoformat()
+        self.assertEqual(self.evaluate(32), [])
+
+    def test_midnight_end_requires_confirmation_after_date_rollover(self):
+        for continued in (False, True):
+            self.state = type(self.state)()
+            self.now = self.now.replace(hour=23, minute=59, second=59)
+            self.schedule['checked'] = self.now.isoformat()
+            self.schedule['days'] = [
+                dict(date='2026-11-25', status='scheduled', intervals=[[1380, 1440, 'off']]),
+                dict(date='2026-11-26', status='no-outages', intervals=[])]
+            self.evaluate(0)
+            self.schedule['days'].pop(0)
+            if continued:
+                self.schedule['days'][0].update(status='scheduled', intervals=[[0, 60, 'off']])
+            self.assertEqual(self.evaluate(1), [] if continued else ['power.scheduled_outage_end'])
+
     def test_midnight_continuation_is_not_restoration(self):
         self.now = self.now.replace(hour=23, minute=59, second=59)
         self.schedule['checked'] = self.now.isoformat()

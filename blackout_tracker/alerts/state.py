@@ -31,10 +31,12 @@ class AirAlertsState:
         self.uid = None
         self.active = None
         self.last_time = None
+        self.last_nonclear_time = None
 
     def select(self, uid):
         if uid != self.uid:
             self.uid, self.active, self.last_time = uid, None, None
+            self.last_nonclear_time = None
 
     def evaluate(self, payload, now=None):
         now = datetime.now(timezone.utc).timestamp() if now is None else now
@@ -109,7 +111,13 @@ class AirAlertsState:
             active = bool(direct)
             if not active and top in ('R', 'Y'):
                 return result  # Compact and detailed snapshots disagree; never infer clear.
+            # Conflicting snapshots at the same instant cannot confirm an all-clear.
+            if active or partial:
+                self.last_nonclear_time = fetched
+            elif self.last_nonclear_time is not None and fetched <= self.last_nonclear_time:
+                return result
             if partial and not active:
+                self.last_time = fetched
                 # A broad selection cannot establish a personal all-clear.
                 return dict(result, status='partial', text='Тривога в частині обраної території. Уточніть локацію.')
             event = 'air_raid' if active and self.active is not True else 'all_clear' if not active and self.active is True else None

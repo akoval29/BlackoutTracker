@@ -15,7 +15,8 @@ def parse_power(data, region, group, operator):
         raise ValueError('Графік на сьогодні ще не опубліковано')
     checked = data['fetchedAt']
     parse_timestamp(checked)
-    parse_timestamp(data['syncedAt'])
+    if (parse_timestamp(data['syncedAt']) - datetime.now(KYIV_TIMEZONE)).total_seconds() > 300:
+        raise ValueError('Некоректний час публікації графіка')
     if type(data['emergency']) is not bool or type(data['stale']) is not bool:
         raise ValueError('Невідомий стан графіка')
     days = []
@@ -39,8 +40,10 @@ def parse_power(data, region, group, operator):
         days.append({'date': (date + timedelta(days=offset)).isoformat(),
                      'status': 'emergency' if offset == 0 and data['emergency'] else 'scheduled' if intervals else 'no-outages',
                      'intervals': intervals})
+    if data['emergency'] and data['queue']['todaySlots'] is not None:
+        days[0]['plan_available'] = True
     if data['emergency'] and not any(d['date'] == str(date) for d in days):
-        days.insert(0, {'date': str(date), 'status': 'emergency', 'intervals': []})
+        days.insert(0, {'date': str(date), 'status': 'emergency', 'intervals': [], 'plan_available': False})
     return {'region': region, 'group': group, 'operator': operator, 'provider': 'firebase-power',
             'checked': checked, 'updated': data['syncedAt'], 'stale': data['stale'], 'days': days,
             'warning': 'Екстрені відключення: план може не діяти.' if data['emergency'] else ''}

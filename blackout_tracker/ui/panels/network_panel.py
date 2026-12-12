@@ -1,4 +1,5 @@
 """Connection diagnostics using the settings panel's cards and controls."""
+from blackout_tracker.ui.components.activity import Spinner
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QScrollArea, QFrame, QGraphicsOpacityEffect, QSizePolicy
 from blackout_tracker.ui.components.styled_button import StyledButton
@@ -27,6 +28,7 @@ class NetworkPanel(QWidget):
         title.setStyleSheet('font-size: 20px; font-weight: 600;')
         header.addWidget(title, 1)
         self.refresh_button = StyledButton('Перевірити зараз')
+        self.refresh_spinner = Spinner(self.refresh_button)
         self.refresh_button.setMinimumHeight(34)
         self.refresh_button.setStyleSheet('QPushButton { font-size: 12px; padding: 6px 12px; }')
         self.refresh_button.clicked.connect(lambda: monitor.refresh(detailed=True))
@@ -252,6 +254,7 @@ class NetworkPanel(QWidget):
         self.summary.setText(text)
         self.summary.setStyleSheet(f'color: {color}; font-size: 12px;')
         self.refresh_button.setEnabled(monitor.enabled and not monitor.busy)
+        self.refresh_spinner.set_busy(monitor.enabled and monitor.busy)
         for key in ('adapter', 'router', 'dns', 'cloudflare', 'google'):
             result = monitor.results.get(key, {})
             fallback = 'Вимкнено' if not monitor.enabled else 'Перевіряємо…' if monitor.busy else 'Натисніть «Перевірити зараз»'

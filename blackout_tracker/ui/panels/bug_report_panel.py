@@ -1,4 +1,5 @@
 import uuid
+from blackout_tracker.ui.components.activity import Spinner
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QSizePolicy
 from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
 from blackout_tracker.services.bug_report import make_report
@@ -62,6 +63,7 @@ class BugReportPanel(QWidget):
         self.collect_button.clicked.connect(self.toggle_diagnostics)
         self.collect_hint = QLabel('Додає технічні дані. Необов’язково, але бажано.')
         self.send_button = QPushButton('Відправити звіт')
+        self.send_spinner = Spinner(self.send_button)
         self.send_button.setStyleSheet(
             'QPushButton:enabled { background: #285e53; color: #c6fff0; border: 1px solid #72cfb5; font-weight: 600; }'
             'QPushButton:enabled:hover { background: #347565; border-color: #a2f5de; }'
@@ -117,6 +119,7 @@ class BugReportPanel(QWidget):
     def set_sending(self, sending):
         for widget in (self.email, self.description, self.collect_button, self.send_button):
             widget.setEnabled(not sending)
+        self.send_spinner.set_busy(sending)
         self.send_button.setText('Надсилання…' if sending else 'Відправити звіт')
 
     def send(self):

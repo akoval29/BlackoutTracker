@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -14,6 +15,12 @@ from blackout_tracker.core.settings import load_settings, normalize_settings
 
 
 class NetworkTests(unittest.TestCase):
+    def test_late_dns_callback_after_window_cleanup(self):
+        monitor = NetworkMonitor()
+        monitor.deleteLater()
+        QCoreApplication.sendPostedEvents(monitor, QEvent.Type.DeferredDelete)
+        monitor.dns_done(1, None)
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
@@ -103,8 +110,7 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(settings['network_check_seconds'], 300)
 
     def test_drawer_indicator_and_persisted_controls(self):
-        folder = Path('build/network-ui-test')
-        folder.mkdir(parents=True, exist_ok=True)
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (folder / 'settings.json').write_text('{}', encoding='utf-8')
         with patch.object(MainWindow, 'refresh'), patch.object(NetworkMonitor, 'start'), \
                 patch('blackout_tracker.audio.player.AudioPlayer.enqueue'), \
@@ -134,7 +140,7 @@ class NetworkTests(unittest.TestCase):
                 self.assertIn('Інтернет', window.network_button.text())
                 self.assertIn('недоступний', window.network_button.toolTip())
                 self.assertLessEqual(window.network_button.geometry().right(), window.main_panel.width())
-                window.grab().save('build/network-ui-test/diagnostics.png')
+                window.grab().save(str(folder / 'diagnostics.png'))
                 self.assertEqual(window.network_panel.interval.value(), 60)
                 window.network_panel.interval.setValue(120)
                 self.assertTrue(window.network_monitor.timer.isActive())

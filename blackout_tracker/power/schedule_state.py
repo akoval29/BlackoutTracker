@@ -25,15 +25,18 @@ def tentative_plan(schedule):
 
 def emergency_widget_state(schedule, now, elapsed):
     """Alternate emergency notice and tentative plan without changing source data."""
+    if any(day['date'] == now.date().isoformat() and not day.get('plan_available', True)
+           for day in schedule['days']):
+        return 'Плановий графік недоступний', 'Екстрені', '#8190a8'
     planned = tentative_plan(schedule)
     color = widget_color(planned, now)
     if elapsed % 30 < 6:
         return 'Екстрені відключення · графік орієнтовний', 'Екстрені', color
     label, target, _ = get_schedule_state(planned, now)
-    text = '∞'
-    if target is not None:
-        seconds = max(0, int(target.timestamp() - now.timestamp()))
-        text = f'{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}'
+    if target is None:
+        return 'Екстрені відключення · наступна планова подія невідома', '—', '#8190a8'
+    seconds = max(0, int(target.timestamp() - now.timestamp()))
+    text = f'{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}'
     return 'Орієнтовно · ' + label, '≈ ' + text, color
 
 

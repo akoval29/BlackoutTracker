@@ -11,6 +11,8 @@ class AlertsController:
     def receive_air_alerts(self, payload):
         self.air_payload = payload
         self.update_air_alerts()
+        success = self.air_service_status in ('active', 'clear', 'partial')
+        self.settings_panel.alert_update_button.finish(success if self.air_client.attempt_completed else None)
         self.update_refresh_controls()
 
     def update_air_alerts(self):

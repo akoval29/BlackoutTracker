@@ -6,7 +6,7 @@ from blackout_tracker.ui.components.panel_animation import create_panel_animatio
 from blackout_tracker.services.event_journal import EventJournal
 from blackout_tracker.ui.panels.event_journal_panel import EventJournalPanel
 from blackout_tracker.services.toast_queue import EventToast
-from blackout_tracker.services.text_notifications import ThreatChanges, message_toast
+from blackout_tracker.services.text_notifications import ThreatChanges
 from blackout_tracker.services.network_monitor import NetworkMonitor
 import os
 from functools import cached_property
@@ -17,7 +17,7 @@ from blackout_tracker.alerts.client import AirAlertsClient, DEFAULT_ENDPOINT
 from blackout_tracker.ui.widgets.compact_air_alert import CompactAirAlert
 import sys
 import time
-from blackout_tracker.power.schedule import emergency_widget_state, tentative_plan
+from blackout_tracker.power.schedule import emergency_widget_state, countdown_state
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
 from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
@@ -27,14 +27,14 @@ from blackout_tracker.ui.widgets.schedule_chart import ScheduleChart
 from blackout_tracker.ui.components.side_selector import SideSelector
 from blackout_tracker.platform_windows.outside_click_monitor import OutsideClickMonitor
 from blackout_tracker.power.regions import REGIONS
-from blackout_tracker.power.schedule import KYIV_TIMEZONE, get_schedule_state, is_schedule_fresh, widget_color
+from blackout_tracker.power.schedule import KYIV_TIMEZONE, is_schedule_fresh, widget_color
 from blackout_tracker.core.resources import load_app_icon
 from blackout_tracker.ui.panels.settings_panel import SettingsPanel
-from blackout_tracker.audio.player import play_warning, play_message, get_player
+from blackout_tracker.audio.player import play_message, get_player
 from blackout_tracker.ui.widgets.countdown_widget import CountdownWidget
 from blackout_tracker.platform_windows.taskbar_timer import TaskbarTimer
 from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES
-import math
+from blackout_tracker.ui.components.activity import Spinner
 from blackout_tracker.ui.window_layout import WindowLayoutMixin
 from blackout_tracker.controllers.network_status import NetworkStatusMixin
 from blackout_tracker.controllers.schedule_controller import ScheduleController
@@ -70,6 +70,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.widget_manually_enabled = self.preferences['overlay_enabled']
         self.schedule = None
         self.schedule_worker = None
+        self.schedule_result = None
         self.schedule_next_request_at = 0
         self.offline = False
         self.quitting = False
@@ -146,6 +147,10 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         title = QLabel('BlackoutTracker')
         title.setStyleSheet('font-size: 16px; font-weight: 700;')
         header.addWidget(title)
+        self.activity = QLabel()
+        self.activity.setFixedSize(16, 16)
+        header.addWidget(self.activity)
+        self.activity_spinner = Spinner(self.activity)
         header.addStretch(1)
         self.widget_button = QPushButton('Віджет: викл')
         self.widget_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -283,6 +288,9 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.air_data_sounds = AirDataSounds()
         self.air_payload = None
         self.air_client = AirAlertsClient(os.environ.get('BT_AIR_ALERTS_URL', DEFAULT_ENDPOINT), self)
+        self.air_client.started.connect(self.settings_panel.alert_update_button.begin)
+        for button in (self.refresh_button, self.settings_panel.alert_update_button):
+            button.spinner.changed.connect(self.update_activity)
         self.air_client.received.connect(self.receive_air_alerts)
         self.air_client.select(self.preferences.get('alert_location_uid'))
         self.air_timer = QTimer(self)
@@ -426,23 +434,27 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         return super().eventFilter(watched, event)
 
     def update_refresh_controls(self):
-        now = time.monotonic()
-        for button, deadline, busy in (
-            (self.refresh_button, self.schedule_next_request_at,
-             self.schedule_worker is not None),
-            (self.settings_panel.alert_update_button,
-             max(self.air_client.retry_at, self.air_client.next_manual_request_at), self.air_client.reply is not None),
-        ):
-            remaining = max(0, math.ceil(deadline - now))
-            button.setEnabled(not busy and not remaining)
-            button.setText(f'Оновити через {remaining // 60}:{remaining % 60:02d}' if remaining else
-                           'Оновлення…' if busy else 'Оновити зараз')
+        self.refresh_button.deadline = self.schedule_next_request_at
+        alerts = self.settings_panel.alert_update_button
+        alerts.deadline = max(self.air_client.retry_at, self.air_client.next_manual_request_at)
+        self.refresh_button.render_state()
+        alerts.render_state()
+
+    def update_activity(self):
+        schedule = self.refresh_button.spinner.active
+        alerts = self.settings_panel.alert_update_button.spinner.active
+        names = [name for name, active in (('графік', schedule), ('тривоги', alerts)) if active]
+        self.activity.setToolTip('Оновлюємо ' + ' і '.join(names) if names else '')
+        self.activity_spinner.set_busy(bool(names), delayed=False)
+        if self.chart.skeleton != (schedule and self.schedule is None):
+            self.update_chart()
+            QTimer.singleShot(0, self, self.update_content_height)
 
     def unavailable_services(self):
         """Confirmed failures only; an unselected/paused service is not broken."""
         failures = set()
         if (self.preferences.get('auto_schedule_updates', True) and self.region and self.group
-                and self.schedule_checked and (self.offline or (self.schedule or {}).get('stale'))):
+                and self.schedule_checked and (self.offline or not is_schedule_fresh(self.schedule, datetime.now(KYIV_TIMEZONE)))):
             failures.add('schedule')
         if (self.preferences.get('auto_alert_updates', True)
                 and self.preferences.get('alert_location_uid') and self.air_client.endpoint
@@ -465,6 +477,11 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         for message in messages:
             self.play_notification(message)
 
+    def update_chart(self, now=None):
+        self.chart.set_schedule(self.schedule, now or datetime.now(KYIV_TIMEZONE),
+                                loading=self.refresh_button.spinner.active,
+                                waiting=not self.schedule_checked and self.preferences.get('auto_schedule_updates', True))
+
     def _periodic_tick(self):
         self.tick(background=not self.isVisible() or self.isMinimized())
 
@@ -474,31 +491,11 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
             if self.settings_open and self.drawer_pages.currentWidget() is self.__dict__.get("network_panel"):
                 self.update_network_services()
         now = datetime.now(KYIV_TIMEZONE)
-        label, target, color = get_schedule_state(self.schedule, now)
-        emergency = any(day['date'] == now.date().isoformat() and day['status'] == 'emergency'
-                        for day in (self.schedule or {}).get('days', []))
-        plan = self.schedule
-        if emergency:
-            plan = tentative_plan(self.schedule)
-            label, target, _ = get_schedule_state(plan, now)
-            if not target:
-                label = 'Наступна планова подія невідома'
-        if target is not None:
-            color = widget_color(plan, now)
+        label, target, color, countdown, emergency, stale = countdown_state(self.schedule, now, self.offline)
         emergency_key = (self.region, self.group, now.date()) if emergency else None
         if emergency_key != getattr(self, '_emergency_key', None):
             self._emergency_key = emergency_key
             self._emergency_started = time.monotonic()
-        stale = bool(self.schedule) and not is_schedule_fresh(self.schedule, now)
-        if stale or self.offline:
-            color = '#8190a8'
-            label = 'Збережений графік · ' + label
-        if target:
-            seconds = max(0, int(target.timestamp() - now.timestamp()))
-            prefix = '≈ ' if emergency else ''
-            countdown = f'{prefix}{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}'
-        else:
-            countdown = '—' if emergency else '∞'
         notice = '\nДіють екстрені відключення' if emergency else ''
         tooltip = f"{REGIONS.get(self.region, 'Графіки недоступні')} · Черга {self.group}\n{label}\n{countdown}{notice}"
         if self.tray.toolTip() != tooltip:
@@ -515,25 +512,14 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
             if color != getattr(self, '_countdown_color', None):
                 self._countdown_color = color
                 self.countdown.setStyleSheet(f'font-size: 40px; font-weight: 650; color: {color};')
-            self.chart.set_schedule(self.schedule, now)
+            self.update_chart(now)
             layout_key = (label, self.warning.text(), self.subtitle.text(), self.target.text(),
                           len(countdown), self.expanded, now.date(), id(self.schedule))
             if layout_key != getattr(self, '_layout_key', None):
                 self._layout_key = layout_key
                 QTimer.singleShot(0, self, self.update_content_height)
         if not self.quitting:
-            if self.schedule_checked:
-                for message in self.schedule_sounds.evaluate(self.schedule, now):
-                    self.play_notification(message)
-                    self.event_toast.enqueue(message_toast(message, f'Черга {self.group}'))
-                _, threshold = self.text_outage_alerts.evaluate(
-                    self.schedule, now, (self.region, self.preferences.get('operator'), self.group), notify_minutes=(5,))
-                if threshold:
-                    self.event_toast.enqueue([{'toast_kind': 'outage_5',
-                        'title': 'До відключення за графіком залишилося до 5 хвилин',
-                        'description': f'Черга {self.group}. Збережіть роботу та підготуйтеся до планового відключення.'}])
-            notify_minutes = tuple(minutes for minutes in (5, 10) if self.preferences[f'notify_{minutes}_minutes'])
-            visible, sound = self.alerts.evaluate(self.schedule, now, self.group, self.widget_manually_enabled, notify_minutes)
+            visible = self.evaluate_schedule_notifications(now)
             display = self.preferences.get('overlay_display', 'widget')
             enabled = (visible and self.widget_manually_enabled) or self.audio_active
             widget_text = 'Екстрені' if emergency else countdown
@@ -555,8 +541,6 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
             else:
                 self.overlay.hide()
             self.sync_widget_button()
-            if sound is not None:
-                play_warning(sound, self.preferences['audio_language'], enabled_fragments=self.preferences.get('audio_fragments'))
 
     def configure(self):
         self.toggle_drawer_page(self.settings_scroll)
@@ -665,6 +649,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
             event.ignore()
 
     def quit_app(self):
+        self.settings_panel.flush_slider_save()
         self.tray.hide()
         self.quitting = True
         self.tick_timer.stop()

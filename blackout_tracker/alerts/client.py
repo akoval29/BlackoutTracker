@@ -12,6 +12,7 @@ DEFAULT_ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTG
 
 
 class AirAlertsClient(QObject):
+    started = Signal(bool)
     received = Signal(object)
 
     def __init__(self, endpoint='', parent=None):
@@ -85,6 +86,7 @@ class AirAlertsClient(QObject):
             self.timer.start()
         self.reply = self.network.get(request)
         self.reply.finished.connect(self.finished)
+        self.started.emit(manual)
 
     def finished(self):
         reply, self.reply = self.reply, None
@@ -99,7 +101,7 @@ class AirAlertsClient(QObject):
             if status == 304 and self.cached and self.etag:
                 etag = bytes(reply.rawHeader('ETag')).decode('ascii')
                 fetched = bytes(reply.rawHeader('X-Alerts-Fetched-At')).decode('ascii')
-                if etag == self.etag and timestamp(fetched) >= timestamp(self.cached['fetchedAt']):
+                if etag == self.etag and timestamp(self.cached['fetchedAt']) <= timestamp(fetched) <= time.time():
                     payload = dict(self.cached, fetchedAt=fetched, stale=False)
                     self.cached = payload
             if reply.error() == QNetworkReply.NetworkError.NoError and status == 200:
@@ -113,9 +115,13 @@ class AirAlertsClient(QObject):
                     payload = json.loads(data)
                     if not isinstance(payload, dict) or payload.get('schemaVersion') != 3 or payload.get('locationUid') != self.uid:
                         raise ValueError('Mismatched response scope')
-                    self.etag = bytes(reply.rawHeader('ETag')).decode('ascii') or None
-                    self.cached = payload
-        except (ValueError, UnicodeError, KeyError, TypeError, zlib.error):
+                    fetched = timestamp(payload['fetchedAt'])
+                    if fetched > time.time() or (self.cached and fetched < timestamp(self.cached['fetchedAt'])):
+                        payload = None
+                    elif payload.get('stale') is False:
+                        self.etag = bytes(reply.rawHeader('ETag')).decode('ascii') or None
+                        self.cached = payload
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, zlib.error):
             payload = None
             self.cached = self.etag = None
         finally:

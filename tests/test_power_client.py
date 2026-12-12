@@ -39,6 +39,21 @@ class PowerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.parse()
 
+    def test_missing_emergency_plan_is_distinct_from_a_published_green_day(self):
+        from blackout_tracker.ui.widgets.schedule_chart import day_segments
+        from blackout_tracker.power.schedule import countdown_state, emergency_widget_state, is_schedule_fresh
+        now = datetime.now(KYIV_TIMEZONE)
+        self.data['emergency'] = True
+        self.assertEqual(day_segments(self.parse()['days'][0]), [[0, 1440, 'on']])
+        self.data['queue']['todaySlots'] = None
+        self.data['queue']['tomorrowSlots'] = ['off'] * 24
+        missing = self.parse()
+        self.assertEqual(day_segments(missing['days'][0]), [])
+        self.assertIsNone(countdown_state(missing, now).target)
+        self.assertEqual(emergency_widget_state(missing, now, 15)[1], 'Екстрені')
+        self.data['emergency'] = False
+        self.assertFalse(is_schedule_fresh(self.parse(), now))
+
     def test_scoped_request_has_no_api_key(self):
         with patch('blackout_tracker.power.schedule.read_json', return_value=self.data) as read:
             fetch_power('6.1', 'kyiv-region')

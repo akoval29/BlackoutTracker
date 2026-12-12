@@ -108,7 +108,7 @@ def normalize_settings(value, group='6.1'):
     result['overlay_coordinates'] = (list(coordinates) if isinstance(coordinates, (list, tuple))
                                      and len(coordinates) == 2
                                      and all(type(n) is int for n in coordinates) else None)
-    if value.get('region') in REGIONS:
+    if isinstance(value.get('region'), str) and value['region'] in REGIONS:
         result['region'] = value['region']
     if not result['alert_location_uid']:
         result['alert_location_uid'] = location_for_region(result['region'])
@@ -132,8 +132,26 @@ def normalize_settings(value, group='6.1'):
     return result
 
 
+def read_settings(path, *, require_group=False):
+    legacy = {}
+    for candidate in (path, path.with_name('settings.backup.json')):
+        try:
+            value = json.loads(candidate.read_text(encoding='utf-8'))
+        except (OSError, ValueError, RecursionError):
+            continue
+        if not isinstance(value, dict):
+            continue
+        if (require_group or 'group' in value) and not isinstance(value.get('group'), str):
+            continue
+        if value.get('region') is not None and not isinstance(value['region'], str):
+            continue
+        if 'group' not in value:
+            if candidate == path:
+                legacy = value
+            continue
+        return value
+    return legacy
+
+
 def load_settings(path, group):
-    try:
-        return normalize_settings(json.loads(path.read_text(encoding='utf-8')), group)
-    except (OSError, ValueError):
-        return normalize_settings({}, group)
+    return normalize_settings(read_settings(path), group)

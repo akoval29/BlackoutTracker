@@ -38,6 +38,26 @@ class ScheduleWaveTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_loading_only_replaces_missing_schedule(self):
+        chart = ScheduleChart()
+        self.addCleanup(chart.deleteLater)
+        now = datetime(2026, 11, 26, 12)
+        chart.set_schedule(None, now, loading=True)
+        chart.show()
+        self.app.processEvents()
+        placeholder = chart.body.itemAt(0).widget().layout().itemAt(1).widget()
+        self.assertTrue(placeholder.timer.isActive())
+        chart.hide()
+        self.assertFalse(placeholder.timer.isActive())
+        chart.set_schedule(None, now)
+        self.assertFalse(chart.skeleton)
+        cached = {'days': [{'date': '2026-11-26', 'status': 'scheduled', 'intervals': []}]}
+        chart.set_schedule(cached, now)
+        block = chart.today_blocks[0][0]
+        chart.set_schedule(cached, now, loading=True)
+        self.assertIs(block, chart.today_blocks[0][0])
+        self.assertFalse(chart.skeleton)
+
     def test_publication_time_above_intervals_and_below_emergency_notice(self):
         chart = ScheduleChart()
         self.addCleanup(chart.deleteLater)

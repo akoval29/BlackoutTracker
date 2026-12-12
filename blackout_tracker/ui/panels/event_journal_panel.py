@@ -1,12 +1,11 @@
 """Readable event cards in an independently scrollable side panel."""
 from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
 from blackout_tracker.ui.components.collapsible_panel import CollapsiblePanel
-from datetime import datetime
-from PySide6.QtCore import Qt, QTimer, Signal
+from bisect import bisect_right
+from PySide6.QtCore import Qt, QTimer, Signal, QEvent
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QScrollArea
-from blackout_tracker.services.event_journal import describe_day
+from blackout_tracker.services.event_journal import describe_day, event_date, event_time
 from blackout_tracker.power.regions import REGIONS
-from blackout_tracker.power.schedule import KYIV_TIMEZONE
 from blackout_tracker.ui.theme import GRADIENT_DIVIDER_STYLE, JOURNAL_SCROLLBAR_STYLE
 
 
@@ -26,7 +25,11 @@ class EventJournalPanel(QWidget):
     def __init__(self):
         super().__init__()
         self.events = None
-        self.scroll_revision = 0
+        self.loaded = 0
+        self.visible_cards = {}
+        self.heights = {}
+        self.card_width = None
+        self.rendering = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(10)
@@ -89,32 +92,39 @@ class EventJournalPanel(QWidget):
         content.addWidget(self.help_panel)
         self.help_panel.set_expanded(False, animate=False)
         self.help_button.toggled.connect(self.toggle_help)
-        self.cards = QVBoxLayout()
-        content.addLayout(self.cards)
-        self.cards.setSpacing(10)
-        self.cards.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.empty = text_label('Подій ще немає. Тут з’являться зміни графіка, тривоги та відбої.',
+                               'color: #c0ccdc; font-size: 13px; padding: 10px 0px;')
+        content.addWidget(self.empty)
+        self.list_body = QWidget()
+        self.list_body.setFixedHeight(0)
+        content.addWidget(self.list_body)
         self.history.setWidget(self.body)
         layout.addWidget(self.history, 1)
+        self.history.viewport().installEventFilter(self)
         self.history.verticalScrollBar().valueChanged.connect(self.load_older)
+        self.help_panel.animation.valueChanged.connect(self.render_cards)
 
     def load_older(self, value):
-        if not self.events or not self.isVisible() or value == 0 or value != self.history.verticalScrollBar().maximum():
+        if self.rendering or not self.events or not self.isVisible():
             return
-        start = self.cards.count()
-        for event in self.events[start:start + self.PAGE_SIZE]:
-            self.cards.addWidget(self.event_card(event))
+        if value > 0 and value == self.history.verticalScrollBar().maximum():
+            self.loaded = min(len(self.events), self.loaded + self.PAGE_SIZE)
+        self.render_cards()
 
-    def trim_cards(self, count):
-        while self.cards.count() > count:
-            widget = self.cards.takeAt(self.cards.count() - 1).widget()
-            widget.hide()
-            widget.deleteLater()
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.render_cards()
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Resize:
+            QTimer.singleShot(0, self, self.render_cards)
+        return super().eventFilter(watched, event)
 
     def hideEvent(self, event):
         super().hideEvent(event)
-        self.scroll_revision += 1
         self.history.verticalScrollBar().setValue(0)
-        self.trim_cards(self.PAGE_SIZE)
+        self.loaded = min(self.PAGE_SIZE, len(self.events or ()))
+        self.render_cards()
 
     def toggle_help(self, expanded):
         if expanded:
@@ -124,48 +134,91 @@ class EventJournalPanel(QWidget):
     def refresh(self, journal):
         self.error.setText(journal.error)
         self.error.setVisible(bool(journal.error))
-        # Journal entries are append-only. Keep references, newest first, without copying their schedules.
         events = list(reversed(journal.events))
         if self.events == events:
             return
-        scrollbar = self.history.verticalScrollBar()
         previous, self.events = self.events, events
         self.caption.setText(f'Подій: {len(events)}')
         self.clear_button.setEnabled(bool(events))
-        self.scroll_revision += 1
-        if not events:
-            scrollbar.setValue(0)
-            self.trim_cards(0)
-            self.cards.addWidget(text_label('Подій ще немає. Тут з’являться зміни графіка, тривоги та відбої.',
-                                           'color: #c0ccdc; font-size: 13px; padding: 10px 0px;'))
-            return
-
-        # Reuse loaded cards when new records arrive, including at the 500-entry limit.
+        self.empty.setVisible(not events)
+        scrollbar = self.history.verticalScrollBar()
         added = next((i for i, item in enumerate(events) if previous and item is previous[0]), None)
+        offset = 0
         if added is None:
+            self.loaded = min(len(events), self.PAGE_SIZE)
+            self.heights.clear()
+            for card in self.visible_cards.values():
+                card.hide()
+                card.deleteLater()
+            self.visible_cards.clear()
             scrollbar.setValue(0)
-            self.trim_cards(0)
-            for event in events[:self.PAGE_SIZE]:
-                self.cards.addWidget(self.event_card(event))
-            return
+        else:
+            if scrollbar.value():
+                offset = added
+            self.loaded = min(len(events), max(self.PAGE_SIZE, self.loaded + offset))
+            self.heights = {i + added: h for i, h in self.heights.items() if i + added < self.loaded}
+            self.visible_cards = {i + added: card for i, card in self.visible_cards.items()}
+        self.render_cards(offset=offset)
 
-        old_value = scrollbar.value()
-        limit = self.cards.count() + added if old_value else max(self.PAGE_SIZE, self.cards.count())
-        self.trim_cards(max(0, min(limit, len(events)) - added))
-        anchor = self.cards.itemAt(0).widget() if old_value and self.cards.count() else None
-        old_y = anchor.y() if anchor else 0
-        for index, event in enumerate(events[:min(added, limit)]):
-            card = self.event_card(event)
-            self.cards.insertWidget(index, card)
-            card.show()
-        if not anchor:
+    def render_cards(self, *_args, offset=0):
+        if self.rendering or self.events is None:
             return
+        self.rendering = True
+        try:
+            self._layout_cards(offset)
+        finally:
+            self.rendering = False
+
+    def _layout_cards(self, offset):
+        # Keep native selectable labels, but create widgets only around the viewport.
+        bar = self.history.verticalScrollBar()
+        viewport = self.history.viewport()
+        width = max(1, viewport.width() - 8)
+        if width != self.card_width:
+            self.card_width = width
+            self.heights.clear()
+        gap = 10
+        positions = [0]
+        for i in range(self.loaded):
+            estimate = 130 if self.events[i].get('kind') == 'air_alert' else 180
+            positions.append(positions[-1] + self.heights.get(i, estimate) + gap)
+        top = bar.value() - self.list_body.y()
+        first = max(0, bisect_right(positions, top + positions[min(offset, self.loaded)]) - 1)
+        first = min(first, max(0, self.loaded - 1))
+        start = max(0, first - 1)
+        end = min(self.loaded, first + max(3, viewport.height() // 100 + 2))
+        if not self.isVisible():
+            start = end = 0
+        for i in list(self.visible_cards):
+            if not start <= i < end:
+                card = self.visible_cards.pop(i)
+                card.hide()
+                card.deleteLater()
+        shift = 0
+        for i in range(start, end):
+            card = self.visible_cards.get(i)
+            if card is None:
+                try:
+                    card = self.event_card(self.events[i])
+                except (KeyError, ValueError, TypeError, AttributeError, OverflowError, OSError):
+                    card = text_label('Запис журналу пошкоджено.', 'color: #ffbd78;')
+                    card.setMinimumHeight(100)
+                card.setParent(self.list_body)
+                card.ensurePolished()
+                self.visible_cards[i] = card
+            if i not in self.heights:
+                self.heights[i] = max(card.minimumSizeHint().height(), card.heightForWidth(width))
+            height = self.heights[i]
+            card.setGeometry(0, positions[i] + shift, width, height)
+            card.show()
+            shift += height + gap - (positions[i + 1] - positions[i])
+        self.list_body.setFixedHeight(max(0, positions[-1] + shift - gap))
         self.body.layout().activate()
-        revision = self.scroll_revision
-        def restore_position():
-            if revision == self.scroll_revision:
-                scrollbar.setValue(old_value + anchor.y() - old_y)
-        QTimer.singleShot(0, self, restore_position)
+        if bar.value() and first < self.loaded and first in self.visible_cards:
+            delta = self.visible_cards[first].y() - positions[first] + positions[offset]
+            if delta:
+                self.body.resize(self.body.width(), max(viewport.height(), self.body.sizeHint().height()))
+                bar.setValue(bar.value() + delta)
 
     def event_card(self, event):
         card = QFrame()
@@ -174,7 +227,7 @@ class EventJournalPanel(QWidget):
         layout = QVBoxLayout(card)
         layout.setContentsMargins(12, 11, 12, 12)
         layout.setSpacing(8)
-        timestamp = datetime.fromisoformat(event['time']).astimezone(KYIV_TIMEZONE)
+        timestamp = event_time(event['time'])
         row = QHBoxLayout()
         for value in (timestamp.strftime('%d.%m.%Y'), timestamp.strftime('%H:%M:%S')):
             row.addWidget(text_label(value, 'color: #c0ccdc; font-size: 12px;'))
@@ -187,14 +240,14 @@ class EventJournalPanel(QWidget):
             layout.addWidget(text_label(event['title'], f'color: {color}; font-size: 15px; font-weight: 600;'))
             layout.addWidget(text_label(event['location_name'], 'color: #d5dfed; font-size: 13px;'))
             if event.get('started_at'):
-                started = datetime.fromisoformat(event['started_at'].replace('Z', '+00:00')).astimezone(KYIV_TIMEZONE)
+                started = event_time(event['started_at'])
                 layout.addWidget(text_label('Початок за джерелом: ' + started.strftime('%d.%m %H:%M'), 'color: #c0ccdc; font-size: 12px;'))
             layout.addWidget(text_label(event['description'], 'color: #9fb5d0; font-size: 11px;'))
             return card
         color = '#ffbd78' if event['after']['status'] == 'emergency' else '#86e9cf'
         layout.addWidget(text_label(event['title'], f'color: {color}; font-size: 15px; font-weight: 600;'))
         region = REGIONS.get(event['region'], event['region'])
-        date = datetime.fromisoformat(event['date']).strftime('%d.%m.%Y')
+        date = event_date(event['date']).strftime('%d.%m.%Y')
         layout.addWidget(text_label(f"{region} · Черга {event['group']}\nГрафік на {date}",
                                    'color: #d5dfed; font-size: 12px;'))
         line = QFrame()

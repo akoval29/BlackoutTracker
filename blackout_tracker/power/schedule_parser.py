@@ -50,6 +50,24 @@ def parse_monitor_response(data, group, region, published, now):
             'warning': warning, 'days': days}
 
 
+def valid_day(day):
+    if not isinstance(day, dict) or day.get('status') not in ('scheduled', 'no-outages', 'unknown', 'emergency'):
+        return False
+    try:
+        datetime.strptime(day['date'], '%Y-%m-%d')
+        if not isinstance(day.get('intervals'), list):
+            return False
+        last = 0
+        for start, end, kind in day['intervals']:
+            if (type(start) is not int or type(end) is not int or not last <= start < end <= 1440
+                    or kind not in ('off', 'maybe')):
+                return False
+            last = end
+        return True
+    except (KeyError, ValueError, TypeError):
+        return False
+
+
 def parse_timestamp(value):
     result = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if result.tzinfo is None:

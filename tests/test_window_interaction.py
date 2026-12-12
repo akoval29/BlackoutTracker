@@ -16,8 +16,25 @@ class WindowInteractionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_slider_saves_latest_value_once_and_flushes(self):
+        from blackout_tracker.core.settings import normalize_settings
+        from blackout_tracker.ui.panels.settings_panel import SettingsPanel
+        panel = SettingsPanel(normalize_settings({}))
+        self.addCleanup(panel.deleteLater)
+        panel.ensure_page(1)
+        saves = []
+        panel.saved.connect(saves.append)
+        for value in (110, 115, 120):
+            panel.widget_scale.setValue(value)
+        self.assertEqual(saves, [])
+        QTest.qWait(330)
+        self.assertEqual([s['overlay_scale'] for s in saves], [120])
+        panel.widget_scale.setValue(125)
+        panel.flush_slider_save()
+        self.assertEqual([s['overlay_scale'] for s in saves], [120, 125])
+
     def test_intro_selection_updates_player_immediately_and_persists(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch.object(MainWindow, 'update_air_alerts'):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.alerts.client.AirAlertsClient.start'):
             window = MainWindow(Path(directory), '6.1')
             try:
                 window.settings_panel.ensure_page(3)

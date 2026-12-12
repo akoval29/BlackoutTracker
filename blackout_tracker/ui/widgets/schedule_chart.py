@@ -9,7 +9,7 @@ from blackout_tracker.ui.theme import DIVIDER_COLOR
 
 def day_segments(day):
     """Cover the entire known day, merging adjacent equal states."""
-    if not day or day['status'] == 'unknown' or 'intervals' not in day:
+    if not day or not day.get('plan_available', True) or day['status'] == 'unknown' or 'intervals' not in day:
         return []
     boundaries = sorted({0, 1440, *(point for start, end, _ in day['intervals'] for point in (start, end))})
     result = []
@@ -88,12 +88,48 @@ class ScheduleIntervalBlock(QLabel):
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text())
 
 
+class ScheduleSkeleton(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setFixedHeight(52)
+        self.setAccessibleName('Завантажуємо графік')
+        self.clock = QElapsedTimer()
+        self.timer = QTimer(self, interval=40)
+        self.timer.timeout.connect(self.update)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.clock.start()
+        self.timer.start()
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
+
+    def paintEvent(self, event):
+        width = self.width()
+        center = (self.clock.elapsed() % 1500 / 1500 * 1.6 - 0.3) * width
+        band = QLinearGradient(center - width * .3, 0, center + width * .3, 0)
+        band.setColorAt(0, QColor('#293649'))
+        band.setColorAt(.5, QColor('#41536a'))
+        band.setColorAt(1, QColor('#293649'))
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(band)
+            step = (width + 4) / 5
+            for index in range(5):
+                painter.drawRoundedRect(QRectF(index * step, 0, step - 4, 52), 5, 5)
+
+
 class ScheduleChart(QWidget):
     """Equal-size interval cards in chronological reading order."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.rows = None
+        self.skeleton = False
+        self.waiting = False
         self.update_status_label = ScheduleDateLabel(self)
         self.update_status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.update_status_label.setObjectName('muted')
@@ -136,7 +172,9 @@ class ScheduleChart(QWidget):
             block.wave_radius = radius
             block.update()
 
-    def set_schedule(self, schedule, now):
+    def set_schedule(self, schedule, now, *, loading=False, waiting=False):
+        waiting = waiting and schedule is None
+        skeleton = loading and schedule is None
         self.elapsed_minutes = now.hour * 60 + now.minute + now.second / 60
         updated = (schedule or {}).get('updated')
         self.update_status_label.setText(
@@ -150,11 +188,13 @@ class ScheduleChart(QWidget):
                 continue
             title = f'Завтра · {date:%d.%m.%y}' if offset else None
             rows.append((title, day))
-        if rows == self.rows:
+        if rows == self.rows and skeleton == self.skeleton and waiting == self.waiting:
             self.update_status_label.setVisible(bool(updated))
             if self.isVisible():
                 self.animate_wave()
             return
+        self.waiting = waiting
+        self.skeleton = skeleton
         self.rows = rows
         self.today_blocks = []
         while self.body.count():
@@ -175,7 +215,7 @@ class ScheduleChart(QWidget):
                 label.setStyleSheet('font-size: 12px; color: #c0ccdc;')
                 layout.addWidget(label)
             emergency = bool(day and day['status'] == 'emergency')
-            if emergency:
+            if emergency and day.get('plan_available', True):
                 notice = QLabel('ЕКСТРЕНІ ВІДКЛЮЧЕННЯ · План може не діяти\n'
                                 'Нижче — планові інтервали. Світло може зникати й поза ними.')
                 notice.setWordWrap(True)
@@ -186,9 +226,11 @@ class ScheduleChart(QWidget):
                 layout.addWidget(self.update_status_label)
                 self.update_status_label.setVisible(bool(updated))
             segments = day_segments(day)
-            if not segments:
-                message = 'Плановий графік недоступний' if emergency else 'Актуальний графік недоступний'
-                label = QLabel(message)
+            if skeleton:
+                layout.addWidget(ScheduleSkeleton())
+            elif not segments:
+                message = 'Діють екстрені відключення. Плановий графік недоступний.' if emergency else 'Актуальний графік недоступний'
+                label = QLabel('Очікуємо графік…' if waiting else message)
                 label.setWordWrap(True)
                 label.setStyleSheet('background: #263142; color: #c0ccdc; padding: 7px; border-radius: 4px; font-size: 12px;')
                 layout.addWidget(label)

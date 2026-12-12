@@ -4,6 +4,8 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime, timedelta
+from blackout_tracker.power.schedule import KYIV_TIMEZONE
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication
@@ -56,7 +58,14 @@ class RegionTests(unittest.TestCase):
             folder = Path(directory)
             window = MainWindow(folder, '6.1')
             try:
-                kyiv = dict(parse_schedule_response(self.raw, '6.1'), provider='firebase-power', operator=window.preferences['operator'])
+                def current(raw, region):
+                    now = datetime.now(KYIV_TIMEZONE)
+                    schedule = parse_schedule_response(raw, '6.1', region)
+                    for i, day in enumerate(schedule['days']):
+                        day['date'] = (now.date() + timedelta(days=i)).isoformat()
+                    return dict(schedule, checked=now.isoformat(), updated=now.isoformat(), stale=False,
+                                provider='firebase-power', operator=window.preferences['operator'])
+                kyiv = current(self.raw, 'kyiv-region')
                 window.received(kyiv)
                 self.assertTrue((folder / window.power_cache_name()).exists())
                 window.settings_panel.ensure_page(0)
@@ -70,7 +79,7 @@ class RegionTests(unittest.TestCase):
                 self.assertIn('Одеська', window.subtitle.text())
                 raw = copy.deepcopy(self.raw)
                 raw['regionId'] = 'odesa'
-                window.received(dict(parse_schedule_response(raw, '6.1', 'odesa'), provider='firebase-power', operator=window.preferences['operator']))
+                window.received(current(raw, 'odesa'))
                 self.assertTrue((folder / window.power_cache_name()).exists())
                 self.assertEqual(load_settings(folder / 'settings.json', '6.1')['region'], 'odesa')
                 root.setCurrentIndex(root.findData('31'))
@@ -83,6 +92,35 @@ class RegionTests(unittest.TestCase):
                 window.overlay.hide()
                 window.tray.hide()
                 window.deleteLater()
+
+    def test_stale_or_regressing_responses_do_not_replace_cache_or_announce(self):
+        from unittest.mock import Mock
+        from blackout_tracker.controllers.schedule_controller import ScheduleController
+        with tempfile.TemporaryDirectory() as directory:
+            w = Mock(folder=Path(directory), region='kyiv-region', group='6.1', schedule=None,
+                     preferences={'operator': 'a'})
+            w.power_cache_name.return_value = 'power-test.json'
+            now = datetime.now(KYIV_TIMEZONE)
+            stamp = now.isoformat()
+            day = dict(date=str(now.date()), status='scheduled', intervals=[[420, 690, 'off']])
+            fresh = dict(region=w.region, group=w.group, operator='a', provider='firebase-power',
+                         updated=stamp, checked=stamp, days=[day], stale=False)
+            w.event_journal.observe.return_value = []
+            ScheduleController.received(w, fresh)
+            saved = (w.folder / 'power-test.json').read_bytes()
+            older = (now - timedelta(seconds=20)).isoformat()
+            for change in ({'stale': True}, {'checked': older}, {'updated': older}):
+                ScheduleController.received(w, dict(fresh, days=[dict(day, status='emergency')], **change))
+                self.assertIs(w.schedule, fresh)
+                self.assertEqual((w.folder / 'power-test.json').read_bytes(), saved)
+            self.assertEqual(w.failed.call_count, 3)
+            self.assertEqual(w.event_journal.observe.call_count, 1)
+            self.assertEqual(w.event_toast.enqueue.call_count, 1)
+            for broken in ({'updated': 'bad'}, {'days': [None]}, {'checked': []}):
+                (w.folder / 'power-test.json').write_text(json.dumps(dict(fresh, **broken)))
+                w.schedule_worker = None
+                ScheduleController.load_cache(w)
+                self.assertIsNone(w.schedule)
 
     def test_first_run_region_updates_groups(self):
         setup = SetupDialog('6.1')

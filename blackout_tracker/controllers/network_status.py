@@ -1,4 +1,6 @@
 """Main window network status behavior."""
+from datetime import datetime
+from blackout_tracker.power.schedule import KYIV_TIMEZONE, is_schedule_fresh
 from blackout_tracker.services.network_monitor import STATES as NETWORK_STATES
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor
@@ -82,7 +84,7 @@ class NetworkStatusMixin:
             schedule = ('info', 'Отримуємо дані…')
         elif not self.schedule_checked:
             schedule = ('info', 'Ще не перевірено')
-        elif self.offline or (self.schedule or {}).get('stale'):
+        elif self.offline or not is_schedule_fresh(self.schedule, datetime.now(KYIV_TIMEZONE)):
             schedule = ('fail', 'Немає свіжого оновлення графіка')
         else:
             schedule = ('ok', 'Останнє отримання даних успішне')

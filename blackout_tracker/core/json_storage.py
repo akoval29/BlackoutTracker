@@ -9,6 +9,12 @@ def save_json_atomic(path, value):
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
     temporary.replace(path)
+    if path.name == 'settings.json' and isinstance(value, dict) and isinstance(value.get('group'), str):
+        # The primary save must not fail just because the backup directory is read-only.
+        try:
+            save_json_atomic(path.with_name('settings.backup.json'), value)
+        except OSError:
+            pass
 
 
 

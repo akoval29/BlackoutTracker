@@ -159,7 +159,7 @@ python -m venv .venv
 Перевірки та portable-збірка:
 
 ```powershell
-.venv\Scripts\python -m unittest discover -s tests
+.venv\Scripts\python -m tools.run_tests
 .venv\Scripts\python -m tools.check_ui
 powershell -ExecutionPolicy Bypass -File tools/build_portable.ps1
 ```

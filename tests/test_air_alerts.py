@@ -30,11 +30,35 @@ class AirAlertsTests(unittest.TestCase):
     def evaluate(self, data):
         return self.state.evaluate(data, NOW)
 
+    def test_partial_snapshot_prevents_older_all_clear(self):
+        self.state.select('8')
+        self.assertEqual(self.evaluate(snapshot('8'))['event'], 'air_raid')
+        partial = snapshot('255', fetchedAt='2026-11-30T12:00:15Z')
+        self.assertEqual(self.state.evaluate(partial, NOW + 16)['status'], 'partial')
+        older = snapshot(fetchedAt='2026-11-30T12:00:05Z')
+        self.assertEqual(self.state.evaluate(older, NOW + 16)['status'], 'stale')
+        self.assertTrue(self.state.active)
+        newer = snapshot(fetchedAt='2026-11-30T12:00:19Z')
+        self.assertEqual(self.state.evaluate(newer, NOW + 19)['event'], 'all_clear')
+
+    def test_equal_time_cannot_clear_active_or_partial(self):
+        for sequence in [('8',), ('255',), ('8', '255')]:
+            state = AirAlertsState()
+            state.select('8')
+            for uid in sequence:
+                state.evaluate(snapshot(uid), NOW)
+            conflict = state.evaluate(snapshot(), NOW)
+            self.assertNotEqual(conflict['status'], 'clear')
+            self.assertIsNone(conflict['event'])
+            newer = snapshot(fetchedAt='2026-11-30T12:00:01Z')
+            self.assertEqual(state.evaluate(newer, NOW + 1)['event'], 'all_clear' if '8' in sequence else None)
+            self.assertEqual(state.evaluate(newer, NOW + 1)['status'], 'clear')
+
     def test_ancestors_deduplicate_and_clear_only_when_all_end(self):
         self.assertEqual(self.evaluate(snapshot('8', '38', '255'))['event'], 'air_raid')
         self.assertIsNone(self.evaluate(snapshot('8', '38'))['event'])
         self.assertIsNone(self.evaluate(snapshot('38'))['event'])
-        self.assertEqual(self.evaluate(snapshot())['event'], 'all_clear')
+        self.assertEqual(self.state.evaluate(snapshot(fetchedAt='2026-11-30T12:00:01Z'), NOW + 1)['event'], 'all_clear')
         self.assertIsNone(self.evaluate(snapshot())['event'])
 
     def test_failure_stale_incomplete_and_unknown_never_clear(self):
@@ -45,7 +69,7 @@ class AirAlertsTests(unittest.TestCase):
             self.assertIsNone(self.evaluate(data)['event'])
             self.assertTrue(self.state.active)
         self.assertIsNone(self.evaluate(snapshot('255'))['event'])
-        self.assertEqual(self.evaluate(snapshot())['event'], 'all_clear')
+        self.assertEqual(self.state.evaluate(snapshot(fetchedAt='2026-11-30T12:00:01Z'), NOW + 1)['event'], 'all_clear')
 
     def test_initial_clear_selection_change_kyiv_and_partial(self):
         self.assertIsNone(self.evaluate(snapshot())['event'])
@@ -141,7 +165,43 @@ class AirAlertsTests(unittest.TestCase):
         self.assertEqual(self.evaluate(data)['status'], 'unavailable')
         self.assertTrue(self.state.active)
 
-    def test_client_gzip_304_and_location_switch(self):
+    @patch('blackout_tracker.alerts.client.time.time', return_value=NOW + 30)
+    def test_future_timestamp_does_not_block_next_alert(self, clock):
+        import json
+        from unittest.mock import Mock
+        from PySide6.QtNetwork import QNetworkReply
+        from blackout_tracker.alerts.client import AirAlertsClient
+        client = AirAlertsClient()
+        self.addCleanup(client.deleteLater)
+        client.select('255')
+        client.request_uid = '255'
+        received = []
+        client.received.connect(received.append)
+
+        def send(status, stamp, *uids):
+            body = snapshot(*uids, schemaVersion=3, locationUid='255', fetchedAt=stamp)
+            body['regions'] = [r for r in body['regions'] if r['name'] == 'Волинська область']
+            client.reply = Mock()
+            client.reply.attribute.return_value = status
+            client.reply.error.return_value = QNetworkReply.NetworkError.NoError
+            client.reply.rawHeader.side_effect = lambda key: b'tag' if key == 'ETag' else stamp.encode()
+            client.reply.readAll.return_value = json.dumps(body).encode()
+            client.finished()
+
+        send(200, '2026-11-30T13:00:00Z')
+        self.assertIsNone(client.cached)
+        send(200, '2026-11-30T12:00:05Z')
+        good = client.cached
+        self.assertIsNotNone(good)
+        for status in (200, 304):
+            send(status, '2026-11-30T13:00:00Z')
+            self.assertIsNone(received[-1])
+            self.assertIs(client.cached, good)
+        send(200, '2026-11-30T12:00:16Z', '255')
+        self.assertEqual(self.state.evaluate(received[-1], NOW + 30)['event'], 'air_raid')
+
+    @patch('blackout_tracker.alerts.client.time.time', return_value=NOW + 30)
+    def test_client_gzip_304_and_location_switch(self, clock):
         import json
         import gzip
         from unittest.mock import Mock
@@ -174,6 +234,12 @@ class AirAlertsTests(unittest.TestCase):
         self.assertEqual(received[-1]['fetchedAt'], '2026-11-30T12:00:30Z')
         self.assertEqual(received[-1]['alerts'], data['alerts'])
         self.assertEqual(self.state.evaluate(received[-1], NOW + 60)['status'], 'stale')
+        client.reply = reply(200, json.dumps(dict(data, alerts=[], fetchedAt='2026-11-30T12:00:00Z')).encode(),
+                             {b'ETag': b'older'})
+        client.finished()
+        self.assertIsNone(received[-1])
+        self.assertEqual(client.cached['fetchedAt'], '2026-11-30T12:00:30Z')
+        self.assertEqual(client.etag, 'W/"test"')
         client.select('31')
         self.assertIsNone(client.cached)
         self.assertIsNone(client.etag)
@@ -219,8 +285,9 @@ class AirAlertsTests(unittest.TestCase):
         owner.settings_panel.ensure_page(0)
         try:
             with patch('blackout_tracker.alerts.state.datetime', wraps=datetime) as date:
-                date.now.return_value = datetime.fromtimestamp(NOW, timezone.utc)
-                for data in (snapshot('255'), snapshot('255'), None, snapshot(stale=True), snapshot()):
+                date.now.return_value = datetime.fromtimestamp(NOW + 1, timezone.utc)
+                for data in (snapshot('255'), snapshot('255'), None, snapshot(stale=True),
+                             snapshot(fetchedAt='2026-11-30T12:00:01Z')):
                     owner.air_payload = data
                     MainWindow.update_air_alerts(owner)
                 self.assertEqual(owner.event_toast.enqueue.call_count, 2)

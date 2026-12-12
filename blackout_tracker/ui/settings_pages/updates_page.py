@@ -1,6 +1,7 @@
 """Build the updates page as four compact, full-width cards."""
 from blackout_tracker.ui.theme import SETTINGS_CAPTION_STYLE
 from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
+from blackout_tracker.ui.components.activity import RefreshButton
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QHBoxLayout, QFrame, QLabel
 from blackout_tracker.core.version import VERSION
@@ -14,12 +15,12 @@ def create_update_controls(self):
     # Background jobs publish their state before the page has been opened.
     self.auto_schedule_updates = ToggleSwitch('Оновлювати графіки автоматично')
     self.schedule_last_update = QLabel()
-    self.refresh_button = QPushButton('Оновити зараз')
-    self.set_refresh_status('idle')
+    self.refresh_button = RefreshButton()
+    self.refresh_button.setToolTip('Оновити графік зараз')
     self.set_last_update('schedule', None)
     self.auto_alert_updates = ToggleSwitch('Оновлювати повітряні тривоги автоматично')
     self.alert_last_update = QLabel()
-    self.alert_update_button = QPushButton('Оновити зараз')
+    self.alert_update_button = RefreshButton()
     self.alert_update_button.setToolTip('Отримати стан тривог зі спільного кешу сервера.')
     self.set_last_update('alerts', None)
     self.auto_updates = ToggleSwitch('Перевіряти оновлення програми автоматично')
@@ -79,7 +80,8 @@ def build_updates_page(self):
         label.setStyleSheet('color: #dcebe9; font-size: 13px;')
         row.addWidget(label, 1)
         button.setMinimumWidth(174)
-        button.setStyleSheet('QPushButton { font-size: 12px; padding: 6px 10px; }')
+        button.setStyleSheet('QPushButton { font-size: 12px; padding: 6px 10px; }'
+                            'QPushButton:disabled { color: #c0ccdc; }')
         row.addWidget(button)
         body.addLayout(row)
 

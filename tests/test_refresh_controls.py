@@ -32,9 +32,13 @@ class RefreshControlsTests(unittest.TestCase):
                     clock.return_value = 107
                     window.refresh_button.click()
                     self.assertEqual(worker_type.call_count, 2)
+                    self.assertEqual(window.refresh_button.text(), 'Оновлення…')
                     window.failed('Offline')
                     window.finished()
                     self.assertFalse(window.refresh_button.isEnabled())
+                    self.assertEqual(window.refresh_button.text(), 'Не вдалося оновити')
+                    window.refresh_button.result.stop()
+                    window.refresh_button.render_state()
                     self.assertIn('2:00', window.refresh_button.text())
                     window.refresh()
                     self.assertEqual(worker_type.call_count, 2)
@@ -94,6 +98,34 @@ class RefreshControlsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_spinner_delay_visibility_and_success(self):
+        from PySide6.QtTest import QTest
+        from blackout_tracker.ui.components.activity import RefreshButton
+        button = RefreshButton()
+        self.addCleanup(button.deleteLater)
+        button.show()
+        button.begin(False)
+        button.finish(True)
+        QTest.qWait(330)
+        self.assertTrue(button.icon().isNull())
+        self.assertEqual(button.text(), 'Оновити зараз')
+        button.begin(True)
+        self.assertFalse(button.isEnabled())
+        self.assertTrue(button.icon().isNull())
+        QTest.qWait(360)
+        self.assertFalse(button.icon().isNull())
+        button.hide()
+        self.assertFalse(button.spinner.frames.isActive())
+        button.show()
+        self.assertTrue(button.spinner.frames.isActive())
+        button.result.setInterval(80)
+        button.finish(True)
+        self.assertEqual(button.text(), 'Оновлено')
+        self.assertTrue(button.icon().isNull())
+        QTest.qWait(150)
+        self.assertEqual(button.text(), 'Оновити зараз')
+        button.hide()
 
     def test_fixed_frequency_and_roundtrip(self):
         panel = SettingsPanel(normalize_settings({'refresh_minutes': 1}))

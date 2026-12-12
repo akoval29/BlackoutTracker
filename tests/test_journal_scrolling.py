@@ -13,6 +13,20 @@ from blackout_tracker.ui.panels.event_journal_panel import EventJournalPanel
 
 
 class JournalScrollingTests(unittest.TestCase):
+    def test_bad_card_does_not_block_other_cards(self):
+        app = QApplication.instance() or QApplication([])
+        panel = EventJournalPanel()
+        self.addCleanup(panel.deleteLater)
+        self.addCleanup(panel.close)
+        panel.resize(700, 470)
+        valid = dict(kind='air_alert', title='Test', time='2026-12-12T12:00:00+02:00',
+                     location_name='Kyiv', description='Test')
+        panel.refresh(SimpleNamespace(events=[valid, dict(valid, time='bad')], error=''))
+        panel.show()
+        app.processEvents()
+        self.assertIn('пошкоджено', panel.visible_cards[0].text())
+        self.assertIn('Test', [label.text() for label in panel.visible_cards[1].findChildren(QLabel)])
+
     def test_pages_reuse_cards_preserve_position_and_reset_on_close(self):
         app = QApplication.instance() or QApplication([])
         panel = EventJournalPanel()
@@ -28,27 +42,37 @@ class JournalScrollingTests(unittest.TestCase):
         QTest.qWait(60)
         bar = panel.history.verticalScrollBar()
         self.assertEqual(panel.caption.text(), 'Подій: 500')
-        self.assertEqual(panel.cards.count(), 20)
+        self.assertEqual(panel.loaded, 20)
         for count in (40, 60):
             old_end = bar.maximum()
             bar.setValue(old_end)
             QTest.qWait(60)
-            self.assertEqual(panel.cards.count(), count)
-            self.assertEqual(bar.value(), old_end)
+            self.assertEqual(panel.loaded, count)
             self.assertGreater(bar.maximum(), old_end)
-            last = panel.cards.itemAt(count - 1).widget()
-            self.assertIn(str(500 - count), [label.text() for label in last.findChildren(QLabel)])
-        anchor = panel.cards.itemAt(39).widget()
+            self.assertLess(len(panel.visible_cards), 10)
+            self.assertEqual(panel.events[count - 1]['title'], str(500 - count))
+            last = panel.visible_cards[count - 21]
+            self.assertIn(str(520 - count), [label.text() for label in last.findChildren(QLabel)])
+        anchor = panel.visible_cards[39]
         position = anchor.mapTo(panel.history.viewport(), QPoint()).y()
         journal.events = journal.events[1:] + [entry(500)]
         panel.refresh(journal)
         QTest.qWait(80)
-        self.assertIs(panel.cards.itemAt(40).widget(), anchor)
+        self.assertIs(panel.visible_cards[40], anchor)
         self.assertEqual(anchor.mapTo(panel.history.viewport(), QPoint()).y(), position)
+        for _ in range(25):
+            bar.setValue(bar.maximum())
+            QTest.qWait(15)
+        self.assertEqual(panel.loaded, 500)
+        self.assertIn(499, panel.visible_cards)
+        self.assertLess(len(panel.visible_cards), 10)
+        bar.setValue(0)
+        QTest.qWait(30)
+        self.assertIn(0, panel.visible_cards)
         panel.hide()
         panel.show()
         app.processEvents()
-        self.assertEqual(panel.cards.count(), 20)
+        self.assertEqual(panel.loaded, 20)
         self.assertEqual(bar.value(), 0)
         self.assertEqual(len(journal.events), 500)
 
@@ -90,10 +114,10 @@ class JournalScrollingTests(unittest.TestCase):
                 title_position = title.mapToGlobal(QPoint())
                 scrollbar = panel.history.verticalScrollBar()
                 self.assertTrue(scrollbar.isVisible())
-                self.assertEqual(panel.cards.count(), 20)
+                self.assertEqual(panel.loaded, 20)
                 scrollbar.setValue(scrollbar.maximum())
                 app.processEvents()
-                self.assertEqual(panel.cards.count(), 30)
+                self.assertEqual(panel.loaded, 30)
                 self.assertEqual(title.mapToGlobal(QPoint()), title_position)
                 self.assertEqual(panel.height(), window.drawer_clip.height())
                 history_height = panel.history.height()

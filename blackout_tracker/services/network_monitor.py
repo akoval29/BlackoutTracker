@@ -3,6 +3,7 @@ import ipaddress
 import time
 from datetime import datetime
 
+from shiboken6 import isValid
 from PySide6.QtCore import QObject, QProcess, QTimer, QUrl, Signal
 from PySide6.QtNetwork import QHostInfo, QNetworkAccessManager, QNetworkInterface, QNetworkRequest, QNetworkReply
 
@@ -124,6 +125,9 @@ class NetworkMonitor(QObject):
             self.finish()
 
     def dns_done(self, token, info):
+        # The lookup callback can outlive the window that owns this monitor.
+        if not isValid(self):
+            return
         ok = info.error() == QHostInfo.HostInfoError.NoError and bool(info.addresses())
         self.record(token, 'dns', 'ok' if ok else 'fail',
                     'example.com — адресу отримано' if ok else 'Не вдалося визначити адресу example.com')

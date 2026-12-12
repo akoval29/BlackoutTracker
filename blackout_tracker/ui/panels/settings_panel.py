@@ -1,7 +1,7 @@
 """Settings navigation, preference binding and preview actions."""
 from blackout_tracker.ui.theme import GRADIENT_DIVIDER_STYLE
 import sys
-from PySide6.QtCore import Signal, Qt, QEvent
+from PySide6.QtCore import Signal, Qt, QEvent, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QSpinBox, QSizePolicy, QTabBar, QSlider, QComboBox, QApplication
 import blackout_tracker.platform_windows.autostart as autostart
@@ -34,6 +34,8 @@ class SettingsPanel(QWidget):
 
     def __init__(self, preferences, parent=None):
         super().__init__(parent)
+        self.slider_save = QTimer(self, singleShot=True, interval=250)
+        self.slider_save.timeout.connect(self.changed)
         self.loading = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
@@ -125,9 +127,10 @@ class SettingsPanel(QWidget):
                 self._show_alert(*self._alert_view)
         elif index == 1:
             for signal in (self.position.currentIndexChanged, self.widget_display.currentIndexChanged,
-                           self.widget_style.currentIndexChanged, self.widget_scale.valueChanged,
-                           self.widget_opacity.valueChanged, self.topmost.toggled):
+                           self.widget_style.currentIndexChanged, self.topmost.toggled):
                 signal.connect(self.changed)
+            for slider in (self.widget_scale, self.widget_opacity):
+                slider.valueChanged.connect(self.slider_changed)
         elif index == 3:
             buttons = [self.intro_preview, *self.audio_previews.values(), *self.message_previews.values(),
                        *self.scenario_previews.values(), *self.threat_previews.values()]
@@ -334,14 +337,10 @@ class SettingsPanel(QWidget):
         super().resizeEvent(event)
 
     def hideEvent(self, event):
+        self.flush_slider_save()
         if hasattr(self, 'tab_transition'):
             self.tab_transition.finish()
         super().hideEvent(event)
-
-    def set_refresh_status(self, status):
-        self.refresh_button.setText('Оновити зараз')
-        self.refresh_button.setStyleSheet('font-size: 12px; padding: 6px 12px;')
-        self.refresh_button.setToolTip('Оновити графік зараз')
 
     def set_last_update(self, kind, value):
         label = self.schedule_last_update if kind == 'schedule' else self.alert_last_update
@@ -412,8 +411,17 @@ class SettingsPanel(QWidget):
         self.fill_queues(region_for_location(self.selected_location()))
         self.changed()
 
+    def slider_changed(self, *_):
+        if not self.loading:
+            self.slider_save.start()
+
+    def flush_slider_save(self):
+        if self.slider_save.isActive():
+            self.changed()
+
     def changed(self, *_):
         if not self.loading:
+            self.slider_save.stop()
             self.saved.emit(self.values())
 
     def load(self, preferences):

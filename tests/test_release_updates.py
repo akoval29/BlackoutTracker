@@ -106,7 +106,18 @@ class UpdateTests(unittest.TestCase):
     def test_check_does_not_download_until_click_and_opt_out(self):
         import sys
         from PySide6.QtWidgets import QApplication
-        from PySide6.QtTest import QTest
+        from PySide6.QtCore import QEventLoop, QTimer
+
+        def await_worker(controller):
+            loop = QEventLoop()
+            timeout = QTimer(singleShot=True)
+            timeout.timeout.connect(loop.quit)
+            controller.worker.finished.connect(loop.quit)
+            timeout.start(3000)
+            loop.exec()
+            timeout.stop()
+            self.assertIsNone(controller.worker)
+
         from blackout_tracker.ui.main_window import MainWindow
         from blackout_tracker.controllers.update_controller import UpdateController
         app = QApplication.instance() or QApplication([])
@@ -114,7 +125,7 @@ class UpdateTests(unittest.TestCase):
             base = Path(directory)
             (base / 'portable.flag').touch()
             (base / 'Updater.exe').touch()
-            with patch.object(MainWindow, 'refresh'), patch.object(sys, 'frozen', True, create=True), patch.object(sys, 'executable', str(base / 'Blackout tracker.exe')):
+            with patch.object(MainWindow, 'refresh'), patch.object(MainWindow, 'play_notification'), patch('blackout_tracker.alerts.client.AirAlertsClient.start'), patch.object(sys, 'frozen', True, create=True), patch.object(sys, 'executable', str(base / 'Blackout tracker.exe')):
                 window = MainWindow(base, '6.1')
                 controller = UpdateController(window)
                 window.updates = controller
@@ -124,21 +135,16 @@ class UpdateTests(unittest.TestCase):
                     check.assert_not_called()
                     window.preferences['check_updates'] = True
                     controller.auto_check()
-                    for _ in range(100):
-                        QTest.qWait(10)
-                        if controller.worker is None:
-                            break
+                    await_worker(controller)
                     self.assertIsNone(controller.worker)
                     self.assertEqual(controller.release.version, '0.14.0')
                     download.assert_not_called()
                     controller.panel.update_button.click()
-                    for _ in range(100):
-                        QTest.qWait(10)
-                        if controller.worker is None:
-                            break
+                    await_worker(controller)
                     download.assert_called_once()
                     self.assertFalse(window.quitting)
                     self.assertTrue(controller.panel.update_button.isEnabled())
+                window.event_toast.stop()
                 controller.timer.stop()
                 window.tick_timer.stop()
                 window.poll_timer.stop()

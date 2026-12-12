@@ -3,6 +3,35 @@ import json
 from copy import deepcopy
 from blackout_tracker.core.json_storage import save_json_atomic
 from blackout_tracker.power.regions import REGIONS
+from datetime import date
+from blackout_tracker.power.schedule_parser import KYIV_TIMEZONE, parse_timestamp, valid_day
+
+
+def event_date(value):
+    parsed = date.fromisoformat(value)
+    if parsed.isoformat() != value:
+        raise ValueError('Invalid journal date')
+    return parsed
+
+
+def event_time(value):
+    return parse_timestamp(value).astimezone(KYIV_TIMEZONE)
+
+
+def valid_event(event):
+    if not isinstance(event, dict) or not isinstance(event.get('title'), str):
+        return False
+    try:
+        event_time(event['time'])
+        if event.get('kind') == 'air_alert':
+            if event.get('started_at'):
+                event_time(event['started_at'])
+            return all(isinstance(event.get(key), str) for key in ('location_name', 'description'))
+        event_date(event['date'])
+        return (all(isinstance(event.get(key), str) for key in ('group', 'region'))
+                and valid_day(event['after']) and (event['before'] is None or valid_day(event['before'])))
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError, OSError):
+        return False
 
 
 class EventJournal:
@@ -14,11 +43,15 @@ class EventJournal:
         self.error = ''
         try:
             stored = json.loads(path.read_text(encoding='utf-8'))
-            if isinstance(stored.get('events'), list) and isinstance(stored.get('snapshots'), dict):
-                self.events = stored['events'][-500:]
-                self.snapshots = stored['snapshots']
-                self.air_snapshots = stored.get('air_snapshots', {}) if isinstance(stored.get('air_snapshots'), dict) else {}
-        except (OSError, ValueError, AttributeError):
+            if not isinstance(stored, dict):
+                return
+            if isinstance(stored.get('events'), list):
+                self.events = [event for event in stored['events'][-500:] if valid_event(event)]
+            if isinstance(stored.get('snapshots'), dict):
+                self.snapshots = {key: days for key, days in stored['snapshots'].items()
+                                  if isinstance(days, list) and all(map(valid_day, days))}
+            self.air_snapshots = stored.get('air_snapshots', {}) if isinstance(stored.get('air_snapshots'), dict) else {}
+        except (OSError, ValueError, AttributeError, RecursionError):
             pass
 
     def clear(self):
@@ -60,6 +93,8 @@ class EventJournal:
                 events.append({'time': now.isoformat(), 'title': title, 'region': schedule['region'],
                                'group': schedule['group'], 'operator': schedule.get('operator'), 'date': day['date'],
                                'before': deepcopy(old), 'after': deepcopy(day)})
+        if not events and not self.error and self.snapshots.get(key) == schedule['days']:
+            return []
         self.snapshots[key] = deepcopy(schedule['days'])
         self.events = (self.events + events)[-500:]
         try:

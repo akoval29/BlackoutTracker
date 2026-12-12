@@ -25,6 +25,9 @@ class EventToast(QObject):
         if self._screen:
             self._screen.availableGeometryChanged.connect(self.relayout)
         QApplication.instance().aboutToQuit.connect(self.stop)
+        if parent is not None:
+            # Top-level cards outlive their manager unless stopped before Qt deletes its timers.
+            parent.destroyed.connect(self.stop)
 
     def area(self):
         screen = QApplication.primaryScreen()
