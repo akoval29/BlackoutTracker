@@ -10,6 +10,7 @@ from blackout_tracker.ui.components.collapsible_panel import CollapsiblePanel
 from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
 from blackout_tracker.core.resources import ASSETS_DIRECTORY
 from blackout_tracker.ui.widgets.widget_style_preview import WidgetStylePreview, widget_style_snapshots
+from blackout_tracker.ui.widgets.taskbar_preview import TaskbarPreview
 from blackout_tracker.ui.settings_pages.page_layout import section, group, switch_row, inline_choices
 
 def build_widget_page(self):
@@ -52,6 +53,21 @@ def build_widget_page(self):
     widget_heading.addWidget(self.widget_toggle)
     self.widget_options = CollapsiblePanel()
     layout.addWidget(self.widget_options)
+    self.taskbar_example = CollapsiblePanel()
+    layout.addWidget(self.taskbar_example)
+    group(self.taskbar_example.body, 'Приклад на панелі завдань')
+    self.taskbar_example.body.addWidget(TaskbarPreview())
+    hint = QLabel('Кнопка BT показує час до вимкнення або відновлення світла за графіком. '
+                  'Натисніть її, щоб відкрити основне вікно.')
+    hint.setWordWrap(True)
+    self.taskbar_example.body.addWidget(hint)
+    captions = QLabel('Якщо видно лише значок BT, увімкніть підписи кнопок панелі завдань у Windows.')
+    captions.setWordWrap(True)
+    captions.setStyleSheet(SETTINGS_CAPTION_STYLE)
+    self.taskbar_example.body.addWidget(captions)
+    self.taskbar_example.set_expanded(False, animate=False)
+    for panel in (self.widget_options, self.taskbar_example):
+        panel.animation.finished.connect(self.finish_widget_collapse)
     layout = self.widget_options.body
     group(layout, 'Оформлення')
     self.topmost = ToggleSwitch('Показувати віджет поверх усіх вікон')
@@ -80,20 +96,37 @@ def build_widget_page(self):
         lambda index: self.widget_style_buttons.button(index).setChecked(True) if index >= 0 else None)
     self.widget_style_buttons.button(self.widget_style.currentIndex()).setChecked(True)
     layout.addLayout(style_grid)
-    self.widget_scale_label = QLabel()
-    self.widget_scale_label.setStyleSheet('font-size: 12px;')
-    layout.addWidget(self.widget_scale_label)
-    self.widget_scale = QSlider(Qt.Orientation.Horizontal)
-    self.widget_scale.setStyleSheet(WIDGET_SCALE_SLIDER_STYLE)
-    self.widget_scale.setMinimumHeight(32)
-    self.widget_scale.setTracking(False)
-    self.widget_scale.setRange(75, 200)
-    self.widget_scale.setSingleStep(5)
-    self.widget_scale.setPageStep(25)
-    self.widget_scale.setAccessibleName('Розмір віджета')
-    self.widget_scale.valueChanged.connect(
-        lambda value: self.widget_scale_label.setText(f'Розмір віджета: {value}%'))
-    layout.addWidget(self.widget_scale)
+    sliders = QGridLayout()
+    sliders.setHorizontalSpacing(20)
+    sliders.setVerticalSpacing(2)
+    layout.addLayout(sliders)
+
+    def percentage_slider(column, title, minimum, maximum):
+        label = QLabel()
+        label.setStyleSheet('font-size: 12px;')
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setStyleSheet(WIDGET_SCALE_SLIDER_STYLE)
+        slider.setMinimumHeight(32)
+        slider.setTracking(False)
+        slider.setRange(minimum, maximum)
+        slider.setSingleStep(5)
+        slider.setPageStep(25)
+        slider.setAccessibleName(title)
+        label.setBuddy(slider)
+        def show_value(value):
+            label.setText(f'{title}: {value}%')
+        slider.valueChanged.connect(show_value)
+        slider.sliderMoved.connect(show_value)
+        slider.setValue(100)
+        sliders.setColumnStretch(column, 1)
+        sliders.addWidget(label, 0, column)
+        sliders.addWidget(slider, 1, column)
+        return slider
+
+    self.widget_scale = percentage_slider(0, 'Розмір віджета', 75, 200)
+    self.widget_opacity = percentage_slider(1, 'Прозорість', 10, 100)
+    self.widget_opacity.setToolTip('100% — звичайний вигляд. Менше значення робить віджет прозорішим.')
+    self.widget_opacity.sliderMoved.connect(self.opacity_preview_requested)
     group(layout, 'Розташування')
     self.position_buttons, self.sync_position_buttons = inline_choices(self, layout, self.position, directions=True)
     self.custom_position_note = QLabel('Довільна позиція — віджет переміщено вручну.')

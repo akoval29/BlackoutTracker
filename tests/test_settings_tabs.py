@@ -181,17 +181,21 @@ class SettingsTabsTests(unittest.TestCase):
         self.app.processEvents()
         try:
             options = panel.widget_options
+            example = panel.taskbar_example
             natural = options.content.height()
             original = panel.values()
             panel.widget_display.setCurrentIndex(panel.widget_display.findData('taskbar'))
             options.animation.setCurrentTime(130)
             self.app.processEvents()
             self.assertTrue(options.isVisible())
+            self.assertTrue(example.isHidden())
             self.assertGreater(options.height(), 0)
             self.assertLess(options.height(), natural)
             self.assertEqual(options.content.height(), natural)
             panel.widget_display.setCurrentIndex(panel.widget_display.findData('both'))
             options.animation.setCurrentTime(260)
+            example.animation.setCurrentTime(260)
+            self.assertTrue(example.isVisible())
             self.assertTrue(options.isVisible())
             self.assertEqual(options.reveal, 1)
             panel.widget_display.setCurrentIndex(panel.widget_display.findData('taskbar'))
@@ -201,6 +205,10 @@ class SettingsTabsTests(unittest.TestCase):
             panel.load(normalize_settings(panel.values()))
             self.assertTrue(options.isHidden())
             panel.widget_display.setCurrentIndex(panel.widget_display.findData('widget'))
+            example.animation.setCurrentTime(130)
+            self.assertTrue(options.isHidden())
+            example.animation.setCurrentTime(260)
+            self.assertTrue(example.isHidden())
             options.animation.setCurrentTime(260)
             self.assertTrue(options.isVisible())
             for key in ('overlay_position', 'overlay_topmost', 'overlay_style', 'overlay_scale'):

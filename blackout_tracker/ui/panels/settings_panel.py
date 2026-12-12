@@ -29,6 +29,7 @@ from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
 class SettingsPanel(QWidget):
     saved = Signal(dict)
     position_requested = Signal()
+    opacity_preview_requested = Signal(int)
     toast_preview_requested = Signal(str)
 
     def __init__(self, preferences, parent=None):
@@ -124,7 +125,8 @@ class SettingsPanel(QWidget):
                 self._show_alert(*self._alert_view)
         elif index == 1:
             for signal in (self.position.currentIndexChanged, self.widget_display.currentIndexChanged,
-                           self.widget_style.currentIndexChanged, self.widget_scale.valueChanged, self.topmost.toggled):
+                           self.widget_style.currentIndexChanged, self.widget_scale.valueChanged,
+                           self.widget_opacity.valueChanged, self.topmost.toggled):
                 signal.connect(self.changed)
         elif index == 3:
             buttons = [self.intro_preview, *self.audio_previews.values(), *self.message_previews.values(),
@@ -193,12 +195,27 @@ class SettingsPanel(QWidget):
         button = self.audio_language_group.checkedButton()
         return button.property('language') if button else 'ua'
 
+    def finish_widget_collapse(self):
+        if self.sender().endValue() == 0:
+            self.sync_widget_options()
+
     def sync_widget_options(self, *_):
-        expanded = self.widget_display.currentData() != 'taskbar'
-        if not expanded:
+        mode = self.widget_display.currentData()
+        if mode == 'taskbar':
             for selector in self.widget_options.findChildren(SideSelector):
                 selector.menu.dismiss(animated=False)
-        self.widget_options.set_expanded(expanded, animate=not self.loading and self.section_cards[1].isVisible())
+        animate = not self.loading and self.section_cards[1].isVisible()
+        panels = ((self.widget_options, mode != 'taskbar'),
+                  (self.taskbar_example, mode != 'widget'))
+        # On rapid clicks, always resolve the next panel from the latest selection.
+        for panel, wanted in panels:
+            if not wanted:
+                panel.set_expanded(False, animate=animate)
+        if any(not wanted and panel.reveal > 0 for panel, wanted in panels):
+            return
+        for panel, wanted in panels:
+            if wanted:
+                panel.set_expanded(True, animate=animate)
 
     def sync_audio_controls(self, *_):
         enabled = self.selected_audio_language() != 'none'
@@ -429,7 +446,7 @@ class SettingsPanel(QWidget):
             self.widget_display.setCurrentIndex(self.widget_display.findData(preferences.get('overlay_display', 'widget')))
             self.widget_style.setCurrentIndex(self.widget_style.findData(preferences.get('overlay_style', 'gradient')))
             self.widget_scale.setValue(preferences.get('overlay_scale', 100))
-            self.widget_scale_label.setText(f'Розмір віджета: {self.widget_scale.value()}%')
+            self.widget_opacity.setValue(preferences.get('overlay_opacity', 100))
             self.sync_widget_options()
         elif index == 2:
             self.toast_position.setCurrentIndex(self.toast_position.findData(preferences.get('toast_position', 'bottom-right')))
@@ -496,6 +513,7 @@ class SettingsPanel(QWidget):
                 'overlay_position': self.position.currentData() or self.last_overlay_preset,
                 'overlay_coordinates': None if self.position.currentIndex() >= 0 else result.get('overlay_coordinates'),
                 'overlay_scale': self.widget_scale.value(),
+                'overlay_opacity': self.widget_opacity.value(),
                 'overlay_style': self.widget_style.currentData(),
                 'overlay_display': self.widget_display.currentData(),
             })

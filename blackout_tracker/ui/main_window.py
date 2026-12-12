@@ -63,6 +63,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.taskbar_timer = TaskbarTimer(self)
         self.audio_active = False
         self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.preferences['overlay_topmost'])
+        self.overlay.set_opacity_percent(self.preferences['overlay_opacity'])
         self.overlay.dismissed.connect(self.dismiss_overlay)
         self.overlay.activated.connect(self.toggle_from_overlay)
         self.overlay.dragged.connect(self.save_overlay_coordinates)
@@ -126,6 +127,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.network_monitor.interval_seconds = self.preferences.get('network_check_seconds', 60)
         self.network_monitor.set_enabled(self.preferences.get('network_monitor_enabled', True))
         self.settings_panel.saved.connect(self.apply_settings)
+        self.settings_panel.opacity_preview_requested.connect(self.overlay.set_opacity_percent)
         self.settings_panel.position_requested.connect(self.select_overlay_preset)
         self.settings_panel.widget_toggle.clicked.connect(self.toggle_overlay)
         self.drawer_clip.hide()

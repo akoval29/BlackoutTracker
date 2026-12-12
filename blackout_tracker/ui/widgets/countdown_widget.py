@@ -130,6 +130,10 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
         self.animate_hover(False)
         super().leaveEvent(event)
 
+    def set_opacity_percent(self, value):
+        self.setWindowOpacity(value / 100)
+        self.ripple.setWindowOpacity(value / 100)
+
     def set_audio_active(self, active):
         if self.audio_active == active:
             return

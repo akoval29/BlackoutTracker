@@ -102,6 +102,8 @@ def normalize_settings(value, group='6.1'):
     result['overlay_style'] = style if isinstance(style, str) and style in WIDGET_STYLES else 'gradient'
     scale = value.get('overlay_scale', 100)
     result['overlay_scale'] = scale if type(scale) is int and 75 <= scale <= 200 else 100
+    opacity = value.get('overlay_opacity', 100)
+    result['overlay_opacity'] = opacity if type(opacity) is int and 10 <= opacity <= 100 else 100
     coordinates = value.get('overlay_coordinates')
     result['overlay_coordinates'] = (list(coordinates) if isinstance(coordinates, (list, tuple))
                                      and len(coordinates) == 2
