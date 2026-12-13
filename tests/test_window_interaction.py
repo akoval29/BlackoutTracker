@@ -33,6 +33,60 @@ class WindowInteractionTests(unittest.TestCase):
         panel.flush_slider_save()
         self.assertEqual([s['overlay_scale'] for s in saves], [120, 125])
 
+    def test_live_volume_persists_and_double_click_resets(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.alerts.client.AirAlertsClient.start'):
+            folder = Path(directory)
+            (folder / 'settings.json').write_text('{"group": "6.1", "audio_volume": 38}', encoding='utf-8')
+            window = MainWindow(folder, '6.1')
+            try:
+                player = window.audio_player
+                self.assertAlmostEqual(player.output.volume(), .38, places=5)
+                panel = window.settings_panel
+                panel.ensure_page(3)
+                slider = panel.audio_volume
+                self.assertEqual(slider.value(), 38)
+                for value in (0, 75):
+                    slider.setValue(value)
+                    self.assertAlmostEqual(player.output.volume(), value / 100, places=5)
+                    self.assertEqual(panel.audio_volume_value.text(), f'{value}%')
+                panel.flush_slider_save()
+                self.assertEqual(load_settings(folder / 'settings.json', '6.1')['audio_volume'], 75)
+                QTest.mouseDClick(slider, Qt.MouseButton.LeftButton)
+                self.assertEqual(slider.value(), 100)
+                self.assertEqual(player.output.volume(), 1.0)
+                panel.flush_slider_save()
+            finally:
+                window.audio_player.stop()
+                window.hide()
+                window.overlay.hide()
+                window.tray.hide()
+                window.deleteLater()
+
+    def test_tray_opens_inline_support_on_about_tab(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.alerts.client.AirAlertsClient.start'):
+            window = MainWindow(Path(directory), '6.1')
+            try:
+                action = next(action for action in window.tray.contextMenu().actions()
+                              if action.text() == 'На каву розробнику')
+                action.trigger()
+                self.assertEqual(window.settings_panel.tabs.currentIndex(), 5)
+                self.assertTrue(window.settings_open)
+                self.assertEqual(window.settings_panel.about_tabs.currentIndex(), 1)
+                self.assertFalse(window.settings_panel.donations.isHidden())
+            finally:
+                window.audio_player.stop()
+                window.hide()
+                window.overlay.hide()
+                window.tray.hide()
+                window.deleteLater()
+
+    def test_volume_migration_and_invalid_values(self):
+        from blackout_tracker.core.settings import normalize_settings
+        self.assertEqual(normalize_settings({})['audio_volume'], 100)
+        for value in (-1, 101, None, True, '70'):
+            self.assertEqual(normalize_settings({'audio_volume': value})['audio_volume'], 100)
+        self.assertEqual(normalize_settings({'audio_volume': 0})['audio_volume'], 0)
+
     def test_intro_selection_updates_player_immediately_and_persists(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'), patch('blackout_tracker.alerts.client.AirAlertsClient.start'):
             window = MainWindow(Path(directory), '6.1')
@@ -227,6 +281,8 @@ class WindowInteractionTests(unittest.TestCase):
                 self.assertEqual(first.preferences['overlay_opacity'], 100)
                 opacity.setSliderDown(False)
                 first.settings_panel.widget_style.setCurrentIndex(first.settings_panel.widget_style.findData('capsule'))
+                self.assertEqual(first.overlay.widget_style, 'air_capsule')
+                first.settings_panel.widget_air_indicator.click()
                 self.assertEqual(first.overlay.widget_style, 'capsule')
                 self.assertEqual(first.overlay.timer.font().pixelSize(), 22)
                 self.assertEqual(first.settings_panel.position.currentIndex(), -1)
@@ -240,6 +296,7 @@ class WindowInteractionTests(unittest.TestCase):
                 self.assertAlmostEqual(second.overlay.ripple.windowOpacity(), .6, delta=.005)
                 self.assertEqual(second.preferences['overlay_style'], 'capsule')
                 self.assertEqual(second.overlay.widget_style, 'capsule')
+                self.assertFalse(second.preferences['overlay_air_indicator'])
                 second.settings_panel.ensure_page(1)
                 self.assertEqual(second.settings_panel.widget_scale.value(), 150)
                 self.assertEqual(second.settings_panel.widget_opacity.value(), 60)

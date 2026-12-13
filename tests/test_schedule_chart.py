@@ -1,5 +1,7 @@
 import os
 import unittest
+from unittest.mock import patch
+from blackout_tracker.ui.widgets.schedule_image import totals, duration, schedule_image
 from datetime import datetime
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtTest import QTest
@@ -13,6 +15,18 @@ class SegmentTests(unittest.TestCase):
         self.assertEqual(day_segments(day), [
             [0, 420, 'on'], [420, 690, 'off'], [690, 1020, 'on'],
             [1020, 1260, 'off'], [1260, 1440, 'on']])
+
+    def test_day_totals_separate_possible_periods(self):
+        day = dict(status='scheduled', intervals=[[360, 630, 'off'], [900, 1080, 'off']])
+        self.assertEqual(totals(day_segments(day)), {'on': 990, 'off': 450})
+        self.assertEqual(duration(990), '16 год 30 хв')
+        day['intervals'].append([1080, 1110, 'maybe'])
+        self.assertEqual(totals(day_segments(day)), {'on': 960, 'off': 450, 'maybe': 30})
+        self.assertEqual(duration(30), '30 хв')
+        self.assertEqual(totals(day_segments(dict(status='no-outages', intervals=[]))), {'on': 1440, 'off': 0})
+        self.assertEqual(totals(day_segments(dict(status='scheduled', intervals=[[0, 1440, 'off']]))),
+                         {'on': 0, 'off': 1440})
+        self.assertEqual(totals([]), {})
 
     def test_four_periods_and_adjacent_merge(self):
         day = {'status': 'scheduled', 'intervals': [[0, 60, 'off'], [60, 90, 'off'], [600, 660, 'off']]}
@@ -37,6 +51,59 @@ class ScheduleWaveTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_share_full_schedule_and_refresh_metadata(self):
+        chart = ScheduleChart()
+        self.addCleanup(chart.deleteLater)
+        now = datetime(2026, 11, 26, 12)
+        days = [dict(date='2026-11-26', status='scheduled', intervals=[[360, 630, 'off']]),
+                dict(date='2026-11-27', status='no-outages', intervals=[])]
+        schedule = dict(region='kyiv-region', group='6.1', updated='2026-11-26T09:15:00Z', days=days)
+        chart.set_schedule(schedule, now)
+        chart.resize(392, 260)
+        chart.show()
+        self.app.processEvents()
+        self.assertTrue(chart.copy_button.isVisible())
+        labels = chart.findChildren(QLabel, 'scheduleTotals')
+        self.assertEqual(len(labels), 2)
+        self.assertIn('19 год 30 хв', labels[0].text())
+        self.assertIn('24 год', labels[1].text())
+        with patch('blackout_tracker.ui.widgets.schedule_chart.QApplication') as app:
+            chart.copy_button.click()
+            clipboard = app.clipboard()
+            image = clipboard.setImage.call_args.args[0]
+            self.assertEqual(image.width(), 1080)
+            self.assertTrue(chart.copy_button.success)
+            self.assertTrue(chart.copy_button.feedback.isActive())
+            one_day = schedule_image(schedule, [(days[0], day_segments(days[0]))])
+            self.assertGreater(image.height(), one_day.height())
+            chart.set_schedule(dict(schedule, group='3.2'), now, saved_copy=True)
+            self.assertIsNone(chart.copy_button.success)
+            chart.copy_button.click()
+            self.assertGreater(clipboard.setImage.call_args.args[0].height(), image.height())
+            chart.set_schedule(None, now)
+            chart.copy_schedule()
+            self.assertEqual(clipboard.setImage.call_count, 2)
+
+    def test_emergency_stats_and_missing_plan(self):
+        chart = ScheduleChart()
+        self.addCleanup(chart.deleteLater)
+        now = datetime(2026, 11, 26, 12)
+        day = dict(date='2026-11-26', status='emergency', intervals=[], plan_available=False)
+        schedule = dict(group='6.1', region='kyiv-region', updated='2026-11-26T09:15:00Z', days=[day])
+        chart.set_schedule(schedule, now)
+        self.assertTrue(chart.copy_button.isHidden())
+        self.assertFalse(chart.findChildren(QLabel, 'scheduleTotals'))
+        plan = dict(day, plan_available=True, intervals=[[120, 150, 'maybe']])
+        chart.set_schedule(dict(schedule, days=[plan]), now)
+        stats = chart.findChild(QLabel, 'scheduleTotals')
+        self.assertIn('≈', stats.text())
+        self.assertIn('Можливі відключення', stats.toolTip())
+        with patch('blackout_tracker.ui.widgets.schedule_chart.QApplication') as app:
+            chart.copy_button.click()
+            image = app.clipboard().setImage.call_args.args[0]
+            normal = dict(plan, status='scheduled')
+            self.assertGreater(image.height(), schedule_image(schedule, [(normal, day_segments(normal))]).height())
 
     def test_loading_only_replaces_missing_schedule(self):
         chart = ScheduleChart()
@@ -69,7 +136,7 @@ class ScheduleWaveTests(unittest.TestCase):
             layout = chart.body.itemAt(0).widget().layout()
             label = chart.update_status_label
             self.assertEqual(layout.indexOf(label), index)
-            self.assertEqual(layout.count(), index + 2)
+            self.assertEqual(layout.count(), index + 3)
             if index:
                 self.assertIn('ЕКСТРЕНІ', layout.itemAt(0).widget().text())
             self.assertEqual(label.text(), 'Графік від 26.11 11:15')

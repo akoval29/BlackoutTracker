@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 from blackout_tracker.core.version import VERSION
 
 REPOSITORY = 'akoval29/BlackoutTracker'
+DOWNLOAD_URL = f'https://github.com/{REPOSITORY}/releases/latest/download/BlackoutTracker-win-x64.zip'
 API_URL = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'
 PAYLOAD_NAMES = {'Blackout tracker.exe', '_internal', 'Updater.exe', 'portable.flag', 'README.txt', 'licenses'}
 MAX_DOWNLOAD = 512 * 1024 * 1024

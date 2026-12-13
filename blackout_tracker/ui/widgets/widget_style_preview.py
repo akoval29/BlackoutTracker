@@ -10,6 +10,7 @@ def widget_style_snapshots(styles):
     try:
         snapshots = {}
         for style in styles:
+            widget.air_indicator.present('active' if style in ('air_capsule', 'air_card') else 'clear')
             widget.present('До відключення', '01:24:36', '#5ee0af', style=style)
             snapshots[style] = widget.grab()
         return snapshots

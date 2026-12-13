@@ -78,6 +78,39 @@ def countdown_state(schedule, now, offline=False):
     return CountdownState(label, target, color, countdown, emergency, stale)
 
 
+def widget_schedule_hint(state, now):
+    # Use the underlying schedule even while the widget displays an audio caption.
+    label = state.label.removeprefix('Збережений графік · ')
+    lines = []
+    if state.target:
+        action = {
+            'До відключення за графіком': 'За графіком світло вимкнуть',
+            'До відновлення за графіком': 'За графіком світло увімкнуть',
+            'До можливого відключення': 'Світло можуть вимкнути',
+            'Можливе відключення': 'Можливе відключення до',
+        }.get(label, label)
+        days = (state.target.date() - now.date()).days
+        date = {0: 'сьогодні', 1: 'завтра'}.get(days, state.target.strftime('%d.%m'))
+        if label == 'Можливе відключення':
+            lines.append(f'{action} {state.target:%H:%M}' + (' завтра' if days == 1 else ''))
+        else:
+            lines.append(f'{action} {date} о {state.target:%H:%M}')
+    else:
+        lines.append({
+            'Очікуємо графік': 'Графіка поки немає',
+            'Актуальний графік недоступний': 'Немає графіка на сьогодні',
+            'Наступна планова подія невідома': 'Точний час невідомий',
+            'Відключення за графіком; час відновлення невідомий': 'Поки невідомо, коли увімкнуть світло',
+            'Відключення; далі можливі обмеження': 'Поки невідомо, коли увімкнуть світло',
+            'У відомому графіку більше немає відключень': 'За графіком відключень більше немає',
+        }.get(label, label))
+    if state.emergency:
+        lines.append('Діють екстрені відключення. Час може змінитися.' if state.target else 'Діють екстрені відключення')
+    if state.stale or (state.label != label and label != 'Очікуємо графік'):
+        lines.append('Дані застаріли' if state.emergency else 'Графік міг змінитися')
+    return '\n'.join(lines)
+
+
 def fetch_reserve_schedule(group, region=DEFAULT_REGION):
     if region not in REGIONS or group not in groups_for(region):
         raise ValueError('Невідома черга')

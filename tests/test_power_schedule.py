@@ -16,6 +16,33 @@ class ScheduleTests(unittest.TestCase):
     def at(self, day, hour, minute=0):
         return datetime(2026, 11, day, hour, minute, tzinfo=KYIV_TIMEZONE)
 
+    def test_widget_hint_direction_and_day(self):
+        from blackout_tracker.power.schedule import countdown_state, widget_schedule_hint
+        for now, action, when in [(self.at(26, 6), 'світло вимкнуть', 'сьогодні о 07:00'),
+                                  (self.at(26, 8), 'світло увімкнуть', 'сьогодні о 11:30'),
+                                  (self.at(25, 23), 'світло увімкнуть', 'завтра о 00:00')]:
+            self.schedule.update(checked=now.isoformat(), stale=False)
+            hint = widget_schedule_hint(countdown_state(self.schedule, now), now)
+            self.assertIn(action, hint)
+            self.assertIn(when, hint)
+            self.assertNotIn('Графік міг змінитися', hint)
+
+    def test_widget_hint_emergency_and_unknown_time(self):
+        from blackout_tracker.power.schedule import countdown_state, widget_schedule_hint
+        now = self.at(26, 8)
+        day = self.schedule['days'][1]
+        day['status'] = 'emergency'
+        self.schedule.update(checked=now.isoformat(), stale=True)
+        hint = widget_schedule_hint(countdown_state(self.schedule, now), now)
+        self.assertIn('Час може змінитися', hint)
+        self.assertIn('Дані застаріли', hint)
+        self.assertIn('11:30', hint)
+        day['plan_available'] = False
+        hint = widget_schedule_hint(countdown_state(self.schedule, now), now)
+        self.assertIn('Точний час невідомий', hint)
+        self.assertNotIn('11:30', hint)
+        self.assertIn('Графіка поки немає', widget_schedule_hint(countdown_state(None, now), now))
+
     def test_half_hour_intervals(self):
         self.assertEqual(self.schedule['days'][1]['intervals'], [[420, 690, 'off'], [1020, 1260, 'off']])
 

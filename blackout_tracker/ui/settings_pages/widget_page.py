@@ -5,13 +5,49 @@ from blackout_tracker.ui.theme import WIDGET_SCALE_SLIDER_STYLE
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QButtonGroup, QSlider, QSizePolicy
 from blackout_tracker.ui.components.side_selector import SideSelector
-from blackout_tracker.core.settings import WIDGET_STYLES
+from blackout_tracker.core.settings import WIDGET_STYLES, AIR_VARIANTS
 from blackout_tracker.ui.components.collapsible_panel import CollapsiblePanel
 from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
 from blackout_tracker.core.resources import ASSETS_DIRECTORY
 from blackout_tracker.ui.widgets.widget_style_preview import WidgetStylePreview, widget_style_snapshots
 from blackout_tracker.ui.widgets.taskbar_preview import TaskbarPreview
 from blackout_tracker.ui.settings_pages.page_layout import section, group, switch_row, inline_choices
+
+def build_style_choices(self, layout):
+    for key, title in WIDGET_STYLES.items():
+        self.widget_style.addItem(title, key)
+    self.position = SideSelector('Розташування віджета', self)
+    self.position.setPlaceholderText('Довільна позиція')
+    self.position.menu_columns = 3
+    for title, key in [('Верх-ліво', 'top-left'), ('Верх-центр', 'top'), ('Верх-право', 'top-right'),
+                       ('Низ-ліво', 'bottom-left'), ('Низ-центр', 'bottom'), ('Низ-право', 'bottom-right')]:
+        self.position.addItem(title, key)
+    self.widget_style.hide()
+    style_grid = QGridLayout()
+    style_grid.setSpacing(8)
+    self.widget_style_buttons = QButtonGroup(self)
+    self.widget_air_indicator = ToggleSwitch('Індикатор повітряної тривоги')
+    snapshots = widget_style_snapshots([*WIDGET_STYLES, *AIR_VARIANTS.values()])
+    for index, (key, title) in enumerate(WIDGET_STYLES.items()):
+        button = WidgetStylePreview(title, snapshots[key])
+        self.widget_style_buttons.addButton(button, index)
+        style_grid.addWidget(button, index // 3, index % 3)
+        style_grid.setColumnStretch(index % 3, 1)
+    self.widget_style_buttons.idClicked.connect(self.widget_style.setCurrentIndex)
+    self.widget_style.currentIndexChanged.connect(
+        lambda index: self.widget_style_buttons.button(index).setChecked(True) if index >= 0 else None)
+    self.widget_style_buttons.button(self.widget_style.currentIndex()).setChecked(True)
+    layout.addLayout(style_grid)
+    switch_row(layout, 'Індикатор повітряної тривоги', self.widget_air_indicator, compact=True)
+
+    def refresh_previews(enabled):
+        for index, key in enumerate(WIDGET_STYLES):
+            button = self.widget_style_buttons.button(index)
+            button.snapshot = snapshots[AIR_VARIANTS[key] if enabled else key]
+            button.update()
+
+    self.widget_air_indicator.toggled.connect(refresh_previews)
+
 
 def build_widget_page(self):
     layout = section(self, 'Віджет', 1)
@@ -73,29 +109,7 @@ def build_widget_page(self):
     self.topmost = ToggleSwitch('Показувати віджет поверх усіх вікон')
     self.widget_style = SideSelector('Оформлення', self)
     self.widget_style.label = ''
-    for key, title in WIDGET_STYLES.items():
-        self.widget_style.addItem(title, key)
-    self.position = SideSelector('Розташування віджета', self)
-    self.position.setPlaceholderText('Довільна позиція')
-    self.position.menu_columns = 3
-    for title, key in [('Верх-ліво', 'top-left'), ('Верх-центр', 'top'), ('Верх-право', 'top-right'),
-                       ('Низ-ліво', 'bottom-left'), ('Низ-центр', 'bottom'), ('Низ-право', 'bottom-right')]:
-        self.position.addItem(title, key)
-    self.widget_style.hide()
-    style_grid = QGridLayout()
-    style_grid.setSpacing(8)
-    self.widget_style_buttons = QButtonGroup(self)
-    snapshots = widget_style_snapshots(WIDGET_STYLES)
-    for index, (key, title) in enumerate(WIDGET_STYLES.items()):
-        button = WidgetStylePreview(title, snapshots[key])
-        self.widget_style_buttons.addButton(button, index)
-        style_grid.addWidget(button, index // 3, index % 3)
-        style_grid.setColumnStretch(index % 3, 1)
-    self.widget_style_buttons.idClicked.connect(self.widget_style.setCurrentIndex)
-    self.widget_style.currentIndexChanged.connect(
-        lambda index: self.widget_style_buttons.button(index).setChecked(True) if index >= 0 else None)
-    self.widget_style_buttons.button(self.widget_style.currentIndex()).setChecked(True)
-    layout.addLayout(style_grid)
+    build_style_choices(self, layout)
     sliders = QGridLayout()
     sliders.setHorizontalSpacing(20)
     sliders.setVerticalSpacing(2)

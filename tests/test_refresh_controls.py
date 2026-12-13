@@ -175,19 +175,58 @@ class RefreshControlsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.object(MainWindow, 'refresh'):
             window = MainWindow(Path(directory), '6.1')
             try:
-                window.air_state = Mock(uid='255')
+                from datetime import datetime
+                from tests.test_air_alerts import snapshot, NOW
+                clock = patch('blackout_tracker.alerts.state.datetime', wraps=datetime)
+                mocked = clock.start()
+                self.addCleanup(clock.stop)
+                mocked.now.return_value = Mock()
+                mocked.now.return_value.timestamp.return_value = NOW
                 window.preferences['alert_location_uid'] = '255'
-                state = dict(status='clear', text='Немає тривоги', event=None, updated='2026-12-04T12:00:00Z')
-                window.air_state.evaluate.return_value = state
+                window.air_payload = snapshot()
                 window.update_air_alerts()
+                self.assertEqual(window.overlay.air_indicator.status, 'clear')
+                self.assertIn('Останнє успішне оновлення: 30.11 14:00:00', window.overlay.air_indicator.toolTip())
                 previous = window.settings_panel.alert_last_update.text()
                 self.assertIn('14:00:00', previous)
-                window.air_state.evaluate.return_value = dict(status='unavailable', text='Недоступно', event=None)
+                indicator = window.overlay.air_indicator
+                window.network_monitor.connectivity_lost.emit()
+                self.assertTrue(indicator.offline)
+                self.assertIn('Зв’язок втрачено', indicator.toolTip())
                 window.update_air_alerts()
+                window.receive_air_alerts(snapshot())
+                self.assertTrue(indicator.offline)
+                window.air_payload = None
+                mocked.now.return_value.timestamp.return_value = NOW + 20
+                window.update_air_alerts()
+                self.assertEqual(window.overlay.air_indicator.status, 'clear')
+                self.assertEqual(window.air_service_status, 'unavailable')
+                mocked.now.return_value.timestamp.return_value = NOW + 30
+                window.update_air_alerts()
+                self.assertEqual(window.overlay.air_indicator.status, 'clear')
+                self.assertIn('очікуємо оновлення', window.compact_air_alert.label.text())
+                self.assertNotIn('очікуємо оновлення', window.overlay.air_indicator.toolTip())
+                mocked.now.return_value.timestamp.return_value = NOW + 60
+                window.update_air_alerts()
+                self.assertEqual(window.overlay.air_indicator.status, 'clear')
+                self.assertIn('дані застаріли', window.compact_air_alert.label.text())
                 self.assertEqual(window.settings_panel.alert_last_update.text(), previous)
+                self.assertIn('14:00:00', window.overlay.air_indicator.toolTip())
+                window.receive_air_alerts(snapshot('255', fetchedAt='2026-11-30T12:01:00Z', stale=True))
+                self.assertTrue(indicator.offline)
+                window.receive_air_alerts(snapshot('255', fetchedAt='2026-11-30T12:01:00Z'))
+                self.assertFalse(indicator.offline)
+                self.assertEqual(window.overlay.air_indicator.status, 'active')
+                window.air_payload = None
+                mocked.now.return_value.timestamp.return_value = NOW + 3600
+                window.update_air_alerts()
+                self.assertEqual(window.overlay.air_indicator.status, 'active')
+                self.assertIn('відбій не підтверджено', window.overlay.air_indicator.toolTip())
                 window.preferences['alert_location_uid'] = None
                 window.update_air_alerts()
+                self.assertEqual(window.overlay.air_indicator.status, 'unknown')
                 self.assertIn('ще немає даних', window.settings_panel.alert_last_update.text())
+                self.assertNotIn('14:00:00', window.overlay.air_indicator.toolTip())
             finally:
                 window.air_client.stop()
                 window.hide()

@@ -17,6 +17,79 @@ class OverlayTests(unittest.TestCase):
         if cls.app.styleSheet() != APP_STYLESHEET:
             cls.app.setStyleSheet(APP_STYLESHEET)
 
+    def test_air_styles_keep_timer_size_and_separate_alert_state(self):
+        from blackout_tracker.core.settings import AIR_WIDGET_STYLES
+        widget = CountdownWidget(preview=True)
+        self.addCleanup(widget.deleteLater)
+        for style in AIR_WIDGET_STYLES:
+            for scale in (75, 100, 200):
+                widget.present('Таймер', '02:34:15', '#5ee0af', scale=scale, style=style)
+                widget.grab()
+                size = widget.size()
+                timer = widget.timer.geometry()
+                ink = widget.timer.ink.name()
+                indicator = widget.air_indicator
+                self.assertFalse(indicator.isHidden())
+                self.assertFalse(timer.intersects(indicator.geometry()), style)
+                self.assertFalse(widget.close_button.geometry().intersects(indicator.geometry()), style)
+                for state in ('clear', 'partial', 'active', 'stale', 'paused', 'updating', 'unavailable'):
+                    indicator.present(state, 'Київ', last_active=state == 'stale')
+                    self.assertIn('Київ', indicator.toolTip())
+                    self.assertEqual(widget.size(), size)
+                    self.assertEqual(widget.timer.geometry(), timer)
+                    self.assertEqual(widget.timer.ink.name(), ink)
+                    self.assertFalse(widget.grab().isNull())
+                    if state == 'stale':
+                        self.assertEqual(indicator.status, 'unconfirmed')
+                self.assertEqual(indicator.status, 'unknown')
+                indicator.present('active')
+                online = indicator.grab().toImage()
+                indicator.set_offline(True)
+                self.assertNotEqual(indicator.grab().toImage(), online)
+                self.assertEqual(indicator.status, 'active')
+                indicator.set_offline(False)
+                self.assertEqual(indicator.grab().toImage(), online)
+        widget.present('Таймер', '02:34:15', '#5ee0af', style='gradient')
+        self.assertTrue(widget.air_indicator.isHidden())
+
+    def test_alert_animation_only_runs_for_new_events_while_visible(self):
+        from PySide6.QtTest import QTest
+        widget = CountdownWidget()
+        self.addCleanup(widget.deleteLater)
+        self.addCleanup(widget.hide)
+        widget.present('Таймер', '01:20:00', '#f87171', style='air_gradient')
+        indicator = widget.air_indicator
+        indicator.present('active', event='air_raid')
+        self.assertEqual(indicator.pulse.loopCount(), 10)
+        self.assertEqual(indicator.pulse.state(), indicator.pulse.State.Running)
+        indicator.pulse.setCurrentTime(1500)
+        indicator.present('active')
+        self.assertEqual(indicator.pulse.currentTime(), 1500)
+        indicator.present('clear', event='all_clear')
+        self.assertEqual(indicator.pulse.loopCount(), 2)
+        clicks = []
+        widget.activated.connect(lambda: clicks.append(True))
+        QTest.mouseClick(indicator, Qt.MouseButton.LeftButton)
+        self.assertEqual(clicks, [True])
+        widget.hide()
+        self.assertEqual(indicator.pulse.state(), indicator.pulse.State.Stopped)
+
+    def test_tooltip_combines_alert_and_schedule_even_when_icon_hidden(self):
+        widget = CountdownWidget()
+        self.addCleanup(widget.deleteLater)
+        self.addCleanup(widget.hide)
+        self.assertTrue(widget.testAttribute(Qt.WidgetAttribute.WA_AlwaysShowToolTips))
+        for style in ('air_gradient', 'gradient'):
+            widget.air_indicator.present('clear', 'Повітряної тривоги немає')
+            widget.present('Таймер', '02:00:00', '#5ee0af', style=style, schedule_hint='До відключення о 17:00')
+            self.assertEqual(widget.toolTip(), 'Повітряної тривоги немає\nДо відключення о 17:00')
+            self.assertEqual(widget.air_indicator.toolTip(), widget.toolTip())
+            widget.air_indicator.present('active', 'Повітряна тривога')
+            self.assertEqual(widget.toolTip(), 'Повітряна тривога\nДо відключення о 17:00')
+            widget.present('Таймер', '03:00:00', '#5ee0af', style=style, schedule_hint='До відключення о 18:00')
+            self.assertEqual(widget.air_indicator.toolTip(), 'Повітряна тривога\nДо відключення о 18:00')
+            self.assertEqual(widget.close_button.toolTip(), 'Приховати віджет')
+
     def test_emergency_text_fits_every_style(self):
         from blackout_tracker.core.settings import WIDGET_STYLES
         widget = CountdownWidget()

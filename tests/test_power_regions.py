@@ -123,7 +123,7 @@ class RegionTests(unittest.TestCase):
                 self.assertIsNone(w.schedule)
 
     def test_first_run_region_updates_groups(self):
-        setup = SetupDialog('6.1')
+        setup = SetupDialog()
         setup.region_selector.setCurrentIndex(setup.region_selector.findData('31'))
         self.assertEqual(setup.queue_selector.count(), 61)
         setup.queue_selector.setCurrentText('60.1')

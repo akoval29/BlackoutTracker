@@ -7,7 +7,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read application version' }
 $stage = 'build\portable-staging'
 $assetArgs = @()
 $assetArgs += @('--add-data', "${projectRoot}\assets\sound:assets/sound")
-foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-locations.json', 'power-regions.json', 'widget-readme.md')) {
+foreach ($file in @('app-icon.ico', 'app-icon.png', 'checkmark.svg', 'alerts-locations.json', 'power-regions.json', 'widget-readme.md',
+                    'setup-text.svg', 'setup-sound.svg', 'setup-widget.svg')) {
     $assetArgs += @('--add-data', "${projectRoot}\assets\${file}:assets")
 }
 $assetArgs += @('--add-data', "${projectRoot}\assets\audio\registry.json:assets/audio")

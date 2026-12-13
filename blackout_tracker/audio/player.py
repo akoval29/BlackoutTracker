@@ -1,6 +1,8 @@
 """Registry-based MP3 playback, serialized on the Qt application thread."""
 from collections import deque
 import logging
+import math
+import time
 from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, QUrl, Signal, Qt
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
@@ -29,10 +31,13 @@ class AudioPlayer(QObject):
     notification_changed = Signal(str)
     preview_changed = Signal(str, str)
     PREVIEW_TAG = 'settings-preview'
+    SERIES_SECONDS = 2.0
+    MESSAGE_GAP_MS = 400
 
     def __init__(self, parent=None, player_factory=QMediaPlayer, output_factory=QAudioOutput):
         super().__init__(parent)
         self.intro_id = 'pop'
+        self._last_message_end = None
         self._preview_key = None
         self._building_preview = False
         self._factory = player_factory
@@ -51,6 +56,9 @@ class AudioPlayer(QObject):
         self._advance_timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._advance_timer.setSingleShot(True)
         self._advance_timer.timeout.connect(self._next)
+
+    def set_volume_percent(self, percent):
+        self.output.setVolume(max(0, min(100, percent)) / 100.0)
 
     def _clear_preview(self, key):
         if self._preview_key == key:
@@ -78,6 +86,7 @@ class AudioPlayer(QObject):
                 self._clear_preview(key)
 
     def stop(self):
+        self._last_message_end = None
         for item in [*self._pending, self._item]:
             if item and item.get('cancel'):
                 item['cancel']()
@@ -120,7 +129,11 @@ class AudioPlayer(QObject):
             texts = audio_texts()
             notification_text = ' '.join(dict.fromkeys(
                 texts[str(Path(path).resolve())] for path in paths if texts.get(str(Path(path).resolve()))))
+        automatic = with_intro and tag != self.PREVIEW_TAG
         self._pending.extend(dict(path=path, tag=tag, guard=guard, pause=0 if has_intro and i == 0 else pause_ms,
+                                  message_start=automatic and i == 0,
+                                  skip_intro=automatic and has_intro and i == 0 and len(paths) > 1,
+                                  message_end=automatic and i == len(paths)-1,
                                   notification_text=notification_text,
                                   cancel=on_cancel if i == len(paths)-1 else None,
                                   complete=on_complete if i == len(paths)-1 else None)
@@ -150,6 +163,18 @@ class AudioPlayer(QObject):
             self._set_activity(False)
             self.drained.emit()
             return
+        # Decide at playback time so cancelled or invalid items never start a series.
+        first = self._pending[0]
+        if first['message_start'] and self._last_message_end is not None:
+            elapsed = time.monotonic() - self._last_message_end
+            if elapsed <= self.SERIES_SECONDS:
+                remaining = self.MESSAGE_GAP_MS - elapsed * 1000
+                if remaining > 0:
+                    self._advancing = True
+                    self._advance_timer.start(math.ceil(remaining))
+                    return
+                if first['skip_intro']:
+                    self._pending.popleft()
         self._item = self._pending.popleft()
         if self._item['guard'] and not self._item['guard']():
             self.cancel_tag(self._item['tag'])
@@ -210,6 +235,8 @@ class AudioPlayer(QObject):
             log.warning('Audio playback failed for %s: %s', path, error)
             self.clip_failed.emit(path, error)
         else:
+            if self._item['message_end']:
+                self._last_message_end = time.monotonic()
             self.clip_finished.emit(path)
             if self._item['complete']:
                 self._item['complete']()

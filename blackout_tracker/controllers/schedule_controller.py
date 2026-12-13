@@ -115,12 +115,16 @@ class ScheduleController:
     def failed(self, message):
         if self.schedule_worker is not None and (self.schedule_worker.region, self.schedule_worker.group, self.schedule_worker.operator) != (self.region, self.group, self.preferences.get('operator')):
             return
+        first_failure = not (self.schedule_checked and self.offline)
         self.offline = True
         self.schedule_checked = True
         self.schedule_result = False
+        if first_failure and self.region and self.group and self.preferences.get('auto_schedule_updates', True):
+            self.event_toast.enqueue(message_toast('power.schedule_fetch_failed', f'Черга {self.group}'))
         retry = (f'Повторимо через {SCHEDULE_REFRESH_MINUTES} хв.' if self.preferences.get('auto_schedule_updates', True)
                  else 'Автооновлення вимкнено. Спробуйте оновити вручну.')
-        self.warning.setText('Немає оновлення. Показано збережений графік.' if self.schedule else f'Джерела недоступні. {retry}')
+        self.warning.setText('Не вдалося оновити графік. Показано збережену копію.' if self.schedule
+                             else f'Не вдалося отримати графік відключень. {retry}')
         self.warning.setToolTip(message)
         self.tick()
 

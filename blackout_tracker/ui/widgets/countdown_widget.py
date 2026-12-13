@@ -1,7 +1,8 @@
-from blackout_tracker.ui.widgets.countdown_paint import CountdownPaintMixin
+from blackout_tracker.ui.widgets.countdown_paint import AirIndicator, CountdownPaintMixin
+from blackout_tracker.core.settings import AIR_WIDGET_STYLES
 from PySide6.QtCore import Qt, Signal, QPoint, QPointF, QRectF, QPropertyAnimation, QEasingCurve, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect, QAbstractButton
+from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QGraphicsOpacityEffect, QAbstractButton, QToolTip
 from blackout_tracker.platform_windows.topmost import restore_topmost, TOPMOST_CHECK_INTERVAL_MS
 from blackout_tracker.ui.components.ripple_animation import RippleAnimation
 
@@ -59,6 +60,7 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
         self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
                             Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WidgetAttribute.WA_AlwaysShowToolTips)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedSize(90, 23)
@@ -75,6 +77,10 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
         self.timer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.timer.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(self.timer)
+        self.air_hint = 'Тривоги: очікуємо оновлення'
+        self.schedule_hint = ''
+        self.air_indicator = AirIndicator(self)
+        self.air_indicator.hint_changed.connect(self.set_air_hint)
         self.ripple = RippleAnimation(self)
         self.audio_active = False
         self.last_position = None
@@ -162,7 +168,27 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
         return QPoint(max(area.left(), min(point.x(), area.right() - self.width() + 1)),
                       max(area.top(), min(point.y(), area.bottom() - self.height() + 1)))
 
-    def present(self, label, countdown, color, position='top-right', coordinates=None, scale=100, style='gradient'):
+    def set_air_hint(self, text):
+        self.air_hint = text
+        self.sync_tooltip()
+
+    def sync_tooltip(self):
+        text = '\n'.join(part for part in (self.air_hint, self.schedule_hint) if part)
+        if text == self.toolTip():
+            return
+        if QToolTip.isVisible() and QToolTip.text() == self.toolTip():
+            QToolTip.hideText()
+        self.setToolTip(text)
+        self.air_indicator.setToolTip(text)
+        self.setAccessibleDescription(text)
+
+    def present(self, label, countdown, color, position='top-right', coordinates=None, scale=100,
+                style='gradient', *, schedule_hint=None):
+        # A new target can have the same layout and countdown width.
+        self.schedule_hint = schedule_hint or label
+        if schedule_hint is None and countdown == 'Екстрені':
+            self.schedule_hint += '\nПланові інтервали — у головному вікні. Світло не гарантоване.'
+        self.sync_tooltip()
         appearing = not self.isVisible()
         placement = (position, tuple(coordinates) if coordinates is not None else None)
         relocating = placement != self.last_position
@@ -179,7 +205,7 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
         self._presentation_key = key
         self.widget_style = style
         self.status_color = QColor(color)
-        self.timer.ink = QColor('#f2f6fc') if style in ('stripe', 'indicator') else QColor(color)
+        self.timer.ink = QColor('#f2f6fc') if style in ('stripe', 'indicator', 'air_satellite') else QColor(color)
         self.widget_scale = scale / 100
         font_size = round(15 * self.widget_scale)
         inset = round(self.SIDE_WIDTH * self.widget_scale) + round(self.TEXT_PADDING * self.widget_scale)
@@ -190,7 +216,21 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
         left_inset = inset + (round(14 * self.widget_scale) if style == 'indicator' else 0)
         close_size = round(18 * self.widget_scale)
         right_inset = max(inset, close_size + round(4 * self.widget_scale))
-        self.layout().setContentsMargins(left_inset, vertical, right_inset, vertical)
+        top = vertical
+        if style in AIR_WIDGET_STYLES:
+            left, right, padding = {
+                'air_split': (48, 22, 8),
+                'air_capsule': (15, 58, 7),
+                'air_satellite': (55, 22, 8),
+                'air_card': (22, 22, 3),
+                'air_gradient': (48, 26, 2),
+                'air_glow': (38, 24, 9),
+            }[style]
+            left_inset = round(left * self.widget_scale)
+            right_inset = round(right * self.widget_scale)
+            vertical = round(padding * self.widget_scale)
+            top = round(27 * self.widget_scale) if style == 'air_card' else vertical
+        self.layout().setContentsMargins(left_inset, top, right_inset, vertical)
         self.caption.setVisible(style == 'card')
         self.caption.setText(label)
         self.caption.setStyleSheet(f'font-size: {round(10*self.widget_scale)}px; color: #c0ccdc; background: transparent;')
@@ -209,8 +249,6 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
                         max(120, screen.availableGeometry().width() // 2 - left_inset - right_inset))
             text_height = metrics.boundingRect(0, 0, width, 10000,
                                                Qt.TextFlag.TextWordWrap, countdown).height()
-        self.setToolTip(label + ('\nПланові інтервали — у головному вікні. Світло не гарантоване.'
-                                 if countdown == 'Екстрені' else ''))
         caption_height = self.caption.fontMetrics().height() if style == 'card' else 0
         if style == 'card':
             if len(countdown) > 20:
@@ -218,9 +256,17 @@ class CountdownWidget(CountdownPaintMixin, QWidget):
                 caption_height = 0
             else:
                 width = max(width, self.caption.fontMetrics().horizontalAdvance(label))
-        self.setFixedSize(width + left_inset + right_inset, text_height + 2 * vertical + caption_height)
+        if style == 'air_card':
+            width = max(width, round(114 * self.widget_scale))
+            text_height = max(text_height, close_size)
+        self.setFixedSize(width + left_inset + right_inset, text_height + top + vertical + caption_height)
+        if style in AIR_WIDGET_STYLES:
+            self.air_indicator.arrange(style, self.widget_scale)
+        else:
+            self.air_indicator.hide()
+        close_y = top + (self.height() - top - vertical - close_size) // 2
         self.close_button.setGeometry(self.width() - close_size - round(2*self.widget_scale),
-                                      (self.height()-close_size)//2, close_size, close_size)
+                                      close_y, close_size, close_size)
         self.close_button.symbol_size = metrics.capHeight()
         self.close_button.stroke = max(1.2, 1.5 * self.widget_scale)
         self.close_button.update()

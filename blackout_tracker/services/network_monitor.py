@@ -15,8 +15,8 @@ STATES = {
     'disabled': ('Інтернет', '#9fb5d0', 'Моніторинг інтернету вимкнено'),
     'checking': ('Перевірка', '#9fb5d0', 'Перевіряємо з’єднання'),
     'online': ('Інтернет', '#86e9cf', 'Інтернет доступний'),
-    'limited': ('Обмежено', '#ffbd78', 'Доступ обмежений або нестабільний'),
-    'offline': ('Немає зв’язку', '#ff9b9b', 'Інтернет недоступний'),
+    'limited': ('Обмежено', '#ffbd78', 'Не всі перевірки з’єднання пройшли успішно'),
+    'offline': ('Немає відповіді', '#ffbd78', 'Не вдалося перевірити доступ до інтернету'),
     'disconnected': ('Немає мережі', '#ff9b9b', 'Немає активного мережевого підключення'),
 }
 
@@ -34,6 +34,7 @@ def classify(results, failures):
 
 class NetworkMonitor(QObject):
     changed = Signal()
+    connectivity_lost = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -94,23 +95,21 @@ class NetworkMonitor(QObject):
         self.busy = True
         self.generation += 1
         token = self.generation
-        router = self.results.get('router')
-        self.results = {'router': router} if router and not detailed else {}
-        self.pending = {'dns', 'cloudflare', 'google'}
-        if detailed:
-            self.pending.add('router')
+        self.results = {}
+        self.pending = {'dns', 'cloudflare', 'google', 'router'}
         flags = QNetworkInterface.InterfaceFlag
         interfaces = [i.humanReadableName() for i in QNetworkInterface.allInterfaces()
                       if i.flags() & flags.IsUp and i.flags() & flags.IsRunning
                       and not i.flags() & flags.IsLoopBack and i.addressEntries()]
         self.results['adapter'] = dict(status='ok' if interfaces else 'fail',
                                       detail=', '.join(interfaces) or 'Активного підключення не виявлено')
+        if not interfaces:
+            self.connectivity_lost.emit()
         self.deadline.start(9000)
+        self.check_router(token)
         self.lookup = QHostInfo.lookupHost('example.com', lambda info: self.dns_done(token, info))
         self.probe(token, 'cloudflare', 'https://www.cloudflare.com/cdn-cgi/trace')
         self.probe(token, 'google', 'https://www.google.com/generate_204')
-        if detailed:
-            self.check_router(token)
         self.changed.emit()
 
     def record(self, token, key, status, detail):
@@ -119,6 +118,8 @@ class NetworkMonitor(QObject):
         self.results[key] = dict(status=status, detail=detail)
         if key == 'router':
             self.results[key]['checked_at'] = datetime.now(KYIV_TIMEZONE).strftime('%d.%m %H:%M:%S')
+            if status != 'ok':
+                self.connectivity_lost.emit()
         self.pending.discard(key)
         self.changed.emit()
         if not self.pending:
@@ -165,7 +166,7 @@ class NetworkMonitor(QObject):
 
         def done(*_):
             nonlocal completed
-            if completed:
+            if completed or not isValid(process) or not isValid(self):
                 return
             completed = True
             output = bytes(process.readAllStandardOutput()).decode('utf-8', errors='replace')
@@ -221,11 +222,14 @@ class NetworkMonitor(QObject):
         self.deadline.stop()
         for key in self.pending:
             self.results[key] = dict(status='info' if key == 'router' else 'fail', detail='Час перевірки вичерпано')
+        router_timeout = 'router' in self.pending
         self.pending.clear()
         self.cancel_io()
         good = any(self.results.get(key, {}).get('status') in ('ok', 'warn') for key in ('cloudflare', 'google'))
         self.failures = 0 if good else self.failures + 1
         self.state = classify(self.results, self.failures)
+        if router_timeout or self.state in ('offline', 'disconnected'):
+            self.connectivity_lost.emit()
         self.checked = datetime.now(KYIV_TIMEZONE)
         if self.enabled:
             self.timer.start(self.interval_seconds * 1000)

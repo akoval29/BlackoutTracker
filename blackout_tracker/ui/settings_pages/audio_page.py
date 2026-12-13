@@ -2,14 +2,25 @@
 from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
 from blackout_tracker.ui.components.styled_button import BUTTON_STYLE
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QCheckBox, QSizePolicy, QButtonGroup, QGraphicsOpacityEffect
+from PySide6.QtWidgets import QSlider, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QCheckBox, QSizePolicy, QButtonGroup, QGraphicsOpacityEffect
 from blackout_tracker.ui.components.side_selector import SideSelector
+from blackout_tracker.ui.theme import WIDGET_SCALE_SLIDER_STYLE
 from blackout_tracker.audio.player import play_warning, load_registry, intro_options
 from blackout_tracker.core.settings import SOUND_MESSAGES
 from blackout_tracker.alerts.audio import SCENARIO_LABELS, THREAT_LABELS
 from blackout_tracker.ui.settings_pages.page_layout import section, group
 from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
 from blackout_tracker.ui.components.collapsible_panel import CollapsiblePanel
+
+
+class VolumeSlider(QSlider):
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.setValue(100)
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
 
 def build_audio_page(self):
     layout = section(self, 'Звукові сповіщення', 3)
@@ -49,8 +60,11 @@ def build_audio_page(self):
     help_text = QLabel(
         '<p><b>Як увімкнути звук</b><br>'
         'Виберіть мову вгорі й увімкніть потрібні події у списку. Перемикач праворуч вимикає звук і зберігає ваш вибір. Якщо ввімкнено підтвердження вимкнення звуку, ви почуєте його востаннє перед тишею.</p>'
+        '<p><b>Гучність BT</b><br>'
+        'Повзунок змінює гучність усіх звуків BT, зокрема прикладів і сповіщень про тривоги. '
+        'Гучність Windows залишається без змін. Подвійне клацання по повзунку повертає 100%.</p>'
         '<p><b>Як змінити початковий сигнал</b><br>'
-        'Натисніть «Обрати інший звук». Сигнал прозвучить один раз перед голосовим повідомленням. Щоб чути лише голос, виберіть «Нічого».</p>'
+        'Натисніть «Обрати інший звук». Якщо кілька сповіщень надходять разом або з перервою до двох секунд, сигнал звучить лише на початку серії. Під час ручного прослуховування кожен приклад має свій вступ. Щоб чути лише голос, виберіть «Нічого».</p>'
         '<p><b>Як перевірити звучання</b><br>'
         '«Прослухати» біля сигналу відтворює тільки його, а біля події — приклад повідомлення. Щоб перервати приклад, натисніть «Зупинити». Деякі записи доступні лише українською.</p>'
         '<p><b>Про що повідомляє BT</b><br>'
@@ -77,6 +91,28 @@ def build_audio_page(self):
         content = QVBoxLayout()
         audio_layout.addLayout(content)
         return content
+
+    volume_row = QHBoxLayout()
+    volume_row.setSpacing(10)
+    volume_title = QLabel('Гучність BT')
+    volume_title.setStyleSheet('font-size: 12px;')
+    self.audio_volume = VolumeSlider(Qt.Orientation.Horizontal)
+    self.audio_volume.setRange(0, 100)
+    self.audio_volume.setAccessibleName('Гучність BT')
+    self.audio_volume.setToolTip('Подвійне клацання повертає гучність до 100%')
+    self.audio_volume.setStyleSheet(WIDGET_SCALE_SLIDER_STYLE)
+    self.audio_volume.setCursor(Qt.CursorShape.PointingHandCursor)
+    volume_title.setBuddy(self.audio_volume)
+    self.audio_volume_value = QLabel()
+    self.audio_volume_value.setStyleSheet('color: #a2f5de; font-size: 12px; font-weight: 600;')
+    self.audio_volume_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+    self.audio_volume_value.setFixedWidth(self.audio_volume_value.fontMetrics().horizontalAdvance('100%') + 6)
+    self.audio_volume.valueChanged.connect(lambda value: self.audio_volume_value.setText(f'{value}%'))
+    self.audio_volume.setValue(100)
+    volume_row.addWidget(volume_title)
+    volume_row.addWidget(self.audio_volume, 1)
+    volume_row.addWidget(self.audio_volume_value)
+    audio_layout.addLayout(volume_row)
 
     intro_layout = QVBoxLayout()
     audio_layout.addLayout(intro_layout)

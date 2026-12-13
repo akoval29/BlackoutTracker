@@ -27,11 +27,41 @@ class SettingsTabsTests(unittest.TestCase):
                 panel.load(normalize_settings(panel.values()))
                 self.assertTrue(button.isChecked())
                 self.assertEqual(sum(b.isChecked() for b in panel.widget_style_buttons.buttons()), 1)
-            self.assertEqual(saved[-1]['overlay_style'], 'card')
+            self.assertEqual(saved[-1]['overlay_style'], list(WIDGET_STYLES)[-1])
             self.assertFalse(any(w.isVisible() for w in self.app.topLevelWidgets()
                                  if isinstance(w, CountdownWidget) and w.preview))
         finally:
             panel.deleteLater()
+
+    def test_widget_indicator_migrates_both_sets_of_styles(self):
+        from blackout_tracker.core.settings import AIR_VARIANTS, WIDGET_STYLES
+        self.assertEqual(set(AIR_VARIANTS), set(WIDGET_STYLES))
+        self.assertTrue(normalize_settings({})['overlay_air_indicator'])
+        self.assertFalse(normalize_settings({'group': '6.1'})['overlay_air_indicator'])
+        for base, variant in AIR_VARIANTS.items():
+            for style, enabled in [(base, False), (variant, True)]:
+                settings = normalize_settings({'overlay_style': style})
+                self.assertEqual(settings['overlay_style'], base)
+                self.assertEqual(settings['overlay_air_indicator'], enabled)
+                self.assertEqual(normalize_settings(settings)['overlay_air_indicator'], enabled)
+
+    def test_indicator_toggles_every_preview_without_changing_selection(self):
+        panel = SettingsPanel(normalize_settings({'overlay_style': 'air_satellite'}))
+        self.addCleanup(panel.deleteLater)
+        panel.ensure_page(1)
+        buttons = panel.widget_style_buttons.buttons()
+        self.assertEqual(len(buttons), 6)
+        original = [button.snapshot.cacheKey() for button in buttons]
+        saved = []
+        panel.saved.connect(saved.append)
+        panel.widget_air_indicator.click()
+        self.assertFalse(saved[-1]['overlay_air_indicator'])
+        self.assertEqual(saved[-1]['overlay_style'], 'stripe')
+        self.assertTrue(all(button.snapshot.cacheKey() != key for button, key in zip(buttons, original)))
+        panel.widget_air_indicator.click()
+        self.assertTrue(saved[-1]['overlay_air_indicator'])
+        self.assertEqual([button.snapshot.cacheKey() for button in buttons], original)
+        self.assertEqual(len(saved), 2)
 
     def test_inline_widget_choices_preserve_custom_position_and_preferences(self):
         panel = SettingsPanel(normalize_settings({}))
@@ -100,7 +130,7 @@ class SettingsTabsTests(unittest.TestCase):
             self.assertEqual(panel.toast_position.currentData(), 'top-left')
             self.assertEqual(prefs['toast_position'], 'top-left')
             self.assertEqual([panel.tabs.tabText(i) for i in range(panel.tabs.count())],
-                             ['Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас', 'Повідомити про баг'])
+                             ['Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас'])
             self.assertFalse(enabled.isChecked())
             self.assertFalse(seconds.isEnabled())
             self.assertTrue(panel.toast_controls['emergency'][0].isChecked())
@@ -259,6 +289,27 @@ class SettingsTabsTests(unittest.TestCase):
             panel.close()
             panel.deleteLater()
 
+    def test_bug_report_is_fourth_about_tab_and_keeps_draft(self):
+        panel = SettingsPanel(normalize_settings({}))
+        self.addCleanup(panel.deleteLater)
+        panel.report_collector = lambda: {'version': 'test'}
+        panel.tabs.setCurrentIndex(5)
+        tabs = panel.about_tabs
+        self.assertEqual([tabs.tabText(i) for i in range(tabs.count())],
+                         ['Про нас', 'На каву розробнику', 'Поділитися посиланням', 'Знайшли баг?'])
+        report = panel.bug_report
+        self.assertTrue(report.isHidden())
+        tabs.setCurrentIndex(3)
+        self.assertFalse(report.isHidden())
+        report.description.setPlainText('Чернетка')
+        report.collect_button.click()
+        tabs.setCurrentIndex(2)
+        self.assertTrue(report.isHidden())
+        tabs.setCurrentIndex(3)
+        self.assertEqual(report.description.toPlainText(), 'Чернетка')
+        self.assertEqual(report.diagnostics, {'version': 'test'})
+        self.assertTrue(report.isAncestorOf(report.help_button))
+
     def test_about_scrolls_only_text_at_different_panel_heights(self):
         panel = SettingsPanel(normalize_settings({}))
         outer = QScrollArea()
@@ -272,6 +323,7 @@ class SettingsTabsTests(unittest.TestCase):
                 self.app.processEvents()
                 outer.verticalScrollBar().setValue(outer.verticalScrollBar().maximum())
                 panel.tabs.setCurrentIndex(5)
+                panel.about_tabs.setCurrentIndex(0)
                 self.app.processEvents()
                 self.app.processEvents()
                 self.assertEqual(outer.verticalScrollBar().maximum(), 0)
@@ -296,7 +348,6 @@ class SettingsTabsTests(unittest.TestCase):
         panel.ensure_page(3)
         panel.ensure_page(4)
         panel.ensure_page(5)
-        panel.ensure_page(6)
         outer = QScrollArea()
         outer.setWidgetResizable(True)
         outer.setWidget(panel)

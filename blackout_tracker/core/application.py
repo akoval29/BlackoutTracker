@@ -79,6 +79,7 @@ def main():
             request_activation(folder)
         return 0
     activation_server = ActivationServer(folder, app)
+    first_run = False
     try:
         stored = read_settings(folder / 'settings.json', require_group=True)
         group = stored['group']
@@ -92,11 +93,22 @@ def main():
         # A location without power coverage must not reopen first-run setup.
     except (OSError, ValueError, KeyError, TypeError):
         from blackout_tracker.ui.setup_dialog import SetupDialog
-        dialog = SetupDialog('6.1')
+        dialog = SetupDialog()
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return 0
-        group = dialog.queue_selector.currentData() or ''
-        save_json_atomic(folder / 'settings.json', {'region': dialog.selected_region(), 'alert_location_uid': dialog.selected_location(), 'operator': dialog.operator_selector.currentData(), 'group': group})
+        preferences = dialog.values()
+        group = preferences['group']
+        try:
+            save_json_atomic(folder / 'settings.json', preferences)
+        except OSError:
+            QMessageBox.warning(None, 'BlackoutTracker', 'Не вдалося зберегти налаштування. Перевірте доступ до папки data.')
+            return 1
+        try:
+            dialog.apply_autostart()
+        except OSError as exc:
+            QMessageBox.warning(None, 'BlackoutTracker', f'Не вдалося змінити автозапуск.\n{exc}')
+        dialog.deleteLater()
+        first_run = True
     autostart_error = ''
     try:
         migrate_renamed_executable()
@@ -118,7 +130,7 @@ def main():
     if autostart_error:
         window.settings_panel.autostart_error.setText(autostart_error)
         window.settings_panel.autostart_error.show()
-    if '--autostart' not in sys.argv or not QSystemTrayIcon.isSystemTrayAvailable():
+    if first_run or '--autostart' not in sys.argv or not QSystemTrayIcon.isSystemTrayAvailable():
         window.show()
     return app.exec()
 

@@ -28,13 +28,13 @@ class RippleAnimation(QWidget):
         scale = widget.widget_scale
         padding = round(40 * scale)
         self.setGeometry(widget.geometry().adjusted(-padding, -padding, padding, padding))
-        inset = (5 if widget.widget_style == 'glow' else 1) * scale
-        if widget.widget_style == 'gradient':
+        inset = (5 if widget.widget_style in ('glow', 'air_glow') else 1) * scale
+        if widget.widget_style in ('gradient', 'air_gradient'):
             inset = 0
         self.outline = QRectF(padding, padding, widget.width(), widget.height()).adjusted(
             inset, inset, -inset, -inset)
-        self.radius = (self.outline.height() / 2 if widget.widget_style == 'capsule'
-                       else 0 if widget.widget_style == 'gradient' else 7 * scale)
+        self.radius = (self.outline.height() / 2 if widget.widget_style in ('capsule', 'air_capsule')
+                       else 0 if widget.widget_style in ('gradient', 'air_gradient') else 7 * scale)
         self.spread = 36 * scale
         self.stroke = 1.6 * scale
         self.update()

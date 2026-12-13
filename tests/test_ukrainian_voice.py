@@ -45,8 +45,8 @@ class UkrainianVoiceTests(unittest.TestCase):
         states = ['checking', 'online', 'limited', 'offline', 'disconnected',
                   'checking', 'limited', 'online', 'online', 'offline', 'disabled', 'online']
         self.assertEqual([monitor.evaluate(s) for s in states],
-                         [None, None, None, 'network.connection_lost', None, None, None,
-                          'network.connection_restored', None, 'network.connection_lost', None, None])
+                         [None, None, None, None, 'network.connection_lost', None, None,
+                          'network.connection_restored', None, None, None, None])
 
     def test_network_audio_is_available_in_all_languages(self):
         for lang in ('ua', 'en', 'de'):
@@ -67,7 +67,7 @@ class UkrainianVoiceTests(unittest.TestCase):
                                    preferences={'audio_language': language})
             NetworkStatusMixin.update_network_indicator(host)
             host.event_toast.enqueue.assert_not_called()
-            host.network_monitor.state = 'offline'
+            host.network_monitor.state = 'disconnected'
             NetworkStatusMixin.update_network_indicator(host)
             NetworkStatusMixin.update_network_indicator(host)
             self.assertEqual(host.event_toast.enqueue.call_count, 1)

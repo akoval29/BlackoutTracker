@@ -90,16 +90,31 @@ class AirAlertsTests(unittest.TestCase):
 
     def test_refresh_grace_is_visual_only_and_expires(self):
         self.evaluate(snapshot('255'))
-        for age, expected in ((30, 'updating'), (60, 'updating'), (89, 'updating'), (90, 'stale'), (300, 'stale')):
+        for age, expected in ((30, 'updating'), (59.99, 'updating'), (60, 'stale'), (300, 'stale')):
             state = self.state.evaluate(snapshot(), NOW + age)
             self.assertEqual(state['status'], 'stale')
             self.assertIsNone(state['event'])
             self.assertTrue(self.state.active)
-            self.assertEqual(display_state(state, now=NOW + age)['status'], expected)
+            self.assertEqual(display_state(state, now=NOW + age, confirmed=self.state.confirmed)['status'], expected)
             self.assertEqual(state['status'], 'stale')
-        self.assertEqual(display_state(state, automatic=False, now=NOW + 300)['status'], 'paused')
+        self.assertEqual(display_state(state, automatic=False, now=NOW + 300, confirmed=self.state.confirmed)['status'], 'paused')
         failure = self.evaluate(None)
         self.assertEqual(display_state(failure)['status'], 'unavailable')
+
+    def test_failed_requests_do_not_renew_or_replay_last_confirmation(self):
+        for uids, status in (((), 'clear'), (('255',), 'active')):
+            self.state.select(None)
+            self.state.select('255')
+            self.evaluate(snapshot(*uids))
+            for age, expected in ((15, status), (29.99, status), (30, 'updating'), (59, 'updating'), (60, 'stale')):
+                raw = self.state.evaluate(None, NOW + age)
+                view = display_state(raw, now=NOW + age, confirmed=self.state.confirmed)
+                self.assertEqual(view['status'], expected)
+                self.assertEqual(view['updated'], snapshot()['fetchedAt'])
+                self.assertIsNone(view['event'])
+                self.assertEqual(raw['status'], 'unavailable')
+            self.state.select('8')
+            self.assertIsNone(self.state.confirmed)
 
     def test_conflicting_compact_snapshot_does_not_clear(self):
         self.evaluate(snapshot('255'))

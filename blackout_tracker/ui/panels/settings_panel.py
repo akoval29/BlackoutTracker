@@ -21,7 +21,6 @@ from blackout_tracker.ui.settings_pages.audio_page import build_audio_page
 from blackout_tracker.ui.settings_pages.updates_page import build_updates_page, create_update_controls
 from blackout_tracker.ui.settings_pages.about_page import build_about_page
 from blackout_tracker.ui.settings_pages.toast_page import build_toast_page
-from blackout_tracker.ui.settings_pages.page_layout import section
 
 from blackout_tracker.ui.components.toggle_switch import ToggleSwitch
 
@@ -30,6 +29,7 @@ class SettingsPanel(QWidget):
     saved = Signal(dict)
     position_requested = Signal()
     opacity_preview_requested = Signal(int)
+    volume_preview_requested = Signal(int)
     toast_preview_requested = Signal(str)
 
     def __init__(self, preferences, parent=None):
@@ -59,7 +59,7 @@ class SettingsPanel(QWidget):
             'padding: 7px 6px; border-bottom: 2px solid transparent; }'
             'QTabBar::tab:selected { color: #86e9cf; background: #304158; border-bottom-color: #86e9cf; }'
             'QTabBar::tab:hover { background: #34465e; }')
-        for name in ('Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас', 'Повідомити про баг'):
+        for name in ('Моя локація', 'Віджет', 'Сповіщення', 'Звук', 'Оновлення', 'Про нас'):
             self.tabs.addTab(name)
         header.addWidget(self.tabs, 1)
         layout.addLayout(header)
@@ -99,21 +99,11 @@ class SettingsPanel(QWidget):
         for control in (self.auto_schedule_updates, self.auto_alert_updates, self.auto_updates):
             control.toggled.connect(self.changed)
 
-    def _build_bug_report(self):
-        from blackout_tracker.ui.panels.bug_report_panel import BugReportPanel
-        layout = section(self, 'Повідомити про баг', 6)
-        self.bug_report = BugReportPanel(self)
-        self.section_headers[6].addStretch(1)
-        self.section_headers[6].addWidget(self.bug_report.help_button)
-        layout.setAlignment(Qt.AlignmentFlag(0))
-        layout.addWidget(self.bug_report, 1)
-        self.bug_report.collector = self.report_collector
-
     def ensure_page(self, index):
         if index in self.section_cards:
             return
         builders = (build_location_page, build_widget_page, build_toast_page, build_audio_page,
-                    build_updates_page, build_about_page, SettingsPanel._build_bug_report)
+                    build_updates_page, build_about_page)
         self.loading = True
         try:
             builders[index](self)
@@ -127,7 +117,7 @@ class SettingsPanel(QWidget):
                 self._show_alert(*self._alert_view)
         elif index == 1:
             for signal in (self.position.currentIndexChanged, self.widget_display.currentIndexChanged,
-                           self.widget_style.currentIndexChanged, self.topmost.toggled):
+                           self.widget_style.currentIndexChanged, self.widget_air_indicator.toggled, self.topmost.toggled):
                 signal.connect(self.changed)
             for slider in (self.widget_scale, self.widget_opacity):
                 slider.valueChanged.connect(self.slider_changed)
@@ -137,6 +127,7 @@ class SettingsPanel(QWidget):
             self.preview_buttons = {str(id(button)): button for button in buttons}
             for button in buttons:
                 button.setCheckable(True)
+            self.audio_volume.valueChanged.connect(self.volume_changed)
             self.notify_5.toggled.connect(self.changed)
             self.notify_10.toggled.connect(self.changed)
             self.audio_intro.currentIndexChanged.connect(self.sync_audio_controls)
@@ -313,6 +304,9 @@ class SettingsPanel(QWidget):
         self.dismiss_selector_menus()
         previous = self.current_tab
         self.ensure_page(index)
+        if index == 5 and previous != index:
+            self.about_tabs.setCurrentIndex(1)
+            self.about_scroll.verticalScrollBar().setValue(0)
         old_card = self.section_cards.get(previous)
         animate = old_card is not None and self.isVisible() and previous != index
         before = None
@@ -411,6 +405,11 @@ class SettingsPanel(QWidget):
         self.fill_queues(region_for_location(self.selected_location()))
         self.changed()
 
+    def volume_changed(self, value):
+        if not self.loading:
+            self.volume_preview_requested.emit(value)
+            self.slider_changed()
+
     def slider_changed(self, *_):
         if not self.loading:
             self.slider_save.start()
@@ -450,6 +449,7 @@ class SettingsPanel(QWidget):
             self.fill_queues(preferences['region'], preferences['group'])
         elif index == 1:
             self.topmost.setChecked(preferences['overlay_topmost'])
+            self.widget_air_indicator.setChecked(preferences.get('overlay_air_indicator', False))
             self.load_overlay_position(preferences)
             self.widget_display.setCurrentIndex(self.widget_display.findData(preferences.get('overlay_display', 'widget')))
             self.widget_style.setCurrentIndex(self.widget_style.findData(preferences.get('overlay_style', 'gradient')))
@@ -468,6 +468,7 @@ class SettingsPanel(QWidget):
         elif index == 3:
             for key, checkbox in self.sound_controls.items():
                 checkbox.setChecked(preferences.get(key, False))
+            self.audio_volume.setValue(preferences.get('audio_volume', 100))
             self.audio_intro.setCurrentIndex(max(0, self.audio_intro.findData(preferences.get('audio_intro', 'pop'))))
             self.legacy_audio_fragments = dict(preferences.get('audio_fragments', {}))
             self.legacy_alert_switches = {key: preferences.get(key, True) for key in ('notify_air_raid', 'notify_all_clear')}
@@ -518,6 +519,7 @@ class SettingsPanel(QWidget):
         if 1 in self.section_cards:
             result.update({
                 'overlay_topmost': self.topmost.isChecked(),
+                'overlay_air_indicator': self.widget_air_indicator.isChecked(),
                 'overlay_position': self.position.currentData() or self.last_overlay_preset,
                 'overlay_coordinates': None if self.position.currentIndex() >= 0 else result.get('overlay_coordinates'),
                 'overlay_scale': self.widget_scale.value(),
@@ -541,6 +543,7 @@ class SettingsPanel(QWidget):
                 'audio_threats': {key: checkbox.isChecked() for key, checkbox in self.threat_controls.items()},
                 'notify_5_minutes': self.notify_5.isChecked(),
                 'notify_10_minutes': self.notify_10.isChecked(),
+                'audio_volume': self.audio_volume.value(),
                 'audio_intro': self.audio_intro.currentData(),
                 'audio_language': self.selected_audio_language(),
             })

@@ -21,6 +21,7 @@ class SettingsController:
             save_json_atomic(self.folder / 'settings.json', updated)
         except OSError as exc:
             self.overlay.set_opacity_percent(self.preferences['overlay_opacity'])
+            self.audio_player.set_volume_percent(self.preferences.get('audio_volume', 100))
             self.settings_panel.error.setText(f'Не вдалося зберегти: {exc}')
             self.settings_panel.error.show()
             return
@@ -34,6 +35,7 @@ class SettingsController:
             self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, updated['overlay_topmost'])
         self.preferences = updated
         self.overlay.set_opacity_percent(updated.get('overlay_opacity', 100))
+        self.audio_player.set_volume_percent(updated.get('audio_volume', 100))
         self.audio_player.intro_id = updated.get('audio_intro', 'pop')
         self.group = updated['group']
         self.event_toast.configure(updated)

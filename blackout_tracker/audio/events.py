@@ -12,7 +12,7 @@ class NetworkSounds:
     def evaluate(self, state):
         if state == 'disabled':
             self.offline = False
-        elif state in ('offline', 'disconnected') and not self.offline:
+        elif state == 'disconnected' and not self.offline:
             self.offline = True
             return 'network.connection_lost'
         elif state == 'online' and self.offline:

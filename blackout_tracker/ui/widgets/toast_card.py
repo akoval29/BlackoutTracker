@@ -82,8 +82,9 @@ class ToastCard(QWidget):
         kind = manager.event_kind(event)
         self.timer.setInterval(manager.preferences[kind]['seconds'] * 1000)
         emergency = (event.get('after') or {}).get('status') == 'emergency'
-        accent = '#ffbd78' if emergency or kind in ('emergency', 'air_raid') else '#86e9cf'
+        accent = '#ffbd78' if emergency or kind in ('emergency', 'air_raid', 'schedule_data_lost', 'alert_data_lost') else '#86e9cf'
         category = {'schedule': 'ГРАФІК ВІДКЛЮЧЕНЬ', 'emergency': 'ЕКСТРЕНІ ВІДКЛЮЧЕННЯ',
+                    'schedule_data_lost': 'ГРАФІК ВІДКЛЮЧЕНЬ', 'alert_data_lost': 'ПОВІТРЯНІ ТРИВОГИ',
                     'air_raid': 'ПОВІТРЯНА ТРИВОГА', 'all_clear': 'ВІДБІЙ ТРИВОГИ',
                     'network': 'ІНТЕРНЕТ-З’ЄДНАННЯ'}.get(kind, TOAST_TYPES[kind].upper())
         self.category.setText(('ПРИКЛАД · ' if event.get('preview') else '') + category)

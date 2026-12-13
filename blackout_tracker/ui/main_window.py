@@ -17,11 +17,11 @@ from blackout_tracker.alerts.client import AirAlertsClient, DEFAULT_ENDPOINT
 from blackout_tracker.ui.widgets.compact_air_alert import CompactAirAlert
 import sys
 import time
-from blackout_tracker.power.schedule import emergency_widget_state, countdown_state
+from blackout_tracker.power.schedule import emergency_widget_state, countdown_state, widget_schedule_hint
 from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QRect, QPoint, QEvent
 from PySide6.QtWidgets import QStackedWidget, QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSystemTrayIcon, QMenu, QFrame, QScrollArea, QSizePolicy, QLayout, QAbstractButton, QAbstractSlider, QAbstractSpinBox
-from blackout_tracker.core.settings import load_settings, SOUND_MESSAGES
+from blackout_tracker.core.settings import load_settings, SOUND_MESSAGES, AIR_VARIANTS
 from blackout_tracker.power.notifications import AlertState, ScheduleSounds
 from blackout_tracker.ui.widgets.schedule_chart import ScheduleChart
 from blackout_tracker.ui.components.side_selector import SideSelector
@@ -264,6 +264,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         menu.addAction('Оновити', self.refresh)
         menu.addAction('Налаштування', self.configure)
         menu.addAction('Журнал подій', self.show_journal)
+        menu.addAction('На каву розробнику', self.open_donations)
         menu.addSeparator()
         menu.addAction('Вийти', self.quit_app)
         self.tray.setContextMenu(menu)
@@ -278,12 +279,15 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         if self.preferences.get('auto_schedule_updates', True):
             self.poll_timer.start()
         self.audio_player = get_player()
+        self.audio_player.set_volume_percent(self.preferences['audio_volume'])
+        self.settings_panel.volume_preview_requested.connect(self.audio_player.set_volume_percent)
         self.audio_player.intro_id = self.preferences.get('audio_intro', 'pop')
         self.audio_player.activity_changed.connect(self.audio_activity_changed)
         self.audio_player.notification_changed.connect(self.tick)
         self.audio_active = self.audio_player.is_active
         self.overlay.set_audio_active(self.audio_active)
         self.air_state = AirAlertsState()
+        self.network_monitor.connectivity_lost.connect(self.mark_alert_connection_lost)
         self.air_audio = AirAlertAudio(self.audio_player)
         self.air_data_sounds = AirDataSounds()
         self.air_payload = None
@@ -330,11 +334,19 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.update_content_height()
 
     def open_update_settings(self):
+        self.open_settings_tab(4)
+
+    def open_donations(self):
+        self.open_settings_tab(5)
+        self.settings_panel.about_tabs.setCurrentIndex(1)
+        self.settings_panel.about_scroll.verticalScrollBar().setValue(0)
+
+    def open_settings_tab(self, index):
         self.reveal()
         if not self.expanded:
             self.toggle_expanded()
         self.pending_drawer_page = None
-        self.settings_panel.tabs.setCurrentIndex(4)
+        self.settings_panel.tabs.setCurrentIndex(index)
         self.open_drawer_page(self.settings_scroll)
 
 
@@ -478,7 +490,9 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
             self.play_notification(message)
 
     def update_chart(self, now=None):
-        self.chart.set_schedule(self.schedule, now or datetime.now(KYIV_TIMEZONE),
+        now = now or datetime.now(KYIV_TIMEZONE)
+        self.chart.set_schedule(self.schedule, now,
+                                saved_copy=self.offline or not is_schedule_fresh(self.schedule, now),
                                 loading=self.refresh_button.spinner.active,
                                 waiting=not self.schedule_checked and self.preferences.get('auto_schedule_updates', True))
 
@@ -491,7 +505,8 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
             if self.settings_open and self.drawer_pages.currentWidget() is self.__dict__.get("network_panel"):
                 self.update_network_services()
         now = datetime.now(KYIV_TIMEZONE)
-        label, target, color, countdown, emergency, stale = countdown_state(self.schedule, now, self.offline)
+        power = countdown_state(self.schedule, now, self.offline)
+        label, target, color, countdown, emergency, stale = power
         emergency_key = (self.region, self.group, now.date()) if emergency else None
         if emergency_key != getattr(self, '_emergency_key', None):
             self._emergency_key = emergency_key
@@ -501,7 +516,8 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         if self.tray.toolTip() != tooltip:
             self.tray.setToolTip(tooltip)
         if not background:
-            if stale:
+            self.update_service_hint()
+            if stale and not (self.offline and self.schedule_checked):
                 self.warning.setText('Дані застаріли. Розклад і відлік можуть бути неактуальними.')
             self.warning.setVisible(bool(self.warning.text()))
             self.subtitle.setText(f"{REGIONS.get(self.region, 'Графіки недоступні')}  /  Черга {self.group}")
@@ -537,7 +553,12 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
                 widget_text = notification
                 widget_label = notification
             if enabled and display in ('widget', 'both'):
-                self.overlay.present(widget_label, widget_text, widget_tint, self.preferences['overlay_position'], self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), self.preferences.get('overlay_style', 'gradient'))
+                style = self.preferences.get('overlay_style', 'gradient')
+                if self.preferences.get('overlay_air_indicator', False):
+                    style = AIR_VARIANTS[style]
+                self.overlay.present(widget_label, widget_text, widget_tint, self.preferences['overlay_position'],
+                                     self.preferences.get('overlay_coordinates'), self.preferences.get('overlay_scale', 100), style,
+                                     schedule_hint=widget_schedule_hint(power, now))
             else:
                 self.overlay.hide()
             self.sync_widget_button()

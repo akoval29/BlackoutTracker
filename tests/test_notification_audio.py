@@ -246,6 +246,87 @@ class IntroTests(unittest.TestCase):
             get.assert_not_called()
 
 
+class NotificationSeriesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
+        self.addCleanup(self.player.deleteLater)
+        self.addCleanup(self.player.stop)
+        self.clock = self.enterContext(patch('blackout_tracker.audio.player.time.monotonic', return_value=10.0))
+        self.started = []
+        self.player.clip_started.connect(lambda path: self.started.append(Path(path).name))
+
+    def advance(self, now):
+        self.clock.return_value = now
+        self.player._advance_timer.stop()
+        self.player._next()
+
+    def finish(self):
+        self.player._finish(self.player._active)
+
+    def send(self, name, **options):
+        self.player.enqueue([Path(name)], with_intro=True, **options)
+
+    def test_one_intro_and_gap_for_queued_messages(self):
+        done = []
+        self.send('first.mp3', tag='air')
+        self.send('second.mp3', tag='network', on_complete=lambda: done.append(True))
+        self.finish()
+        self.advance(10.1)
+        self.finish()
+        self.advance(10.4)
+        self.assertIsNone(self.player._active)
+        self.assertTrue(self.player._advance_timer.isActive())
+        self.advance(10.51)
+        self.assertEqual(self.started[1:], ['first.mp3', 'second.mp3'])
+        self.finish()
+        self.assertEqual(done, [True])
+
+    def test_series_extends_from_last_message_and_excludes_preview(self):
+        self.send('first.mp3')
+        self.finish()
+        self.advance(11)
+        self.finish()
+        self.advance(11.3)
+        self.clock.return_value = 13
+        self.send('second.mp3')
+        self.assertEqual(self.started[-1], 'second.mp3')
+        self.finish()
+        self.advance(13.3)
+        self.player.preview('sample', lambda: self.send('sample.mp3'))
+        self.assertEqual(self.started[-1], self.started[0])
+        self.finish()
+        self.advance(14)
+        self.finish()
+        self.advance(15.1)
+        self.send('third.mp3')
+        self.assertEqual(self.started[-1], self.started[0])
+        self.assertEqual(len(self.started), 6)
+
+    def test_cancelled_message_does_not_consume_intro(self):
+        self.send('cancel.mp3', tag='air', guard=lambda: False)
+        self.send('real.mp3')
+        self.advance(10)
+        self.assertEqual(len(self.started), 1)
+        self.assertNotEqual(self.started[0], 'real.mp3')
+
+    def test_no_intro_keeps_all_fragments_and_stop_resets_series(self):
+        self.player.intro_id = 'none'
+        self.send('first.mp3')
+        self.send('second.mp3')
+        self.finish()
+        self.advance(10.5)
+        self.assertEqual(self.started, ['first.mp3', 'second.mp3'])
+        self.finish()
+        self.player.stop()
+        self.player.intro_id = 'pop'
+        self.send('next.mp3')
+        self.assertNotEqual(self.started[-1], 'next.mp3')
+
+
 class IntroPauseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

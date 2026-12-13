@@ -2,10 +2,11 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QFont, QFontDatabase
 from blackout_tracker.services.network_monitor import NetworkMonitor, classify
@@ -15,6 +16,50 @@ from blackout_tracker.core.settings import load_settings, normalize_settings
 
 
 class NetworkTests(unittest.TestCase):
+    def test_service_failures_do_not_change_internet_status_or_trigger_network_audio(self):
+        host = SimpleNamespace(network_monitor=SimpleNamespace(state='online', checked=None, enabled=True),
+                               network_button=QPushButton(), event_toast=Mock(), audio_player=Mock(),
+                               preferences={'alert_location_uid': '14'}, region='kyiv-region', group='6.1',
+                               schedule_worker=None, schedule_checked=False, schedule=None, offline=False,
+                               air_client=SimpleNamespace(endpoint='https://example.test', attempt_completed=True),
+                               air_service_status='clear', warning=Mock(), tick=Mock())
+        host.unavailable_services = lambda: MainWindow.unavailable_services(host)
+        MainWindow.update_network_indicator(host)
+        for _ in range(2):
+            MainWindow.failed(host, 'HTTP 503')
+        host.event_toast.enqueue.assert_called_once()
+        event = host.event_toast.enqueue.call_args.args[0][0]
+        self.assertEqual(event['toast_kind'], 'schedule_data_lost')
+        self.assertIn('графік відключень', event['title'])
+        self.assertNotIn('інтернет', event['title'].lower())
+        host.air_service_status = 'unavailable'
+        MainWindow.update_service_hint(host)
+        MainWindow.update_network_indicator(host)
+        hint = host.network_button.toolTip()
+        self.assertIn('Інтернет доступний', hint)
+        self.assertIn('графік відключень', hint)
+        self.assertIn('повітряні тривоги', hint)
+        host.schedule_checked = False
+        MainWindow.update_service_hint(host)
+        self.assertNotIn('графік', host.network_button.toolTip())
+        self.assertIn('тривоги', host.network_button.toolTip())
+        host.air_service_status = 'clear'
+        MainWindow.update_service_hint(host)
+        self.assertNotIn('тривоги', host.network_button.toolTip())
+        host.event_toast.enqueue.assert_called_once()
+        host.audio_player.enqueue.assert_not_called()
+
+    def test_unreachable_probe_sites_do_not_announce_internet_loss_or_recovery(self):
+        host = SimpleNamespace(network_monitor=SimpleNamespace(state='online', checked=None, enabled=True),
+                               network_button=QPushButton(), event_toast=Mock(), audio_player=Mock(),
+                               preferences={'audio_language': 'ua'})
+        for state in ('online', 'limited', 'offline', 'offline', 'online'):
+            host.network_monitor.state = state
+            MainWindow.update_network_indicator(host)
+        host.event_toast.enqueue.assert_called_once()
+        self.assertIn('Не вдалося перевірити', host.event_toast.enqueue.call_args.args[0][0]['title'])
+        host.audio_player.enqueue.assert_not_called()
+
     def test_late_dns_callback_after_window_cleanup(self):
         monitor = NetworkMonitor()
         monitor.deleteLater()
@@ -35,6 +80,20 @@ class NetworkTests(unittest.TestCase):
         cls.app.setFont(cls.previous_font)
         cls.app.setStyleSheet(cls.previous_style)
         QFontDatabase.removeApplicationFont(cls.font_id)
+
+    def test_router_failure_marks_widget_before_https_finishes(self):
+        monitor = NetworkMonitor()
+        self.addCleanup(monitor.stop)
+        lost = []
+        monitor.connectivity_lost.connect(lambda: lost.append(True))
+        monitor.busy = True
+        monitor.pending = {'router', 'cloudflare', 'google'}
+        monitor.record(monitor.generation, 'router', 'info', 'No reply')
+        self.assertEqual(lost, [True])
+        self.assertTrue(monitor.busy)
+        monitor.record(monitor.generation, 'cloudflare', 'ok', '')
+        monitor.record(monitor.generation, 'google', 'ok', '')
+        self.assertEqual(lost, [True])
 
     def test_ping_failure_does_not_override_working_https(self):
         results = {key: {'status': 'ok'} for key in ('dns', 'cloudflare', 'google')}
@@ -138,7 +197,7 @@ class NetworkTests(unittest.TestCase):
                 window.network_monitor.state = 'offline'
                 window.network_monitor.changed.emit()
                 self.assertIn('Інтернет', window.network_button.text())
-                self.assertIn('недоступний', window.network_button.toolTip())
+                self.assertIn('Не вдалося перевірити', window.network_button.toolTip())
                 self.assertLessEqual(window.network_button.geometry().right(), window.main_panel.width())
                 window.grab().save(str(folder / 'diagnostics.png'))
                 self.assertEqual(window.network_panel.interval.value(), 60)

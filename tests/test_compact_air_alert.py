@@ -6,6 +6,17 @@ from blackout_tracker.ui.widgets.compact_air_alert import CompactAirAlert
 
 
 class CompactAirAlertTests(unittest.TestCase):
+    def test_widget_uses_plain_language_without_assuming_clear(self):
+        bar = CompactAirAlert()
+        self.addCleanup(bar.deleteLater)
+        bar.present('updating', scope='255', previous='clear', updated='2026-12-12T17:53:49Z')
+        self.assertEqual(bar.widget_hint('Тетіївська територіальна громада'),
+                         'Тривоги не було\nТетіївська громада\nОстаннє успішне оновлення: 12.12 19:53:49 · Київ')
+        bar.present('stale', scope='255', last_active=True)
+        self.assertIn('Відбій тривоги ще не підтверджено', bar.widget_hint(''))
+        bar.present('clear', scope='255', event='all_clear')
+        self.assertIn('Відбій тривоги', bar.widget_hint(''))
+
     def test_update_time_uses_kyiv_and_resets_on_location_change(self):
         bar = CompactAirAlert()
         try:

@@ -10,20 +10,30 @@ def timestamp(value):
     return date.timestamp()
 
 
-def display_state(state, automatic=True, now=None):
+FRESH_SECONDS = 30
+DISPLAY_LIMIT_SECONDS = 60
+
+
+def display_state(state, automatic=True, now=None, confirmed=None):
     """Allow normal refresh latency in presentation, never in alert decisions."""
-    if state['status'] != 'stale':
+    if state['status'] not in ('stale', 'unavailable'):
         return state
+    state = dict(state, updated=confirmed['updated'] if confirmed else None, event=None,
+                 previous=confirmed['status'] if confirmed else None)
+    if not confirmed:
+        return state
+    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    age = now - timestamp(confirmed['updated'])
+    if 0 <= age < FRESH_SECONDS and state['status'] == 'unavailable':
+        return dict(confirmed, event=None)
     if not automatic:
         return dict(state, status='paused', text='Автооновлення вимкнено. Натисніть «Оновити зараз».')
-    now = datetime.now(timezone.utc).timestamp() if now is None else now
-    try:
-        age = now - timestamp(state['updated'])
-    except (KeyError, ValueError, TypeError, AttributeError):
-        age = float('inf')
-    if 0 <= age < 90:
-        return dict(state, status='updating', text='Очікуємо оновлення даних…')
-    return dict(state, text='Давно не отримували актуальних даних. Поточний статус не підтверджено.')
+    if 0 <= age < DISPLAY_LIMIT_SECONDS:
+        previous = {'clear': 'Тривоги не було', 'active': 'Тривога, відбій не підтверджено',
+                    'partial': 'Тривога в частині території'}[confirmed['status']]
+        return dict(state, status='updating', previous=confirmed['status'],
+                    text=previous + ' · очікуємо оновлення')
+    return dict(state, status='stale', text='Поточний статус тривоги не підтверджено.')
 
 
 class AirAlertsState:
@@ -32,13 +42,21 @@ class AirAlertsState:
         self.active = None
         self.last_time = None
         self.last_nonclear_time = None
+        self.confirmed = None
 
     def select(self, uid):
         if uid != self.uid:
             self.uid, self.active, self.last_time = uid, None, None
             self.last_nonclear_time = None
+            self.confirmed = None
 
     def evaluate(self, payload, now=None):
+        state = self._evaluate(payload, now)
+        if state['status'] in ('active', 'clear', 'partial'):
+            self.confirmed = dict(state, event=None)
+        return state
+
+    def _evaluate(self, payload, now=None):
         now = datetime.now(timezone.utc).timestamp() if now is None else now
         result = dict(status='unavailable', text='Дані про тривоги недоступні', event=None)
         if self.uid not in LOCATIONS:
@@ -54,7 +72,7 @@ class AirAlertsState:
             if (payload.get('available') is not True or payload.get('detailsAvailable') is not True
                     or not isinstance(payload.get('alerts'), list)):
                 return result
-            if (payload.get('stale') is not False or not 0 <= now - fetched < 30
+            if (payload.get('stale') is not False or not 0 <= now - fetched < FRESH_SECONDS
                     or self.last_time is not None and fetched < self.last_time):
                 return dict(result, status='stale', text='Дані про тривоги застарілі')
             direct, partial = [], []

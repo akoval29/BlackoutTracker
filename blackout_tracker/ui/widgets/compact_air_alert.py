@@ -32,7 +32,12 @@ class CompactAirAlert(QFrame):
         layout.addLayout(text_layout, 1)
         self.present('unselected')
 
-    def present(self, status, *, scope=None, event=None, last_active=False, details='', updated=None):
+    def widget_hint(self, location):
+        location = location.replace(' територіальна громада', ' громада')
+        stamp = self.last_updated.strftime('Останнє успішне оновлення: %d.%m %H:%M:%S · Київ') if self.last_updated else ''
+        return '\n'.join(part for part in (self.hint_status, location, stamp) if part)
+
+    def present(self, status, *, scope=None, event=None, last_active=False, details='', updated=None, previous=None):
         if scope != self.scope:
             self.scope = scope
             self.confirmed_clear = False
@@ -59,6 +64,14 @@ class CompactAirAlert(QFrame):
             color, symbol = '#86e9cf', 'check'
         elif status == 'partial':
             text, color, symbol = 'Тривога в частині території', '#ffd18c', 'alert'
+        elif previous:
+            text = ('Тривога, відбій не підтверджено' if last_active else
+                    'Тривога в частині території' if previous == 'partial' else 'Тривоги не було')
+            self.hint_status = text
+            text += ' · ' + {'updating': 'очікуємо оновлення', 'paused': 'автооновлення вимкнено'}.get(
+                status, 'дані застаріли')
+            color, symbol = {'active': ('#ff9b9b', 'alert'), 'partial': ('#ffd18c', 'alert'),
+                             'clear': ('#86e9cf', 'check')}[previous]
         elif last_active and status != 'unselected':
             text, color, symbol = 'Тривога: відбій не підтверджено', '#ffd18c', 'alert'
         else:
@@ -69,6 +82,16 @@ class CompactAirAlert(QFrame):
                 'stale': 'Тривоги: дані застаріли',
             }.get(status, 'Тривоги: немає даних')
             color, symbol = '#b7c7db', 'unknown'
+        if last_active and status not in ('active', 'clear', 'partial', 'unselected') and not previous:
+            self.hint_status = 'Відбій тривоги ще не підтверджено'
+        elif not previous:
+            self.hint_status = {
+                'active': 'Зараз повітряна тривога',
+                'clear': 'Відбій тривоги' if self.confirmed_clear else 'Тривоги немає',
+                'partial': 'Тривога в частині обраної території',
+                'unselected': 'Оберіть локацію для тривог',
+                'paused': 'Оновлення даних про тривоги вимкнено',
+            }.get(status, 'Немає свіжих даних про тривогу')
         self.label.setText(text)
         self.label.setStyleSheet(f'color: {color}; font-size: 12px; font-weight: 600;')
         self.setStyleSheet('#compactAirAlert { background: #26364b; border: 1px solid #4a607c; '
@@ -95,5 +118,11 @@ class CompactAirAlert(QFrame):
             else:
                 painter.drawLine(11, 6, 11, 12)
                 painter.drawPoint(11, 16)
+        if previous:
+            painter.setBrush(QColor('#26364b'))
+            painter.setPen(QPen(QColor('#e3ecfa' if status == 'updating' else '#ffbf65'), 1.4))
+            painter.drawEllipse(QPointF(17, 17), 4.3, 4.3)
+            painter.drawLine(17, 14, 17, 17)
+            painter.drawLine(17, 17, 19, 18)
         painter.end()
         self.icon.setPixmap(pixmap)

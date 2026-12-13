@@ -4,6 +4,12 @@ from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES
 from blackout_tracker.alerts.locations import LOCATIONS
 WIDGET_STYLES = {'gradient': 'Градієнт', 'capsule': 'Капсула', 'stripe': 'Смужка стану',
                  'glow': 'Світний контур', 'indicator': 'Індикатор і таймер', 'card': 'Мінікартка'}
+# Keep the original rendering keys for existing 1.9.0 preferences.
+AIR_VARIANTS = {
+    'gradient': 'air_gradient', 'capsule': 'air_capsule', 'stripe': 'air_satellite',
+    'glow': 'air_glow', 'indicator': 'air_split', 'card': 'air_card',
+}
+AIR_WIDGET_STYLES = {variant: base for base, variant in AIR_VARIANTS.items()}
 from blackout_tracker.power.regions import DEFAULT_REGION, REGIONS, valid_group, region_for_location, location_for_region, default_operator, operators_for
 
 DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': True, 'audio_language': 'ua', 'check_updates': True}
@@ -31,6 +37,7 @@ DEFAULTS['notify_schedule_unavailable'] = False
 
 TOAST_TYPES = {'schedule': 'Зміни графіка', 'emergency': 'Екстрені відключення',
                'air_raid': 'Повітряна тривога', 'all_clear': 'Відбій тривоги',
+               'schedule_data_lost': 'Графік не оновлюється',
                'network': 'Інтернет-з’єднання',
                'outage_5': 'За 5 хвилин до відключення',
                'outage_start': 'Початок відключення за графіком',
@@ -65,6 +72,8 @@ def normalize_settings(value, group='6.1'):
         value = {}
     result = dict(DEFAULTS, group=group)
     from blackout_tracker.audio.catalog import load_registry, intro_options
+    volume = value.get('audio_volume', 100)
+    result['audio_volume'] = volume if type(volume) is int and 0 <= volume <= 100 else 100
     intro = value.get('audio_intro')
     result['audio_intro'] = intro if isinstance(intro, str) and intro in intro_options() else 'pop'
     fragments = value.get('audio_fragments', {})
@@ -99,7 +108,11 @@ def normalize_settings(value, group='6.1'):
     mode = value.get('overlay_display', 'widget')
     result['overlay_display'] = mode if mode in ('widget', 'taskbar', 'both') else 'widget'
     style = value.get('overlay_style')
-    result['overlay_style'] = style if isinstance(style, str) and style in WIDGET_STYLES else 'gradient'
+    style = style if isinstance(style, str) else 'gradient'
+    show_air = value.get('overlay_air_indicator')
+    result['overlay_air_indicator'] = (show_air if type(show_air) is bool
+                                       else style in AIR_WIDGET_STYLES or not value)
+    result['overlay_style'] = AIR_WIDGET_STYLES.get(style, style if style in WIDGET_STYLES else 'gradient')
     scale = value.get('overlay_scale', 100)
     result['overlay_scale'] = scale if type(scale) is int and 75 <= scale <= 200 else 100
     opacity = value.get('overlay_opacity', 100)

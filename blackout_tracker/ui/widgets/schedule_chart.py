@@ -1,10 +1,11 @@
 from datetime import timedelta
 
-from PySide6.QtCore import Qt, QTimer, QElapsedTimer, QRectF
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QLinearGradient
-from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout, QHBoxLayout, QScrollArea, QSizePolicy
+from PySide6.QtCore import Qt, QTimer, QElapsedTimer, QRectF, QPoint
+from PySide6.QtGui import QColor, QPen, QPainter, QPainterPath, QLinearGradient
+from PySide6.QtWidgets import QApplication, QToolButton, QWidget, QLabel, QVBoxLayout, QHBoxLayout, QScrollArea, QSizePolicy
 from blackout_tracker.power.schedule import KYIV_TIMEZONE, format_time, parse_timestamp
 from blackout_tracker.ui.theme import DIVIDER_COLOR
+from blackout_tracker.ui.widgets.schedule_image import COLORS, LABELS, duration, totals, schedule_image
 
 
 def day_segments(day):
@@ -22,7 +23,83 @@ def day_segments(day):
     return result
 
 
+def statistics_label(segments, emergency):
+    values = totals(segments)
+    pieces = []
+    details = []
+    for kind, minutes in values.items():
+        value = duration(minutes) if len(values) == 2 else format_time(minutes)
+        prefix = '≈ ' if emergency else ''
+        pieces.append(f'<span style="color:{COLORS[kind]}">●</span> {LABELS[kind]} '
+                      f'<b style="color:#f2f7ff">{prefix}{value}</b>')
+        title = 'Можливі відключення' if kind == 'maybe' else LABELS[kind]
+        details.append(f'{title} — {prefix}{duration(minutes)}')
+    label = QLabel('&nbsp;&nbsp;&nbsp;'.join(pieces))
+    label.setObjectName('scheduleTotals')
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setStyleSheet('color: #c0ccdc; font-size: 12px;')
+    note = ('Діють екстрені відключення. Розрахунок орієнтовний.' if emergency else
+            'Тривалість за графіком. Фактичний час може відрізнятися.')
+    label.setToolTip(note + '\n' + '\n'.join(details))
+    label.setAccessibleName('. '.join(details))
+    return label
+
+
+class CopyScheduleButton(QToolButton):
+    title = 'Скопіювати графік як зображення'
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setFixedSize(26, 24)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(self.title)
+        self.feedback = QTimer(self, singleShot=True, interval=2000)
+        self.feedback.timeout.connect(self.reset)
+        self.reset()
+
+    def reset(self):
+        self.feedback.stop()
+        self.success = None
+        self.setToolTip(self.title)
+        self.update()
+
+    def show_result(self, success):
+        self.success = success
+        self.setToolTip('Графік скопійовано' if success else 'Не вдалося скопіювати. Спробуйте ще раз.')
+        self.feedback.start()
+        self.update()
+
+    def paintEvent(self, event):
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            if self.underMouse() or self.hasFocus():
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor('#38516a'))
+                p.drawRoundedRect(self.rect(), 5, 5)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(QColor('#ff878b' if self.success is False else '#80ead1'), 1.6,
+                          Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            if self.success:
+                p.drawLine(6, 12, 11, 17)
+                p.drawLine(11, 17, 20, 7)
+            elif self.success is False:
+                p.drawLine(8, 7, 18, 17)
+                p.drawLine(8, 17, 18, 7)
+            else:
+                p.drawRoundedRect(QRectF(10, 8, 10, 12), 2, 2)
+                p.drawPolyline([QPoint(7, 15), QPoint(6, 15), QPoint(6, 4), QPoint(15, 4), QPoint(15, 5)])
+
+
 class ScheduleDateLabel(QLabel):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setMinimumHeight(24)
+        self.copy_button = CopyScheduleButton(self)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.copy_button.move(self.width() - 26, (self.height() - 24) // 2)
+
     def paintEvent(self, event):
         super().paintEvent(event)
         length = (self.width() - self.fontMetrics().horizontalAdvance(self.text())) // 2 - 10
@@ -31,11 +108,12 @@ class ScheduleDateLabel(QLabel):
         edge = QColor(DIVIDER_COLOR)
         edge.setAlpha(0)
         with QPainter(self) as painter:
-            for start, end in ((0, length), (self.width(), self.width() - length)):
+            right = self.width() - (30 if self.copy_button.isVisible() else 0)
+            for start, end in ((0, length), (right, self.width() - length)):
                 gradient = QLinearGradient(start, 0, end, 0)
                 gradient.setColorAt(0, edge)
                 gradient.setColorAt(1, QColor(DIVIDER_COLOR))
-                painter.fillRect(min(start, end), self.height() // 2, length, 1, gradient)
+                painter.fillRect(min(start, end), self.height() // 2, abs(end - start), 1, gradient)
 
 
 class ScheduleIntervalBlock(QLabel):
@@ -134,6 +212,10 @@ class ScheduleChart(QWidget):
         self.update_status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.update_status_label.setObjectName('muted')
         self.update_status_label.hide()
+        self.copy_button = self.update_status_label.copy_button
+        self.copy_button.clicked.connect(self.copy_schedule)
+        self.schedule = None
+        self.saved_copy = False
         self.today_blocks = []
         self.elapsed_minutes = 0.0
         self.wave_clock = QElapsedTimer()
@@ -172,7 +254,23 @@ class ScheduleChart(QWidget):
             block.wave_radius = radius
             block.update()
 
-    def set_schedule(self, schedule, now, *, loading=False, waiting=False):
+    def copy_schedule(self):
+        if not self.schedule or not self.rows:
+            return
+        days = [(day, day_segments(day)) for _, day in self.rows if day]
+        if not any(parts for _, parts in days):
+            return
+        image = schedule_image(self.schedule, days, stale=self.saved_copy)
+        clipboard = QApplication.clipboard()
+        clipboard.setImage(image)
+        data = clipboard.mimeData()
+        self.copy_button.show_result(bool(data and data.hasImage()))
+
+    def set_schedule(self, schedule, now, *, loading=False, waiting=False, saved_copy=False):
+        self.saved_copy = saved_copy
+        if schedule is not self.schedule:
+            self.copy_button.reset()
+        self.schedule = schedule
         waiting = waiting and schedule is None
         skeleton = loading and schedule is None
         self.elapsed_minutes = now.hour * 60 + now.minute + now.second / 60
@@ -196,6 +294,9 @@ class ScheduleChart(QWidget):
         self.waiting = waiting
         self.skeleton = skeleton
         self.rows = rows
+        self.copy_button.reset()
+        self.copy_button.setVisible(any(day_segments(day) for _, day in rows))
+        self.copy_button.setEnabled(not self.copy_button.isHidden())
         self.today_blocks = []
         while self.body.count():
             item = self.body.takeAt(0)
@@ -261,6 +362,7 @@ class ScheduleChart(QWidget):
                 scroll.setWidget(strip)
                 scroll.setFixedHeight(52)
                 layout.addWidget(scroll)
+                layout.addWidget(statistics_label(segments, emergency))
             self.body.addWidget(section)
         if self.isVisible() and self.today_blocks:
             self.wave_timer.start()

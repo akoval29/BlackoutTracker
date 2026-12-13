@@ -5,6 +5,13 @@ from blackout_tracker.services.toast_queue import EventToast
 
 
 class TextNotificationTests(unittest.TestCase):
+    def test_alert_fetch_failure_names_the_missing_data(self):
+        event = message_toast('data.alerts_unavailable', 'Громада')[0]
+        self.assertEqual(event['toast_kind'], 'alert_data_lost')
+        self.assertIn('повітряні тривоги', event['title'])
+        self.assertIn('не означає відбій', event['description'])
+        self.assertNotIn('інтернет', str(event).lower())
+
     def test_threat_changes_ignore_baseline_deduplicate_and_reset(self):
         monitor = ThreatChanges()
         initial = {'status': 'active', 'level': 'yellow', 'threats': ['drones']}

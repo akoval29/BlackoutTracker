@@ -1,6 +1,6 @@
 import uuid
 from blackout_tracker.ui.components.activity import Spinner
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QSizePolicy
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QSizePolicy
 from blackout_tracker.ui.components.styled_button import StyledButton as QPushButton
 from blackout_tracker.services.bug_report import make_report
 from blackout_tracker.services.bug_report_client import BugReportClient, validate_report
@@ -10,6 +10,7 @@ from blackout_tracker.ui.components.collapsible_panel import CollapsiblePanel
 class BugReportPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setMinimumWidth(1)
         self.collector = None
         self.diagnostics = None
         self.report_id = str(uuid.uuid4())
@@ -36,10 +37,13 @@ class BugReportPanel(QWidget):
         self.help_button.setStyleSheet('QPushButton { padding: 4px 12px; font-size: 12px; }')
         self.help_panel = CollapsiblePanel()
         self.help_panel.body.addWidget(note)
+        heading = QHBoxLayout()
+        heading.addWidget(QLabel('Електронна пошта (необов’язково)'), 1)
+        heading.addWidget(self.help_button)
+        layout.addLayout(heading)
         layout.addWidget(self.help_panel)
         self.help_panel.set_expanded(False, animate=False)
         self.help_button.toggled.connect(self.help_panel.set_expanded)
-        layout.addWidget(QLabel('Електронна пошта (необов’язково)'))
         self.email = QLineEdit()
         self.email.setMaxLength(254)
         self.email.setPlaceholderText('Щоб ми могли уточнити деталі')
@@ -52,8 +56,9 @@ class BugReportPanel(QWidget):
         self.description.setMinimumHeight(60)
         self.description.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         layout.addWidget(self.description, 1)
-        actions = QHBoxLayout()
-        actions.setSpacing(20)
+        self.actions = QHBoxLayout()
+        self.actions.setSpacing(20)
+        self.actions.setDirection(QBoxLayout.Direction.TopToBottom)
         self.collect_button = QPushButton('Зібрати діагностику')
         self.collect_button.setFlat(True)
         self.collect_button.setStyleSheet(
@@ -77,13 +82,20 @@ class BugReportPanel(QWidget):
             hint.setStyleSheet('color: #b8c8da; font-size: 11px;')
             group.addWidget(button)
             group.addWidget(hint, 1)
-            actions.addLayout(group, 1)
+            self.actions.addLayout(group, 1)
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.hide()
         layout.addWidget(self.status)
-        layout.addLayout(actions)
+        layout.addLayout(self.actions)
         self.setStyleSheet('QLineEdit, QPlainTextEdit { background: #202b3b; color: #f2f6fc; border: 1px solid #526985; border-radius: 6px; padding: 7px; outline: none; }')
+
+    def resizeEvent(self, event):
+        narrow = event.size().width() < 540
+        self.actions.setDirection(QBoxLayout.Direction.TopToBottom if narrow
+                                  else QBoxLayout.Direction.LeftToRight)
+        self.actions.setSpacing(8 if narrow else 20)
+        super().resizeEvent(event)
 
     def report(self):
         return make_report(self.email.text(), self.description.toPlainText(), self.diagnostics, self.report_id)
