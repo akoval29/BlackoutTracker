@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('BTGetPowerSchedules','BTGetAirAlerts','getAirAlerts','BTRefreshAirAlerts','BTSubmitBugReport', IgnoreCase = $false)]
+    [ValidateSet('BTGetPowerSchedules','BTGetAirAlerts','getAirAlerts','BTRefreshAirAlerts','BTSubmitBugReport','submitBlackoutBugReport', IgnoreCase = $false)]
     [string]$Name
 )
 $ErrorActionPreference = 'Stop'
@@ -19,7 +19,7 @@ if ($Name -in 'BTGetAirAlerts','getAirAlerts','BTRefreshAirAlerts') {
     $secret = 'BT_LAPKA_API_KEY'
 }
 if ($secret) {
-    $options += "--set-secrets=$secret=projects/804134989285/secrets/${secret}:latest"
+    $options += "--set-secrets=$secret=${secret}:latest"
 }
 gcloud functions deploy $Name --gen2 --region=europe-west1 --project=portfolio-8227c --runtime=nodejs22 `
     "--entry-point=$Name" "--source=$source" --trigger-http --memory=256MiB `

@@ -1,7 +1,7 @@
 # Air alerts client
 
 The desktop uses `https://europe-west1-portfolio-8227c.cloudfunctions.net/BTGetAirAlerts`.
-The Portfolio and legacy Niderlands functions share the Niderlands Firestore
+Both Portfolio alert endpoints and the scheduled worker share the Portfolio Firestore
 cache `bt_air_alerts_cache/current`. See [Firebase layout](firebase-layout.md)
 for the scheduled worker, deployment and realtime notification flow.
 

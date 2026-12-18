@@ -1,0 +1,134 @@
+[
+  {
+    "text": {
+      "de": "Achtung.",
+      "en": "Attention."
+    }
+  },
+  {
+    "text": {
+      "de": "Luftalarm.",
+      "en": "Air raid alert."
+    }
+  },
+  {
+    "text": {
+      "de": "Gelbe Warnstufe.",
+      "en": "Yellow threat level."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Warnstufe wurde auf Gelb geändert.",
+      "en": "The threat level has changed to yellow."
+    }
+  },
+  {
+    "text": {
+      "de": "Luftalarm in Ihrem Teil der Region.",
+      "en": "Air raid alert in your part of the region."
+    }
+  },
+  {
+    "text": {
+      "de": "Luftalarm in Ihrem Bezirk.",
+      "en": "Air raid alert in your district."
+    }
+  },
+  {
+    "text": {
+      "de": "Luftalarm in Ihrer Gemeinde.",
+      "en": "Air raid alert in your municipality."
+    }
+  },
+  {
+    "text": {
+      "de": "Begeben Sie sich in einen Schutzraum.",
+      "en": "Proceed to a shelter."
+    }
+  },
+  {
+    "text": {
+      "de": "Der Start eines Flugzeugs vom Typ MiG-31K wurde gemeldet.",
+      "en": "The takeoff of a MiG-31K aircraft has been reported."
+    }
+  },
+  {
+    "text": {
+      "de": "Der Luftalarm wurde aufgehoben.",
+      "en": "The air raid alert has ended."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Warnung vor einer Bedrohung aus der Luft wurde aufgehoben.",
+      "en": "The aerial threat warning has been lifted."
+    }
+  },
+  {
+    "text": {
+      "de": "In fünf Minuten beginnt eine geplante Stromabschaltung.",
+      "en": "A scheduled power outage will begin in five minutes."
+    }
+  },
+  {
+    "text": {
+      "de": "In zehn Minuten beginnt eine geplante Stromabschaltung.",
+      "en": "A scheduled power outage will begin in ten minutes."
+    }
+  },
+  {
+    "text": {
+      "de": "Der Zeitplan für Stromabschaltungen hat sich geändert.",
+      "en": "The power outage schedule has changed."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Warnmeldungen sind vorübergehend nicht verfügbar.",
+      "en": "Alert information is temporarily unavailable."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Warnmeldungen sind veraltet.",
+      "en": "Alert information is out of date."
+    }
+  },
+  {
+    "text": {
+      "de": "Blackout Tracker wurde aktualisiert.",
+      "en": "Blackout Tracker has been updated."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Internetverbindung wurde unterbrochen.",
+      "en": "Internet connection lost."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Internetverbindung wurde wiederhergestellt.",
+      "en": "Internet connection restored."
+    }
+  },
+  {
+    "text": {
+      "de": "Warnung vor einer möglichen Bedrohung aus der Luft.",
+      "en": "Warning of a possible aerial threat."
+    }
+  },
+  {
+    "text": {
+      "de": "Die Warnung gilt weiterhin.",
+      "en": "The warning remains in effect."
+    }
+  },
+  {
+    "text": {
+      "de": "Der aktuelle Status ist nicht bestätigt.",
+      "en": "The current status is unconfirmed."
+    }
+  }
+]

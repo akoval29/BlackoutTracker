@@ -3,12 +3,12 @@
 The desktop form sends JSON over HTTPS to `BTSubmitBugReport` in project
 `portfolio-8227c`, region `europe-west1`. The older `submitBlackoutBugReport`
 URL in `portfolio-8227c` remains compatible during the desktop update transition;
-both handlers write to the same Niderlands collections. Only the description is required.
+both handlers write to the same Portfolio collections. Only the description is required.
 Diagnostics are collected only on request and can be removed using the same button.
 The form retains its contents on failure and retries an unchanged report with
 the same ID and payload. Editing after a failed request creates a new ID.
 
-Reports are stored in the default Firestore database of `niderlands-3bd21`, collection
+Reports are stored in the default Firestore database of `portfolio-8227c`, collection
 `bt_bug_reports`, keyed by UUID. Fields include description, optional email,
 client creation time, server receipt time, status (`new`), and optional
 `diagnostics_json` (JSON string). Storage is not used: reports are capped at

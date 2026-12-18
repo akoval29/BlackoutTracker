@@ -9,7 +9,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const { sendResult, validUid } = require('./response');
 if (!admin.apps.length) admin.initializeApp();
 const apiToken = defineSecret('ALERTS_IN_UA_TOKEN');
-const btApp = admin.initializeApp({projectId: 'niderlands-3bd21'}, 'bt-data');
+const btApp = admin.app();
 const fetchAlerts = createService({ db: btApp.firestore(), token: () => apiToken.value().trim() });
 const publish = publisher(admin.credential.applicationDefault());
 const publishRegions = regionalPublisher('a', admin.credential.applicationDefault());

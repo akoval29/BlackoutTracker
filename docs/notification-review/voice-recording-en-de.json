@@ -1,0 +1,401 @@
+{
+  "призначення": "Нові англійські та німецькі записи відповідно до оновлених українських реплік",
+  "дата": "2026-12-07",
+  "кількість_реплік_кожною_мовою": 22,
+  "кількість_аудіофайлів": 44,
+  "інструкції": [
+    "Для кожного рядка створити два окремі записи: поле en.текст англійською та поле de.текст німецькою.",
+    "Озвучувати лише поле «текст». Український оригінал, попередній текст, причину, номер та ідентифікатор не читати.",
+    "Назви у полі «файл» — бажані назви вихідних WAV; перетворення на MP3 виконаємо при встановленні.",
+    "Кожен фрагмент записати окремо, без аудіовступу, музики та додаткових слів.",
+    "Крапка означає спокійне завершення речення. Не додавати «Увага» до інших реплік.",
+    "Позначення MiG-31K вимовляти відповідною мовою: англійською MiG thirty-one K, німецькою MiG einunddreißig K.",
+    "Включено зміни змісту, поділ на фрагменти, пунктуації та написання назви літака. Незмінні за змістом і оформленням репліки не включено.",
+    "Репліка про вашу частину області включена для повноти каталогу, але не повинна підміняти обережний сценарій часткової тривоги."
+  ],
+  "записи": [
+    {
+      "номер": 1,
+      "id": "v2.common.attention",
+      "український_оригінал": "Увага.",
+      "причина": "Змінено інтонацію: крапка замість знака оклику.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/attention_intro.wav",
+        "текст": "Attention.",
+        "попередній_текст": "Attention!"
+      },
+      "de": {
+        "файл": "de/attention_intro.wav",
+        "текст": "Achtung.",
+        "попередній_текст": "Achtung!"
+      }
+    },
+    {
+      "номер": 2,
+      "id": "v2.alert.air_raid",
+      "український_оригінал": "Повітряна тривога.",
+      "причина": "Змінено інтонацію: крапка замість знака оклику.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_started.wav",
+        "текст": "Air raid alert.",
+        "попередній_текст": "Air raid alert!"
+      },
+      "de": {
+        "файл": "de/air_alert_started.wav",
+        "текст": "Luftalarm.",
+        "попередній_текст": "Luftalarm!"
+      }
+    },
+    {
+      "номер": 3,
+      "id": "v2.alert.yellow_level",
+      "український_оригінал": "Жовтий рівень загрози.",
+      "причина": "Скорочено; наступне речення тепер записується окремо.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_yellow_level.wav",
+        "текст": "Yellow threat level.",
+        "попередній_текст": "Yellow threat level. Warning of a possible aerial threat."
+      },
+      "de": {
+        "файл": "de/air_alert_yellow_level.wav",
+        "текст": "Gelbe Warnstufe.",
+        "попередній_текст": "Gelbe Warnstufe. Warnung vor einer möglichen Bedrohung aus der Luft."
+      }
+    },
+    {
+      "номер": 4,
+      "id": "v2.alert.changed_to_yellow",
+      "український_оригінал": "Рівень загрози змінено на жовтий.",
+      "причина": "Скорочено; наступне речення тепер записується окремо.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_level_changed_to_yellow.wav",
+        "текст": "The threat level has changed to yellow.",
+        "попередній_текст": "The threat level has changed to yellow. The warning remains in effect."
+      },
+      "de": {
+        "файл": "de/air_alert_level_changed_to_yellow.wav",
+        "текст": "Die Warnstufe wurde auf Gelb geändert.",
+        "попередній_текст": "Die Warnstufe wurde auf Gelb geändert. Die Warnung gilt weiterhin."
+      }
+    },
+    {
+      "номер": 5,
+      "id": "v2.alert.partial_region",
+      "український_оригінал": "Повітряна тривога у Вашій частині області.",
+      "причина": "Змінено формулювання. Резервний запис: не використовувати для невідомого місцевого статусу.",
+      "використання": "резерв, не в чинному українському сценарії",
+      "en": {
+        "файл": "en/air_alert_partial_region.wav",
+        "текст": "Air raid alert in your part of the region.",
+        "попередній_текст": "An aerial threat warning is in effect in part of the selected region."
+      },
+      "de": {
+        "файл": "de/air_alert_partial_region.wav",
+        "текст": "Luftalarm in Ihrem Teil der Region.",
+        "попередній_текст": "In einem Teil der ausgewählten Region gilt eine Warnung vor einer Bedrohung aus der Luft."
+      }
+    },
+    {
+      "номер": 6,
+      "id": "v2.alert.district",
+      "український_оригінал": "Повітряна тривога у Вашому районі.",
+      "причина": "Скорочено та змінено звернення до користувача.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_in_district.wav",
+        "текст": "Air raid alert in your district.",
+        "попередній_текст": "An air raid alert has been issued for the selected district!"
+      },
+      "de": {
+        "файл": "de/air_alert_in_district.wav",
+        "текст": "Luftalarm in Ihrem Bezirk.",
+        "попередній_текст": "Für den ausgewählten Bezirk wurde Luftalarm ausgelöst!"
+      }
+    },
+    {
+      "номер": 7,
+      "id": "v2.alert.community",
+      "український_оригінал": "Повітряна тривога у Вашій громаді.",
+      "причина": "Скорочено та змінено звернення до користувача.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_in_community.wav",
+        "текст": "Air raid alert in your municipality.",
+        "попередній_текст": "The selected municipality is under an air raid alert!"
+      },
+      "de": {
+        "файл": "de/air_alert_in_community.wav",
+        "текст": "Luftalarm in Ihrer Gemeinde.",
+        "попередній_текст": "Für die ausgewählte Gemeinde wurde Luftalarm ausgelöst!"
+      }
+    },
+    {
+      "номер": 8,
+      "id": "v2.instruction.shelter",
+      "український_оригінал": "Прямуйте в укриття.",
+      "причина": "Змінено інтонацію: крапка замість знака оклику.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/instruction_go_to_shelter.wav",
+        "текст": "Proceed to a shelter.",
+        "попередній_текст": "Proceed to a shelter!"
+      },
+      "de": {
+        "файл": "de/instruction_go_to_shelter.wav",
+        "текст": "Begeben Sie sich in einen Schutzraum.",
+        "попередній_текст": "Begeben Sie sich in einen Schutzraum!"
+      }
+    },
+    {
+      "номер": 9,
+      "id": "v2.activity.mig31k_takeoff",
+      "український_оригінал": "Повідомлено про зліт літака міг 31 К",
+      "причина": "Змінився запис назви літака; зміст той самий. Перевірити вимову позначення моделі.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/threat_mig31k_takeoff.wav",
+        "текст": "The takeoff of a MiG-31K aircraft has been reported.",
+        "попередній_текст": "The takeoff of a MiG thirty-one K aircraft has been reported."
+      },
+      "de": {
+        "файл": "de/threat_mig31k_takeoff.wav",
+        "текст": "Der Start eines Flugzeugs vom Typ MiG-31K wurde gemeldet.",
+        "попередній_текст": "Der Start eines Flugzeugs vom Typ MiG einunddreißig K wurde gemeldet."
+      }
+    },
+    {
+      "номер": 10,
+      "id": "v2.alert.air_raid_ended",
+      "український_оригінал": "Відбій повітряної тривоги.",
+      "причина": "Прибрано уточнення про вибрану територію.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_all_clear.wav",
+        "текст": "The air raid alert has ended.",
+        "попередній_текст": "The air raid alert has ended for your selected area."
+      },
+      "de": {
+        "файл": "de/air_alert_all_clear.wav",
+        "текст": "Der Luftalarm wurde aufgehoben.",
+        "попередній_текст": "Der Luftalarm für das ausgewählte Gebiet wurde aufgehoben."
+      }
+    },
+    {
+      "номер": 11,
+      "id": "v2.alert.warning_lifted",
+      "український_оригінал": "Попередження про повітряну небезпеку знято",
+      "причина": "Уточнено повітряну небезпеку та прибрано вибрану територію.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_warning_lifted.wav",
+        "текст": "The aerial threat warning has been lifted.",
+        "попередній_текст": "The threat warning has been lifted for your selected area."
+      },
+      "de": {
+        "файл": "de/air_warning_lifted.wav",
+        "текст": "Die Warnung vor einer Bedrohung aus der Luft wurde aufgehoben.",
+        "попередній_текст": "Die Gefahrenwarnung für das ausgewählte Gebiet wurde aufgehoben."
+      }
+    },
+    {
+      "номер": 12,
+      "id": "power.outage_in_5_minutes",
+      "український_оригінал": "Планове відключення електрики через п'ять хвилин.",
+      "причина": "Змінено інтонацію: крапка замість знака оклику.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/power_outage_starts_in_5_minutes.wav",
+        "текст": "A scheduled power outage will begin in five minutes.",
+        "попередній_текст": "A scheduled power outage will begin in five minutes!"
+      },
+      "de": {
+        "файл": "de/power_outage_starts_in_5_minutes.wav",
+        "текст": "In fünf Minuten beginnt eine geplante Stromabschaltung.",
+        "попередній_текст": "In fünf Minuten beginnt eine geplante Stromabschaltung!"
+      }
+    },
+    {
+      "номер": 13,
+      "id": "power.outage_in_10_minutes",
+      "український_оригінал": "Планове відключення електрики через десять хвилин.",
+      "причина": "Змінено інтонацію: крапка замість знака оклику.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/power_outage_starts_in_10_minutes.wav",
+        "текст": "A scheduled power outage will begin in ten minutes.",
+        "попередній_текст": "A scheduled power outage will begin in ten minutes!"
+      },
+      "de": {
+        "файл": "de/power_outage_starts_in_10_minutes.wav",
+        "текст": "In zehn Minuten beginnt eine geplante Stromabschaltung.",
+        "попередній_текст": "In zehn Minuten beginnt eine geplante Stromabschaltung!"
+      }
+    },
+    {
+      "номер": 14,
+      "id": "power.schedule_changed",
+      "український_оригінал": "Графік відключень електрики змінився.",
+      "причина": "Прибрано друге речення про перевірку графіка в застосунку.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/power_outage_schedule_updated.wav",
+        "текст": "The power outage schedule has changed.",
+        "попередній_текст": "The power outage schedule has changed. Check the updated schedule in the app."
+      },
+      "de": {
+        "файл": "de/power_outage_schedule_updated.wav",
+        "текст": "Der Zeitplan für Stromabschaltungen hat sich geändert.",
+        "попередній_текст": "Der Zeitplan für Stromabschaltungen hat sich geändert. Prüfen Sie den aktualisierten Zeitplan in der App."
+      }
+    },
+    {
+      "номер": 15,
+      "id": "v2.data.alerts_unavailable",
+      "український_оригінал": "Дані про тривоги тимчасово недоступні.",
+      "причина": "Скорочено до окремого фрагмента. Порада про офіційні повідомлення вже має власний запис.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_data_unavailable.wav",
+        "текст": "Alert information is temporarily unavailable.",
+        "попередній_текст": "Alert information is temporarily unavailable. Check official updates."
+      },
+      "de": {
+        "файл": "de/air_alert_data_unavailable.wav",
+        "текст": "Die Warnmeldungen sind vorübergehend nicht verfügbar.",
+        "попередній_текст": "Die Warnmeldungen sind vorübergehend nicht verfügbar. Prüfen Sie die offiziellen Meldungen."
+      }
+    },
+    {
+      "номер": 16,
+      "id": "v2.data.alerts_outdated",
+      "український_оригінал": "Дані про тривоги застаріли.",
+      "причина": "Скорочено до окремого фрагмента. Решта повідомлення складається з інших записів.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/air_alert_data_outdated.wav",
+        "текст": "Alert information is out of date.",
+        "попередній_текст": "Alert information is out of date. The current status is unconfirmed. Check official updates."
+      },
+      "de": {
+        "файл": "de/air_alert_data_outdated.wav",
+        "текст": "Die Warnmeldungen sind veraltet.",
+        "попередній_текст": "Die Warnmeldungen sind veraltet. Der aktuelle Status ist nicht bestätigt. Prüfen Sie die offiziellen Meldungen."
+      }
+    },
+    {
+      "номер": 17,
+      "id": "app.updated",
+      "український_оригінал": "Блекаут Трекер оновлено",
+      "причина": "Спокійне повідомлення без знака оклику.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/application_update_installed.wav",
+        "текст": "Blackout Tracker has been updated.",
+        "попередній_текст": "Blackout Tracker has been updated!"
+      },
+      "de": {
+        "файл": "de/application_update_installed.wav",
+        "текст": "Blackout Tracker wurde aktualisiert.",
+        "попередній_текст": "Blackout Tracker wurde aktualisiert!"
+      }
+    },
+    {
+      "номер": 18,
+      "id": "network.connection_lost",
+      "український_оригінал": "Інтернет-з’єднання втрачено.",
+      "причина": "Новий запис: англійська та німецька озвучки відсутні.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/network_connection_lost.wav",
+        "текст": "Internet connection lost.",
+        "попередній_текст": null
+      },
+      "de": {
+        "файл": "de/network_connection_lost.wav",
+        "текст": "Die Internetverbindung wurde unterbrochen.",
+        "попередній_текст": null
+      }
+    },
+    {
+      "номер": 19,
+      "id": "network.connection_restored",
+      "український_оригінал": "Інтернет-з’єднання відновлено.",
+      "причина": "Новий запис: англійська та німецька озвучки відсутні.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/network_connection_restored.wav",
+        "текст": "Internet connection restored.",
+        "попередній_текст": null
+      },
+      "de": {
+        "файл": "de/network_connection_restored.wav",
+        "текст": "Die Internetverbindung wurde wiederhergestellt.",
+        "попередній_текст": null
+      }
+    },
+    {
+      "номер": 20,
+      "id": "v2.alert.possible_danger",
+      "український_оригінал": "Попередження про можливу повітряну небезпеку.",
+      "причина": "Новий окремий запис; раніше входив у довгу репліку жовтого рівня.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/v2_alert_possible_danger.wav",
+        "текст": "Warning of a possible aerial threat.",
+        "попередній_текст": null
+      },
+      "de": {
+        "файл": "de/v2_alert_possible_danger.wav",
+        "текст": "Warnung vor einer möglichen Bedrohung aus der Luft.",
+        "попередній_текст": null
+      }
+    },
+    {
+      "номер": 21,
+      "id": "v2.alert.warning_remains",
+      "український_оригінал": "Попередження про небезпеку залишається чинним.",
+      "причина": "Новий окремий запис; раніше входив у довгу репліку зміни на жовтий рівень.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/v2_alert_warning_remains.wav",
+        "текст": "The warning remains in effect.",
+        "попередній_текст": null
+      },
+      "de": {
+        "файл": "de/v2_alert_warning_remains.wav",
+        "текст": "Die Warnung gilt weiterhin.",
+        "попередній_текст": null
+      }
+    },
+    {
+      "номер": 22,
+      "id": "v2.data.status_unconfirmed",
+      "український_оригінал": "Поточний статус не підтверджено.",
+      "причина": "Новий окремий запис; раніше входив у довгу репліку застарілих даних.",
+      "використання": "чинні повідомлення та сценарії",
+      "en": {
+        "файл": "en/v2_data_status_unconfirmed.wav",
+        "текст": "The current status is unconfirmed.",
+        "попередній_текст": null
+      },
+      "de": {
+        "файл": "de/v2_data_status_unconfirmed.wav",
+        "текст": "Der aktuelle Status ist nicht bestätigt.",
+        "попередній_текст": null
+      }
+    }
+  ],
+  "примітки_для_підключення": [
+    "Після отримання файлів узгодити англійські та німецькі послідовності з українськими; цей файл сам не змінює програму.",
+    "Жовтий рівень: коротка репліка рівня + окреме попередження про можливу повітряну небезпеку.",
+    "Зміна на жовтий: коротка репліка зміни рівня + окрема репліка про чинність попередження.",
+    "Недоступні дані: короткий статус + наявна репліка про офіційні повідомлення.",
+    "Застарілі дані: короткий статус + непідтверджений поточний статус + наявна репліка про офіційні повідомлення.",
+    "Часткова тривога в області: попередження про можливу повітряну небезпеку + наявна порада перевірити район або громаду.",
+    "Не додавати нові фрагменти до старих довгих записів: спочатку замінити довгі записи короткими, щоб уникнути повторів."
+  ]
+}

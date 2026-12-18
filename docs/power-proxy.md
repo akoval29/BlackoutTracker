@@ -11,7 +11,7 @@ These are application catalogue IDs; `kyiv-region` maps to upstream `kyiv-oblast
 All other upstream app slugs are preserved. Queue IDs must be URL-encoded;
 some contain spaces and slashes.
 
-The Firestore document `bt_power_cache/powerSnapshot` in project `niderlands-3bd21` contains one compact JSON
+The Firestore document `bt_power_cache/powerSnapshot` in project `portfolio-8227c` contains one compact JSON
 snapshot, successful fetch timestamp, and a transactional next-attempt deadline.
 One upstream `/v1/schedules/full` call refreshes all 22 regions, at most once
 per five minutes (288 attempts/day under continuous demand). Errors also consume

@@ -1,11 +1,7 @@
-"""Copy BT data to Niderlands with bt_ prefixes; retain originals for rollback.
-
-Run with --execute after reviewing the dry run. Uses existing gcloud credentials.
-Never prints document contents or access tokens. Existing reports are retained;
-cache snapshots are replaced only by a newer successful fetch, with a precondition.
-"""
+"""Copy BT snapshots to Portfolio, preserving IDs and refusing report conflicts."""
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -14,19 +10,18 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-PROJECT = 'niderlands-3bd21'
-MAPPING = {
-    ('portfolio-8227c', 'bt_air_alerts_cache'): 'bt_air_alerts_cache',
-    ('portfolio-8227c', 'bt_power_cache'): 'bt_power_cache',
-    ('portfolio-8227c', 'bt_bug_reports'): 'bt_bug_reports',
-    ('portfolio-8227c', 'bt_bug_report_limits'): 'bt_bug_report_limits',
-}
+PROJECT = 'portfolio-8227c'
+COLLECTIONS = ('bt_air_alerts_cache', 'bt_power_cache', 'bt_bug_reports', 'bt_bug_report_limits')
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--execute', action='store_true')
+    parser.add_argument('--source-project', required=True)
     args = parser.parse_args()
+    if not re.fullmatch(r'[a-z][a-z0-9-]{4,28}[a-z0-9]', args.source_project) or args.source_project == PROJECT:
+        parser.error('Specify a distinct source project ID')
+    source_project = args.source_project
     gcloud = shutil.which('gcloud.cmd')
     if not gcloud:
         raise RuntimeError('gcloud.cmd is required')
@@ -41,7 +36,7 @@ def main():
             headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}), timeout=40))
 
     snapshots = {}
-    for (source_project, source), target in MAPPING.items():
+    for source in COLLECTIONS:
         source_base = f'https://firestore.googleapis.com/v1/projects/{source_project}/databases/(default)/documents'
         docs, page = [], ''
         while True:
@@ -55,13 +50,14 @@ def main():
             if descendants.get('collectionIds'):
                 raise RuntimeError('Subcollections require a separate reviewed migration')
         snapshots[source_project + '/' + source] = docs
-        print(f'{source_project}/{source} -> {PROJECT}/{target}: {len(docs)} document(s)')
+        print(f'{source_project}/{source} -> {PROJECT}/{source}: {len(docs)} document(s)')
     if not args.execute:
         return
+    Path("build").mkdir(exist_ok=True)
     backup = Path('build') / ('bt-cache-backup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.json')
     backup.write_text(json.dumps(snapshots), encoding='utf-8')
     for source, docs in snapshots.items():
-        target_collection = MAPPING[tuple(source.split('/'))]
+        target_collection = source.split('/')[1]
         for doc in docs:
             target = root + '/' + target_collection + '/' + doc['name'].rsplit('/', 1)[1]
             precondition = {'exists': False}
@@ -71,11 +67,20 @@ def main():
                 if error.code != 404:
                     raise
             else:
-                def fetched_at(item):
-                    value = item.get('fields', {}).get('fetchedAt', {})
-                    return float(value.get('integerValue', value.get('doubleValue', 0)))
-                if target_collection not in ('bt_air_alerts_cache', 'bt_power_cache') or fetched_at(doc) <= fetched_at(existing):
-                    print(target_collection + ': existing target retained')
+                if existing.get('fields') == doc.get('fields'):
+                    print(target_collection + ': identical')
+                    continue
+                if target_collection == 'bt_bug_reports':
+                    raise RuntimeError('Report conflict, refusing overwrite')
+                def order(item):
+                    def number(name):
+                        value = item['fields'].get(name, {})
+                        return int(value.get('integerValue', value.get('doubleValue', 0)))
+                    if target_collection == 'bt_bug_report_limits':
+                        return number('resetAt'), number('count')
+                    return number('fetchedAt'), 0
+                if order(doc) <= order(existing):
+                    print(target_collection + ': newer destination retained')
                     continue
                 precondition = {'updateTime': existing['updateTime']}
             request(base + ':commit', {'writes': [{'update': {'name': target, 'fields': doc.get('fields', {})},

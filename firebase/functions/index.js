@@ -4,7 +4,7 @@ const {publisher, announce} = require('./realtime');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {handler} = require('./report');
 initializeApp();
-const btDb = getFirestore(initializeApp({projectId: 'niderlands-3bd21'}, 'bt-data'));
+const btDb = getFirestore();
 const btServiceAccount = 'bt-report-compat@portfolio-8227c.iam.gserviceaccount.com';
 const publish = publisher(applicationDefault());
 const publishRegions = require('./regional').regionalPublisher('p', applicationDefault());

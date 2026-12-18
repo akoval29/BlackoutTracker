@@ -1,8 +1,9 @@
 # BlackoutTracker Firebase layout
 
 The BT HTTP entry points run in Portfolio (`portfolio-8227c`, europe-west1).
-Older Niderlands URLs remain active. Both generations share the same Firestore
-documents in `niderlands-3bd21` to preserve rate limits, leases and report IDs.
+All six functions use the default Firestore database in Portfolio. Both report
+handlers share the same report IDs and rate counters. Provider API keys are
+bound from Secret Manager in Portfolio.
 
 | Portfolio function | Shared storage |
 |---|---|
@@ -44,7 +45,7 @@ URL of BTRefreshAirAlerts. Its audience is the service URL without a trailing sl
 The worker waits for the next 30-second freshness boundary within the minute,
 honoring leases and backoff. These jobs, including worker wait time, use billed
 cloud resources even with no connected clients. Scheduler jitter, provider limits,
-legacy cache writers and network delays can delay publication.
+cache contention and network delays can delay publication.
 
 ## Operations
 
@@ -55,13 +56,13 @@ private worker retain the service-specific Run Invoker binding for the scheduler
 Avoid project-wide deployments in these shared projects.
 
 Portfolio BT uses `bt-report-compat@portfolio-8227c.iam.gserviceaccount.com`.
-This shared identity already has datastore.user in Niderlands and now also has
-access to BT_LAPKA_API_KEY and ALERTS_IN_UA_TOKEN there. Only the appropriate
-provider secret is bound to each data function. The identity has the Portfolio
-custom role btLivePublisher (firebasedatabase.instances.get and update), which
-allows reading and writing existing database instances. Report handlers share
-that identity. No key file is included in the client or source tree.
+This service account has datastore.user scoped to the default Portfolio
+database. This includes other collections in that database. It can read
+BT_LAPKA_API_KEY and ALERTS_IN_UA_TOKEN in the same project. Only the
+corresponding secret is bound to each data function. Its btLivePublisher
+role permits Realtime Database instance reads and updates. The report
+handlers share the identity. Do not embed credentials in the desktop app.
 
-For rollback, pause both named scheduler jobs, keep the HTTP handlers available
-for fallback and retain the Niderlands endpoints. Monitor worker status,
-revision age, HTTP failures and billing before removing legacy clients.
+For rollback use a Portfolio-only revision. Earlier revisions depend on
+retired infrastructure. Keep the HTTP handlers available during recovery.
+Monitor scheduler job status, age of both heartbeats, HTTP errors and billing.

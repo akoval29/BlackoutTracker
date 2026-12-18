@@ -1,0 +1,54 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BT · Порівняння бекендів</title>
+<style>
+*{box-sizing:border-box}body{background:#101927;color:#ebf3ff;font:16px/1.55 system-ui;margin:0 auto;max-width:1080px;padding:4vw}h1{font-size:clamp(26px,4vw,42px);line-height:1.15;letter-spacing:-1px;margin:12px 0}b,a,strong{color:#7ae5c7}p,small,label{color:#bdcfe3}section,details{margin:22px 0;border:1px solid #30445d;border-radius:16px;background:#18263a;padding:20px}section{overflow:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}label{font-size:14px}input,select,button{display:block;background:#101927;color:white;padding:10px 12px;width:100%;border:1px solid #46607b;font:inherit;border-radius:8px;margin-top:5px}button,summary{cursor:pointer;font-weight:600}button{color:#84e8cf;width:auto}table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;white-space:nowrap}td,th{border-bottom:1px solid #34465c;text-align:right;padding:9px 8px}td:first-child,th:first-child{text-align:left}tr:last-child td{color:#80e5c8;border:0;font-size:19px;font-weight:700}h2{font-size:20px;margin:0 0 12px}#warning{color:#ffca80}a{display:inline-block;margin-right:12px}li{margin-bottom:8px} @media print{body,section,details,input,select{background:white;color:black}b,a,td,p,small,label,tr:last-child td,#warning{color:#10394f}button{display:none}}
+</style><body>
+<b>BLACKOUT TRACKER · 30 ДНІВ · USD</b>
+<h1>Стара й нова системи BT</h1>
+<p>Оцінка для однакової кількості активних клієнтів. Старий варіант передбачає повне вимкнення нових фонових завдань. Робота в треї теж врахована.</p>
+<section class="grid">
+<label>Годин на добу<input id="hours" type="number" min="0" max="24" value="24"></label>
+<label>Стара · запитів тривог/хв<input id="old" type="number" min="0" max="10" value="3" step=".1"></label>
+<label>Нова · запитів тривог/хв<input id="new" type="number" min="0" max="10" value="4" step=".1"></label>
+<label>Власна аудиторія<input id="custom" type="number" min="1" max="100000" value="10000"></label>
+<label>Стара · мс інстансу на запит<input id="oms" type="number" min=".1" max="500" value="6"></label>
+<label>Нова · мс інстансу на запит<input id="nms" type="number" min=".1" max="500" value="6"></label>
+<label>Журнал · байтів на запит<input id="log" type="number" min="0" max="10000" value="1100"></label>
+<label>Безоплатні квоти<select id="quota"><option value="1">Повністю доступні</option><option value="0">Вичерпані</option></select></label>
+<button onclick="scenario(3,4)">За журналами</button><button onclick="scenario(4,4)">По 4 запити</button><button onclick="scenario(4,2.4)">Попередня модель</button><button onclick="scenario(3,2)">Якщо прибрати повтори</button>
+</section><section><h2>Витрати за місяць</h2><table id="results"></table><p>Додатна різниця показує, на скільки нова система дорожча. Від’ємна показує економію.</p></section>
+<section><h2>Витрати для власної аудиторії</h2><table id="detail"></table></section>
+<details open><summary>Припущення та межі оцінки</summary><ul>
+<li>У журналах старої системи серед інтервалів близько 15 або 30 секунд середня частота становила 3,02 запиту за хвилину. За таймером можливі 4 запити. Нова функція отримала 40 запитів за 10 хвилин. Усі 40 мали статус 304. Це коротка вибірка за функцією, без прив’язки до окремої людини.</li>
+<li>Графіки на клієнта за добу роботи 24/7 дають 96 запитів у старій системі, до 288 сповіщень із запитом і 144 резервні запити в новій. В обох системах тривоги й графіки читаються через функції з Firestore.</li>
+<li>Час інстансу на запит враховує паралельність. 6 мс означають, наприклад, 120 мс на 20 одночасних запитів. Це припущення. Для розподілених у часі запитів спробуйте 20–80 мс. Максимум інстансів функції тривог — 3, графіків — 2 у старій і 3 у новій. Модель обмежує час роботи інстансів, але не прогнозує відмов через перевантаження.</li>
+<li>Нова система включає 86 400 запланованих викликів, 225 тис. службових читань, 190 тис. записів, 20 МБ на місяць потоку на цілодобового клієнта. Стара включає до 86 400 додаткових читань та приблизно 190 тис. записів при постійному попиті. Виключено сторонні API, податки, збірки та інші проєкти. Квоти Cloud Run спільні для платіжного акаунта. Витрати на журналювання залежать від фактичного обсягу платних журналів.</li>
+</ul></details>
+<p><a href="https://cloud.google.com/run/pricing">Cloud Run</a><a href="https://cloud.google.com/firestore/pricing">Firestore · Europe 3</a><a href="https://firebase.google.com/pricing">Firebase</a><a href="https://cloud.google.com/products/observability/pricing">Logging</a><a href="https://cloud.google.com/vpc/network-pricing">Мережа</a><a href="https://cloud.google.com/scheduler/pricing">Scheduler</a></p>
+<script>
+function costs(users,hours=24,a=2.4,ms=6,log=1100,mb=20,quota=1){
+const ratio=users*hours/24, alerts=43200*a*ratio, power=12960*ratio, calls=alerts+power+86400, reads=alerts+power+225000;
+const excess=(v,free)=>Math.max(0,v-quota*free);
+const work=43200*44.4, limit=3*2592000, seconds=Math.min(limit,alerts*ms/1000)+Math.min(limit,power*ms/1000+43200*0.23);
+const parts=[excess(calls,2e6)*.4/1e6,excess(reads,1.5e6)*.6/1e6+excess(190000,600000)*1.8/1e6,excess(calls*log/1073741824,50)*.5,excess(ratio*mb/1000,10),excess(seconds+work*.167,180000)*.000024+excess((seconds+work)*.25,360000)*.0000025,excess((alerts*450+power*600)/1073741824,1)*.12,.2*(1-quota)];
+return {calls,parts,total:parts.reduce((x,y)=>x+y,0)}
+}
+function old(users,hours=24,a=2.4,ms=6,log=1100,mb=20,quota=1){
+const ratio=users*hours/24, alerts=43200*a*ratio, power=2880*ratio, calls=alerts+power, reads=alerts+power+86400;
+const excess=(v,free)=>Math.max(0,v-quota*free);
+const work=0, limit=3*2592000, seconds=Math.min(limit,alerts*ms/1000)+Math.min(2*2592000,power*ms/1000);
+const parts=[excess(calls,2e6)*.4/1e6,excess(reads,1.5e6)*.6/1e6+excess(190000,600000)*1.8/1e6,excess(calls*log/1073741824,50)*.5,0,excess(seconds+work*.167,180000)*.000024+excess((seconds+work)*.25,360000)*.0000025,excess((alerts*450+power*600)/1073741824,1)*.12,0];
+return {calls,parts,total:parts.reduce((x,y)=>x+y,0)}
+}
+const el=id=>document.getElementById(id), val=id=>{let o=el(id);return Math.max(+o.min||0,Math.min(+o.max||Infinity,+o.value||0))};
+const money=n=>'$'+n.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
+function scenario(a,b){el('old').value=a;el('new').value=b;render()}
+function render(){
+const row=(label,values)=>'<tr><td>'+label+'</td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const pair=u=>[old(u,val('hours'),val('old'),val('oms'),val('log'),0,val('quota')),costs(u,val('hours'),val('new'),val('nms'),val('log'),20,val('quota'))];
+const people=[100,1000,Math.round(val('custom'))],data=people.map(pair);
+el('results').innerHTML=row('Користувачів',people.map(x=>x.toLocaleString('uk-UA')))+row('Стара система',data.map(d=>money(d[0].total)))+row('Нова система',data.map(d=>money(d[1].total)))+row('Різниця',data.map(d=>money(d[1].total-d[0].total)));
+let chosen=data[2];
+el('detail').innerHTML=row('Користувачів · '+people[2],['Стара','Нова'])+row('Викликів, млн',chosen.map(d=>(d.calls/1e6).toFixed(2)))+['Виклики Cloud Run','Операції Firestore','Журнали','Realtime Database','Процесор і пам’ять','Передача даних','Планувальник'].map((s,i)=>row(s,chosen.map(d=>money(d.parts[i])))).join('')+row('Усього',chosen.map(d=>money(d.total)));
+}
+document.querySelectorAll('input,select').forEach(o=>o.oninput=render);render();
+</script></body></html>
