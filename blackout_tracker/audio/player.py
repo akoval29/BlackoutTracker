@@ -130,14 +130,30 @@ class AudioPlayer(QObject):
             notification_text = ' '.join(dict.fromkeys(
                 texts[str(Path(path).resolve())] for path in paths if texts.get(str(Path(path).resolve()))))
         automatic = with_intro and tag != self.PREVIEW_TAG
-        self._pending.extend(dict(path=path, tag=tag, guard=guard, pause=0 if has_intro and i == 0 else pause_ms,
+        items = [dict(path=path, tag=tag, guard=guard, pause=0 if has_intro and i == 0 else pause_ms,
                                   message_start=automatic and i == 0,
                                   skip_intro=automatic and has_intro and i == 0 and len(paths) > 1,
                                   message_end=automatic and i == len(paths)-1,
                                   notification_text=notification_text,
                                   cancel=on_cancel if i == len(paths)-1 else None,
                                   complete=on_complete if i == len(paths)-1 else None)
-                             for i, path in enumerate(paths))
+                             for i, path in enumerate(paths)]
+        if tag == 'air-alert' and items:
+            # Suspend a service announcement. Its guard is rechecked on resume.
+            if self._active and self._item['tag'] in ('network', 'air-data', 'schedule-data'):
+                self._timeout.stop()
+                self._pending.appendleft(self._item)
+                player, self._active, self._item = self._active, None, None
+                player.stop()
+                player.deleteLater()
+            alerts = [item for item in self._pending if item['tag'] == tag]
+            rest = [item for item in self._pending if item['tag'] != tag]
+            self._pending = deque([*alerts, *items, *rest])
+            if self._active is None:
+                self._advance_timer.stop()
+                self._advancing = False
+        else:
+            self._pending.extend(items)
         if self._active is None and not self._advancing:
             self._next()
 
@@ -165,7 +181,7 @@ class AudioPlayer(QObject):
             return
         # Decide at playback time so cancelled or invalid items never start a series.
         first = self._pending[0]
-        if first['message_start'] and self._last_message_end is not None:
+        if first['tag'] != 'air-alert' and first['message_start'] and self._last_message_end is not None:
             elapsed = time.monotonic() - self._last_message_end
             if elapsed <= self.SERIES_SECONDS:
                 remaining = self.MESSAGE_GAP_MS - elapsed * 1000

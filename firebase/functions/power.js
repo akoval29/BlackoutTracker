@@ -27,7 +27,7 @@ function compact(data) {
       queues: o.queues.map(q => ({id: q.id, todaySlots: q.todaySlots, tomorrowSlots: q.tomorrowSlots}))}))
   }))};
 }
-function handler(db, key, request = fetch, now = Date.now) {
+function handler(db, key, request = fetch, now = Date.now, onSnapshot = async () => {}) {
   const ref = db.doc('bt_power_cache/powerSnapshot');
   return async (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -60,6 +60,7 @@ function handler(db, key, request = fetch, now = Date.now) {
       const data = JSON.parse(state.payload);
       const meta = {fetchedAt: new Date(state.fetchedAt).toISOString(), syncedAt: data.syncedAt,
         stale: now() - state.fetchedAt > 900000};
+      if (!meta.stale) await onSnapshot(state.fetchedAt, data);
       if (!region) return res.json({...meta, regions: data.regions.map(r => ({
         id: r.id, name: r.name, defaultOperator: r.defaultOperator,
         operators: r.operators.map(o => ({key: o.key, name: o.name, queues: o.queues.map(q => q.id)}))
@@ -72,4 +73,15 @@ function handler(db, key, request = fetch, now = Date.now) {
     } catch (_) { return res.status(503).json({error: 'Schedule temporarily unavailable'}); }
   };
 }
-module.exports = {handler, compact};
+const rootIds = {kyiv:'31', 'kyiv-region':'14', vinnytsia:'4', lutsk:'8', dnipro:'9', zhytomyr:'10',
+  uzhhorod:'11', zaporizhzhia:'12', 'ivano-frankivsk':'13', kropyvnytskyi:'15', lviv:'27', mykolaiv:'17',
+  odesa:'18', poltava:'19', rivne:'5', sumy:'20', ternopil:'21', kharkiv:'22', khmelnytskyi:'3',
+  cherkasy:'24', chernivtsi:'26', chernihiv:'25'};
+function powerRegions(data) {
+  const states = ['on', 'off', 'first-half-off', 'second-half-off'];
+  const pack = slots => slots === null ? null : slots.map(s => states.indexOf(s)).join('');
+  return data.regions.map(r => [rootIds[r.id], [r.id, r.date, data.syncedAt,
+    r.operators.map(o => [o.key, o.emergency, o.queues.map(q =>
+      [q.id, pack(q.todaySlots), pack(q.tomorrowSlots)])])]]);
+}
+module.exports = {handler, compact, powerRegions};

@@ -4,7 +4,7 @@ import re
 from typing import NamedTuple
 from datetime import datetime
 from urllib.request import Request, urlopen
-from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES
+from blackout_tracker.core.refresh_policy import SCHEDULE_MAX_AGE_MINUTES
 from blackout_tracker.core.version import VERSION
 from blackout_tracker.power.regions import DEFAULT_REGION, REGIONS, groups_for
 
@@ -42,7 +42,7 @@ def is_schedule_fresh(schedule, now):
         return False
     age = (now - parse_timestamp(schedule['checked'])).total_seconds()
     source_fresh = schedule.get('provider') != 'ua-monitor' or -300 <= (now - parse_timestamp(schedule['updated'])).total_seconds() <= 21600
-    max_age = SCHEDULE_REFRESH_MINUTES * 60 if schedule.get('provider') == 'firebase-power' else 1800
+    max_age = SCHEDULE_MAX_AGE_MINUTES * 60 if schedule.get('provider') == 'firebase-power' else 1800
     return -300 <= age <= max_age and source_fresh
 
 

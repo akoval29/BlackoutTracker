@@ -1,7 +1,7 @@
 """Deduplication and dismissal of upcoming outage notifications."""
 from datetime import timedelta
 from blackout_tracker.power.schedule import is_schedule_fresh, get_schedule_state, parse_timestamp
-from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES, SCHEDULE_RESPONSE_GRACE_SECONDS
+from blackout_tracker.core.refresh_policy import SCHEDULE_MAX_AGE_MINUTES, SCHEDULE_RESPONSE_GRACE_SECONDS
 
 
 class AlertState:
@@ -90,7 +90,7 @@ class ScheduleSounds:
         # Keep the last confirmed boundary briefly, but never announce from expired data.
         if (not usable and self.previous and day and day['status'] in ('scheduled', 'no-outages')
                 and schedule.get('provider') == 'firebase-power' and not schedule['stale']):
-            overdue = (now - parse_timestamp(schedule['checked'])).total_seconds() - SCHEDULE_REFRESH_MINUTES * 60
+            overdue = (now - parse_timestamp(schedule['checked'])).total_seconds() - SCHEDULE_MAX_AGE_MINUTES * 60
             if 0 < overdue <= SCHEDULE_RESPONSE_GRACE_SECONDS:
                 self.confirm_by = now.timestamp() + SCHEDULE_RESPONSE_GRACE_SECONDS - overdue
                 return []

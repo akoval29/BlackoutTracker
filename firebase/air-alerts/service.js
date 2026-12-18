@@ -151,4 +151,4 @@ function createService({ db, token, fetchImpl = fetch, now = Date.now }) {
     return result(saved, now());
   };
 }
-module.exports = { createService, retryDelay };
+module.exports = { createService, retryDelay, FRESH_MS };

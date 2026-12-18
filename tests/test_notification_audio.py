@@ -24,6 +24,17 @@ class FakePlayer(QObject):
     def stop(self): self.playing = False
 
 class AudioTests(unittest.TestCase):
+    def test_alert_interrupts_service_and_resumes_it_before_other_notices(self):
+        player = self.make_player()
+        self.addCleanup(player.stop)
+        player.enqueue([Path('network.mp3')], tag='network')
+        first = player._active
+        player.enqueue([Path('data.mp3')], tag='air-data')
+        player.enqueue([Path('alert.mp3')], tag='air-alert')
+        self.assertFalse(first.playing)
+        self.assertEqual(player._item['tag'], 'air-alert')
+        self.assertEqual([i['tag'] for i in player._pending], ['network', 'air-data'])
+
     def test_notification_text_follows_playing_sequence_and_clears(self):
         player = AudioPlayer(player_factory=FakePlayer, output_factory=FakeOutput)
         try:
@@ -76,7 +87,7 @@ class AudioTests(unittest.TestCase):
 
     def test_all_registry_translations_exist_and_match_hashes(self):
         registry = load_registry()
-        self.assertEqual(len(registry['messages']), 37)
+        self.assertEqual(len(registry['messages']), 38)
         paths = []
         for ident, message in {**registry['messages'], **registry['fragments']}.items():
             self.assertEqual(set(message['translations']), {'ua', 'en', 'de'})
@@ -89,7 +100,7 @@ class AudioTests(unittest.TestCase):
                 path = message_paths(ident, lang, False)[0]
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), translation['sha256'])
                 paths.append(path)
-        self.assertEqual(len(set(paths)), 132)
+        self.assertEqual(len(set(paths)), 135)
         self.assertEqual(set(paths), set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
 
     def test_intro_and_language_aliases(self):

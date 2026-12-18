@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlencode
 from blackout_tracker.power.regions import default_operator
 
-ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTGetPowerSchedules'
+ENDPOINT = 'https://europe-west1-portfolio-8227c.cloudfunctions.net/BTGetPowerSchedules'
 
 
 def parse_power(data, region, group, operator):

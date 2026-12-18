@@ -1,14 +1,15 @@
 """Async scoped proxy client with gzip and freshness-aware ETag revalidation."""
 import json
+import random
 import time
 import zlib
 from PySide6.QtCore import QObject, Signal, QTimer, QUrl, QUrlQuery, Qt
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 from blackout_tracker.alerts.locations import LOCATIONS
-from blackout_tracker.alerts.state import timestamp
+from blackout_tracker.alerts.state import timestamp, FRESH_SECONDS
 from blackout_tracker.core.refresh_policy import ALERT_REFRESH_SECONDS, ALERT_MANUAL_COOLDOWN_SECONDS
 
-DEFAULT_ENDPOINT = 'https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTGetAirAlerts'
+DEFAULT_ENDPOINT = 'https://europe-west1-portfolio-8227c.cloudfunctions.net/BTGetAirAlerts'
 
 
 class AirAlertsClient(QObject):
@@ -31,24 +32,56 @@ class AirAlertsClient(QObject):
         self.timer = QTimer(self)
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.setInterval(ALERT_REFRESH_SECONDS * 1000)
-        self.timer.timeout.connect(self.refresh)
+        self.timer.timeout.connect(self.poll)
+        self.live_stamp = 0
+        self.regional = False
+        self.watchdog = QTimer(self)
+        self.watchdog.setSingleShot(True)
+        self.watchdog.timeout.connect(self.poll)
+
+    def accept_stream(self, payload, stamp):
+        if not self.regional or payload['locationUid'] != self.uid:
+            return False
+        if self.cached and timestamp(self.cached['fetchedAt']) > stamp / 1000:
+            return False
+        self.cached, self.etag = payload, None
+        self.live_stamp = stamp
+        self.attempt_completed = True
+        # The grace period delays only fallback requests, never alert expiry.
+        age = time.time() - stamp / 1000
+        self.watchdog.start(max(1, int((FRESH_SECONDS + 6 - age) * 1000)) + random.randrange(3000))
+        self.received.emit(payload)
+        return True
+
+    def poll(self):
+        if self.regional and self.watchdog.isActive():
+            return
+        # The stream can suppress redundant polls, never extend snapshot validity.
+        if self.cached and self.live_stamp and self.cached.get('stale') is False:
+            fetched = timestamp(self.cached['fetchedAt'])
+            if round(fetched * 1000) == self.live_stamp and 0 <= time.time() - fetched < FRESH_SECONDS:
+                return
+        self.refresh()
 
     def start(self):
         if self.endpoint:
             self.timer.start()
-            self.refresh()
+            if not self.regional:
+                self.refresh()
 
     def select(self, uid):
         uid = uid if isinstance(uid, str) and uid in LOCATIONS else None
         if uid == self.uid:
             return
         self.uid = uid
+        self.watchdog.stop()
+        self.live_stamp = 0
         self.attempt_completed = False
         self.cached = self.etag = None
         self.received.emit(None)
         if self.reply is not None:
             self.reply.abort()
-        if self.timer.isActive():
+        if self.timer.isActive() and not self.regional:
             self.refresh()
 
     def refresh(self):
@@ -56,6 +89,12 @@ class AirAlertsClient(QObject):
 
     def refresh_manually(self):
         self._refresh(manual=True)
+
+    def refresh_after_recovery(self):
+        # A reconnect supersedes ordinary polling, never a server Retry-After.
+        if self.reply is None:
+            self.next_request_at = 0
+            self.refresh()
 
     def _refresh(self, manual):
         deadline = self.next_manual_request_at if manual else self.next_request_at
@@ -79,6 +118,7 @@ class AirAlertsClient(QObject):
                              QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
         request.setTransferTimeout(35000)
         self.request_uid = self.uid
+        self.request_live_stamp = self.live_stamp
         if manual:
             self.next_manual_request_at = time.monotonic() + ALERT_MANUAL_COOLDOWN_SECONDS
         self.next_request_at = time.monotonic() + ALERT_REFRESH_SECONDS
@@ -93,6 +133,8 @@ class AirAlertsClient(QObject):
         payload = None
         try:
             if self.request_uid != self.uid:
+                return
+            if self.live_stamp and self.live_stamp != getattr(self, 'request_live_stamp', 0):
                 return
             status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
             if status in (429, 503):
@@ -126,12 +168,13 @@ class AirAlertsClient(QObject):
             self.cached = self.etag = None
         finally:
             reply.deleteLater()
-            if self.request_uid != self.uid and self.timer.isActive():
+            if self.request_uid != self.uid and self.timer.isActive() and not self.regional:
                 self.refresh()
         self.attempt_completed = True
         self.received.emit(payload)
 
     def stop(self):
+        self.watchdog.stop()
         self.timer.stop()
         if self.reply:
             self.reply.abort()

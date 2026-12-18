@@ -1,0 +1,18 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "bt": {
+      "v1": {
+        ".read": true
+      },
+      "v2": {
+        "regions": {
+          "$region": {
+            ".read": "$region.matches(/^r[0-9]+$/)"
+          }
+        }
+      }
+    }
+  }
+}

@@ -16,7 +16,8 @@ class RefreshControlsTests(unittest.TestCase):
     def test_schedule_cooldown_survives_failure_and_blocks_all_entry_points(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
-            save_json_atomic(folder / 'settings.json', dict(auto_schedule_updates=False, auto_alert_updates=False))
+            save_json_atomic(folder / 'settings.json', dict(auto_schedule_updates=False, auto_alert_updates=False,
+                                                           network_monitor_enabled=False))
             with patch('blackout_tracker.controllers.schedule_controller.ScheduleFetchWorker') as worker_type, \
                     patch('blackout_tracker.ui.main_window.time.monotonic', return_value=100) as clock:
                 window = MainWindow(folder, '6.1')
@@ -134,8 +135,8 @@ class RefreshControlsTests(unittest.TestCase):
             panel.auto_schedule_updates.setChecked(False)
             panel.load(normalize_settings(panel.values()))
             self.assertFalse(panel.auto_schedule_updates.isChecked())
-            self.assertEqual(panel.values()['refresh_minutes'], 15)
-            self.assertIn('15 хв', panel.schedule_frequency.text())
+            self.assertEqual(panel.values()['refresh_minutes'], 10)
+            self.assertIn('10 хв', panel.schedule_frequency.text())
             self.assertIn('15 с', panel.alert_frequency.text())
             panel.set_last_update('schedule', '2026-12-04T12:34:56Z')
             self.assertIn('04.12.2026 14:34:56', panel.schedule_last_update.text())
@@ -156,7 +157,7 @@ class RefreshControlsTests(unittest.TestCase):
                 refresh.reset_mock()
                 window.settings_panel.auto_schedule_updates.setChecked(True)
                 self.assertTrue(window.poll_timer.isActive())
-                self.assertEqual(window.poll_timer.interval(), 900000)
+                self.assertEqual(window.poll_timer.interval(), 600000)
                 refresh.assert_called_once()
                 window.settings_panel.auto_schedule_updates.setChecked(False)
                 self.assertFalse(window.poll_timer.isActive())

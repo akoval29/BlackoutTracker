@@ -115,7 +115,8 @@ def main():
     except OSError as exc:
         autostart_error = f'Не вдалося оновити шлях автозапуску: {exc}'
     from blackout_tracker.ui.main_window import MainWindow
-    window = MainWindow(folder, group)
+    window = MainWindow(folder, group, realtime=True)
+    app.aboutToQuit.connect(window.live_updates.stop)
     activation_server.set_handler(window.reveal_compact)
     from blackout_tracker.controllers.update_controller import UpdateController
     window.updates = UpdateController(window)

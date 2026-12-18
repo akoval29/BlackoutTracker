@@ -1,27 +1,10 @@
 # Air alerts client
 
-The desktop client uses `https://europe-west1-niderlands-3bd21.cloudfunctions.net/BTGetAirAlerts`.
+The desktop uses `https://europe-west1-portfolio-8227c.cloudfunctions.net/BTGetAirAlerts`.
+The Portfolio and legacy Niderlands functions share the Niderlands Firestore
+cache `bt_air_alerts_cache/current`. See [Firebase layout](firebase-layout.md)
+for the scheduled worker, deployment and realtime notification flow.
 
-The deployed handler source is preserved in `firebase/air-alerts`. Its shared
-Firestore cache is `bt_air_alerts_cache/current` in `niderlands-3bd21`. It was
-recovered from the deployed source; the handler logic is unchanged, with an explicit
-Niderlands Firestore app and the dedicated BT runtime service account. The old
-`blackout-alerts-cache/current` document is retained as a rollback copy and is
-not used by the current handler. Since version 1.6.0, the desktop uses
-`BTGetAirAlerts`. The old `getAirAlerts` URL remains available for older builds.
-Both handlers share the same Firestore cache and lease, so client versions do not
-create separate upstream polling loops.
-
-Deploy the new alert function independently; do not delete the old one:
-
-```powershell
-gcloud functions deploy BTGetAirAlerts --gen2 --region=europe-west1 --project=niderlands-3bd21 --runtime=nodejs22 --entry-point=BTGetAirAlerts --source=firebase/air-alerts --service-account=bt-backend@niderlands-3bd21.iam.gserviceaccount.com --trigger-http --allow-unauthenticated --set-secrets=ALERTS_IN_UA_TOKEN=ALERTS_IN_UA_TOKEN:latest --memory=256MiB --cpu=1 --timeout=30s --max-instances=3 --concurrency=40 --quiet
-```
-
-`tools/migrate_bt_caches.py` previews the four BT collection copies from Portfolio into Niderlands; `--execute` copies
-missing reports and verifies their fields. Cache documents may be refreshed only
-from a newer successful snapshot with an update-time precondition; originals are retained.
-Other collections in both shared projects are outside this migration.
 `BT_AIR_ALERTS_URL` optionally overrides this URL (empty disables the connection).
 Automatic polling is on by default and can be disabled independently in Updates;
 the manual refresh button remains available. The selected UID is sent as `?uid=...`.
@@ -61,13 +44,13 @@ Source: https://devs.alerts.in.ua/
   upstream calls per refresh, at least 30 seconds apart between refreshes
   (approximately four upstream requests/minute under continuous demand).
 - Backend already backs off on errors and honors Retry-After, with a longer
-  pause for 401/403. Desktop polls our proxy every 15 seconds, never the provider.
+  pause for 401/403. Desktop receives regional data directly via SSE and checks every 15 seconds whether HTTPS fallback is due. See [Firebase layout](firebase-layout.md).
 - If-Modified-Since/Last-Modified is a supported optimization, not currently
   implemented by the backend. Review daily traffic before deployment.
 - API is not for critical infrastructure; source updates may be delayed.
   Unknown/stale data must never imply safety or all-clear.
 
-The alert handler is deployed independently as `BTGetAirAlerts`, alongside legacy `getAirAlerts` in niderlands-3bd21.
+The alert handler is deployed independently as `BTGetAirAlerts`, alongside `getAirAlerts` in portfolio-8227c.
 The provider token is bound through Secret Manager `ALERTS_IN_UA_TOKEN`;
 the local token file is never bundled with the executable.
 

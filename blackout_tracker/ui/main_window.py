@@ -37,6 +37,7 @@ from blackout_tracker.core.refresh_policy import SCHEDULE_REFRESH_MINUTES
 from blackout_tracker.ui.components.activity import Spinner
 from blackout_tracker.ui.window_layout import WindowLayoutMixin
 from blackout_tracker.controllers.network_status import NetworkStatusMixin
+from blackout_tracker.controllers.connectivity import ConnectivityCoordinator
 from blackout_tracker.controllers.schedule_controller import ScheduleController
 from blackout_tracker.controllers.alerts_controller import AlertsController
 from blackout_tracker.controllers.overlay_controller import OverlayController
@@ -44,7 +45,7 @@ from blackout_tracker.controllers.settings_controller import SettingsController
 
 
 class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, AlertsController, OverlayController, SettingsController, QMainWindow):
-    def __init__(self, folder, group):
+    def __init__(self, folder, group, *, realtime=False):
         super().__init__()
         self.folder, self.group = folder, group
         self.preferences = load_settings(folder / 'settings.json', group)
@@ -74,6 +75,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.schedule_next_request_at = 0
         self.offline = False
         self.quitting = False
+        self.live_updates = None
         self.hiding_to_tray = False
         self.setWindowTitle('BlackoutTracker')
         self.setWindowIcon(load_app_icon())
@@ -125,6 +127,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.drawer_pages.addWidget(self.settings_scroll)
         self.drawer_pages.addWidget(self.journal_panel)
         self.network_monitor = NetworkMonitor(self)
+        self.destroyed.connect(self.network_monitor.stop)
         self.network_monitor.interval_seconds = self.preferences.get('network_check_seconds', 60)
         self.network_monitor.set_enabled(self.preferences.get('network_monitor_enabled', True))
         self.settings_panel.saved.connect(self.apply_settings)
@@ -292,6 +295,7 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.air_data_sounds = AirDataSounds()
         self.air_payload = None
         self.air_client = AirAlertsClient(os.environ.get('BT_AIR_ALERTS_URL', DEFAULT_ENDPOINT), self)
+        self.connectivity = ConnectivityCoordinator(self)
         self.air_client.started.connect(self.settings_panel.alert_update_button.begin)
         for button in (self.refresh_button, self.settings_panel.alert_update_button):
             button.spinner.changed.connect(self.update_activity)
@@ -304,6 +308,9 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.update_air_alerts()
         self.settings_panel.alert_update_button.clicked.connect(self.air_client.refresh_manually)
         self.settings_panel.alert_update_button.clicked.connect(self.update_refresh_controls)
+        if realtime:
+            from blackout_tracker.services.realtime import LiveUpdates
+            self.live_updates = LiveUpdates(self)
         if self.preferences.get('auto_alert_updates', True):
             self.air_client.start()
         self.tick()
@@ -316,7 +323,8 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         QApplication.instance().installEventFilter(self)
         QApplication.instance().aboutToQuit.connect(self.network_monitor.stop)
         self.network_monitor.start()
-        QTimer.singleShot(0, self, self.refresh_automatically)
+        if not self.live_updates or 'p' not in self.live_updates.enabled:
+            QTimer.singleShot(0, self, self.refresh_automatically)
 
 
     def show_app_update(self, version=None, *, busy=False, message=None):
@@ -673,6 +681,8 @@ class MainWindow(WindowLayoutMixin, NetworkStatusMixin, ScheduleController, Aler
         self.settings_panel.flush_slider_save()
         self.tray.hide()
         self.quitting = True
+        if self.live_updates:
+            self.live_updates.stop()
         self.tick_timer.stop()
         self.air_timer.stop()
         self.air_client.stop()

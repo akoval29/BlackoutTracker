@@ -3,6 +3,8 @@ from blackout_tracker.alerts.audio import THREAT_LABELS
 
 
 MESSAGE_TOASTS = {
+    'power.schedule_data_resumed': ('schedule_data_resumed', 'Оновлення графіка відновлено',
+                                    'Знову отримуємо актуальний графік відключень.'),
     'power.schedule_fetch_failed': ('schedule_data_lost', 'Не вдалося оновити графік відключень',
                                     'Час відключення й відновлення світла може бути неточним.'),
     'power.scheduled_outage_start': ('outage_start', 'За графіком починається відключення',

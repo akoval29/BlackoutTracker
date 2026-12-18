@@ -12,7 +12,7 @@ AIR_VARIANTS = {
 AIR_WIDGET_STYLES = {variant: base for base, variant in AIR_VARIANTS.items()}
 from blackout_tracker.power.regions import DEFAULT_REGION, REGIONS, valid_group, region_for_location, location_for_region, default_operator, operators_for
 
-DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': 15, 'notify_5_minutes': True, 'notify_10_minutes': True, 'audio_language': 'ua', 'check_updates': True}
+DEFAULTS = {'region': DEFAULT_REGION, 'group': '6.1', 'overlay_topmost': True, 'overlay_position': 'bottom', 'overlay_enabled': True, 'refresh_minutes': SCHEDULE_REFRESH_MINUTES, 'notify_5_minutes': True, 'notify_10_minutes': True, 'audio_language': 'ua', 'check_updates': True}
 
 SOUND_MESSAGES = {
     'notify_air_raid': 'alert.air_raid',
@@ -22,6 +22,7 @@ SOUND_MESSAGES = {
     'notify_outage_end': 'power.scheduled_outage_end',
     'notify_schedule_changed': 'power.schedule_changed',
     'notify_schedule_unavailable': 'power.schedule_unavailable',
+    'notify_schedule_data_resumed': 'power.schedule_data_resumed',
     'notify_update_available': 'app.update_available',
     'notify_alert_data_unavailable': 'data.alerts_unavailable',
     'notify_alert_data_outdated': 'data.alerts_outdated',
@@ -38,6 +39,7 @@ DEFAULTS['notify_schedule_unavailable'] = False
 TOAST_TYPES = {'schedule': 'Зміни графіка', 'emergency': 'Екстрені відключення',
                'air_raid': 'Повітряна тривога', 'all_clear': 'Відбій тривоги',
                'schedule_data_lost': 'Графік не оновлюється',
+               'schedule_data_resumed': 'Оновлення графіка відновлено',
                'network': 'Інтернет-з’єднання',
                'outage_5': 'За 5 хвилин до відключення',
                'outage_start': 'Початок відключення за графіком',

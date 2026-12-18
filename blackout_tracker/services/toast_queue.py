@@ -65,7 +65,14 @@ class EventToast(QObject):
         self.relayout()
 
     def enqueue(self, events):
-        self.pending.extend(event for event in events if self.allowed(event))
+        urgent = []
+        for event in events:
+            if self.allowed(event):
+                if self.event_kind(event) in ('air_raid', 'alert_level', 'alert_threats'):
+                    urgent.append(event)
+                else:
+                    self.pending.append(event)
+        self.pending.extendleft(reversed(urgent))
         self.fill_slots()
 
     def fill_slots(self):

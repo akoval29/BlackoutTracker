@@ -34,6 +34,11 @@ class SettingsController:
         if updated['overlay_topmost'] != self.preferences['overlay_topmost']:
             self.overlay.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, updated['overlay_topmost'])
         self.preferences = updated
+        if group_changed or not updated.get('auto_schedule_updates', True):
+            self.connectivity.reset('schedule')
+        if (updated.get('alert_location_uid') != previous_preferences.get('alert_location_uid')
+                or not updated.get('auto_alert_updates', True)):
+            self.connectivity.reset('alerts')
         self.overlay.set_opacity_percent(updated.get('overlay_opacity', 100))
         self.audio_player.set_volume_percent(updated.get('audio_volume', 100))
         self.audio_player.intro_id = updated.get('audio_intro', 'pop')
@@ -41,13 +46,9 @@ class SettingsController:
         self.event_toast.configure(updated)
         if not updated.get('auto_alert_updates', True):
             self.air_client.timer.stop()
+            self.air_client.watchdog.stop()
         self.air_client.select(updated.get('alert_location_uid'))
         self.update_air_alerts()
-        if updated.get('auto_alert_updates', True):
-            if not self.air_client.timer.isActive():
-                self.air_client.start()
-        else:
-            self.air_client.timer.stop()
         if updated['audio_language'] == 'none':
             self.audio_player.stop()
         confirmation = mode_message(previous_preferences, updated)
@@ -69,5 +70,10 @@ class SettingsController:
             self.warning.clear()
             self.load_cache()
         self.tick()
+        if self.live_updates:
+            self.live_updates.configure()
+        if updated.get('auto_alert_updates', True) and not self.air_client.timer.isActive():
+            self.air_client.start()
         if group_changed or (updated.get('auto_schedule_updates', True) and not previous_preferences.get('auto_schedule_updates', True)):
-            self.refresh_automatically()
+            if not self.live_updates or 'p' not in self.live_updates.enabled:
+                self.refresh_automatically()

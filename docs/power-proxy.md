@@ -1,12 +1,8 @@
 # Power proxy
 
-`BTGetPowerSchedules` (Node 22, europe-west1, project `niderlands-3bd21`)
-uses `BT_LAPKA_API_KEY` from Secret Manager. Never package the local secret file.
-The function is deployed with:
-
-```powershell
-firebase deploy --only functions:blackout-reports:BTGetPowerSchedules --project niderlands-3bd21
-```
+Portfolio runs BTGetPowerSchedules in europe-west1 using BT_LAPKA_API_KEY
+from Secret Manager. See [Firebase layout](firebase-layout.md) for deployment,
+scheduling and realtime delivery.
 
 GET without parameters returns the region/operator/queue catalogue. GET with
 `region`, `operator` and `queue` returns one queue, today/tomorrow slots,
@@ -23,7 +19,7 @@ the backoff, retain last good data, and do not expose upstream errors/credential
 Cold concurrent requests can receive 503 until the initial snapshot is ready.
 Data is stale after 15 minutes without successful fetch; dates and slot completeness
 are checked separately. `syncedAt` reflects content changes, not operator verification.
-The desktop requests every 15 minutes when automatic updates are enabled.
+The regional stream delivers packed schedules directly. The desktop falls back to a scoped request after seven minutes without verification and checks every ten minutes during failure.
 
 The offline `assets/power-regions.json` contains the verified operator/queue
 catalogue and explicit mappings to alert hierarchy roots. Descendants inherit

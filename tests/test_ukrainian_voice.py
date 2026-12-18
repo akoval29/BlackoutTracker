@@ -45,8 +45,8 @@ class UkrainianVoiceTests(unittest.TestCase):
         states = ['checking', 'online', 'limited', 'offline', 'disconnected',
                   'checking', 'limited', 'online', 'online', 'offline', 'disabled', 'online']
         self.assertEqual([monitor.evaluate(s) for s in states],
-                         [None, None, None, None, 'network.connection_lost', None, None,
-                          'network.connection_restored', None, None, None, None])
+                         [None, None, None, 'network.connection_lost', None, None, None,
+                          'network.connection_restored', None, 'network.connection_lost', None, None])
 
     def test_network_audio_is_available_in_all_languages(self):
         for lang in ('ua', 'en', 'de'):

@@ -1,3 +1,4 @@
 {
-  "functions": [{"source": "firebase/functions", "codebase": "blackout-reports", "runtime": "nodejs22", "ignore": ["node_modules", "*.log", "*.test.js"]}]
+  "functions": [{"source": "firebase/functions", "codebase": "blackout-reports", "runtime": "nodejs22", "ignore": ["node_modules", "*.log", "*.test.js"]}],
+  "database": {"instance": "portfolio-8227c-default-rtdb", "rules": "firebase/bt-database.rules.json"}
 }

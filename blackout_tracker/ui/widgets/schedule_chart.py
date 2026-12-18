@@ -130,11 +130,10 @@ class ScheduleIntervalBlock(QLabel):
         self.setAccessibleName(description)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setMinimumHeight(36)
-        self.setMinimumWidth(54)
         hover_background = QColor(background).lighter(125).name()
         self.setStyleSheet(
             f'QLabel {{ background: {background}; color: {foreground}; border: 1px solid transparent; '
-            'border-radius: 4px; font-size: 14px; font-weight: 600; }'
+            'border-radius: 4px; padding: 0 1px; font-size: 14px; font-weight: 600; }'
             f'QLabel:hover {{ background: {hover_background}; border-color: {foreground}; }}')
 
     def paintEvent(self, event):

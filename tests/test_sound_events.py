@@ -106,7 +106,7 @@ class SoundEventsTests(unittest.TestCase):
             unused = {p for lang in ('ua', 'en', 'de')
                       for p in message_paths('v2.alert.partial_region', lang, False)}
             self.assertEqual(covered | unused, set(AUDIO_DIRECTORY.resolve().glob('*/*.mp3')))
-            self.assertEqual(len(covered), 129)
+            self.assertEqual(len(covered), 132)
             panel.audio_language_buttons['none'].click()
             self.assertTrue(all(not button.isEnabled() for button in panel.scenario_previews.values()))
         finally:

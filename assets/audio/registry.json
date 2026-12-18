@@ -970,6 +970,42 @@
           "channels": 1
         }
       }
+    },
+    "power.schedule_data_resumed": {
+      "category": "power",
+      "introId": "common.attention",
+      "translations": {
+        "ua": {
+          "text": "Отримання даних про графік відключень електрики відновлено.",
+          "path": "ua/power_schedule_data_resumed.mp3",
+          "durationSeconds": 3.779,
+          "bytes": 77367,
+          "sha256": "ac84bcf5c6e83f61850671543bbbd6e1cf16daee9a894e80774bfb596f8a3c63",
+          "codec": "mp3",
+          "sampleRate": 22050,
+          "channels": 1
+        },
+        "en": {
+          "text": "The power outage schedule restored.",
+          "path": "en/power_schedule_data_resumed.mp3",
+          "durationSeconds": 2.328,
+          "bytes": 48045,
+          "sha256": "593ae0ce13a14902fc0f273e91755677356305d5725ac35198f2b5d3cd8675bc",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        },
+        "de": {
+          "text": "Der Zeitplan für Stromabschaltungen wurde wiederhergestellt.",
+          "path": "de/power_schedule_data_resumed.mp3",
+          "durationSeconds": 4.675,
+          "bytes": 95085,
+          "sha256": "aad607b2921eb6c4c705071f0c6ba0cde157fbfb7f1181a1056589aca1bdc83e",
+          "codec": "mp3",
+          "sampleRate": 24000,
+          "channels": 1
+        }
+      }
     }
   },
   "fileExtension": "mp3",

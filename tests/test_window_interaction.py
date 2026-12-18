@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.core.settings import load_settings
@@ -27,7 +27,7 @@ class WindowInteractionTests(unittest.TestCase):
         for value in (110, 115, 120):
             panel.widget_scale.setValue(value)
         self.assertEqual(saves, [])
-        QTest.qWait(330)
+        self.assertTrue(QSignalSpy(panel.saved).wait(1000))
         self.assertEqual([s['overlay_scale'] for s in saves], [120])
         panel.widget_scale.setValue(125)
         panel.flush_slider_save()

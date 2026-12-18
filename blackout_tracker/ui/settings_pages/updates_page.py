@@ -87,12 +87,12 @@ def build_updates_page(self):
 
     body = card(0, 'Графіки відключень', 'Автооновлення', self.auto_schedule_updates)
     action(body, self.schedule_last_update, self.refresh_button)
-    self.schedule_frequency = detail(f'Кожні {SCHEDULE_REFRESH_MINUTES} хв · Планові графіки та екстрені відключення. Час за Києвом.')
+    self.schedule_frequency = detail(f'У реальному часі. Без потоку — кожні {SCHEDULE_REFRESH_MINUTES} хв. Час за Києвом.')
     body.addWidget(self.schedule_frequency)
 
     body = card(1, 'Повітряні тривоги', 'Автооновлення', self.auto_alert_updates)
     action(body, self.alert_last_update, self.alert_update_button)
-    self.alert_frequency = detail(f'Кожні {ALERT_REFRESH_SECONDS} с · Alerts.in.ua. Можливі затримки даних. Час за Києвом.')
+    self.alert_frequency = detail(f'У реальному часі. Без потоку — кожні {ALERT_REFRESH_SECONDS} с. Дані Alerts.in.ua можуть надходити із затримкою.')
     body.addWidget(self.alert_frequency)
 
     body = card(2, 'Оновлення програми', 'Автоперевірка', self.auto_updates)

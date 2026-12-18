@@ -1,9 +1,7 @@
 """Main window alerts actions and state transitions."""
-from blackout_tracker.services.text_notifications import message_toast
 from blackout_tracker.alerts.state import display_state
 from blackout_tracker.alerts.locations import LOCATIONS
 from datetime import datetime
-from blackout_tracker.core.settings import SOUND_MESSAGES
 from blackout_tracker.power.schedule import KYIV_TIMEZONE
 
 
@@ -70,19 +68,11 @@ class AlertsController:
             title = 'Відбій повітряної тривоги' if state['event'] == 'all_clear' else state['text']
             self.event_toast.enqueue([{'toast_kind': state['event'], 'title': title, 'description': location + '\n' + text}])
         self.air_audio.update(state, self.preferences.get('alert_location_uid'), self.preferences)
-        from blackout_tracker.audio.player import message_paths, fragment_pause_ms
         monitor = self.air_data_sounds
         before = (monitor.uid, monitor.mode)
         message = monitor.evaluate(state, self.preferences.get('alert_location_uid'), self.preferences.get('auto_alert_updates', True))
-        if message:
-            self.event_toast.enqueue(message_toast(message, location))
-        scope = (monitor.uid, monitor.mode)
-        if scope != before:
+        if (monitor.uid, monitor.mode) != before:
             self.audio_player.cancel_tag('air-data')
-        key = next((k for k, v in SOUND_MESSAGES.items() if v == message), None)
-        if message and self.preferences.get(key, False) and self.preferences['audio_language'] != 'none':
-            language = self.preferences['audio_language']
-            self.audio_player.enqueue(message_paths(message, language, enabled_fragments=self.preferences.get('audio_fragments')),
-                                      tag='air-data', pause_ms=fragment_pause_ms(), with_intro=True, language=language,
-                                      guard=lambda: (monitor.uid, monitor.mode) == scope and self.preferences.get(key, False)
-                                      and self.preferences['audio_language'] == language)
+        if message or (from_server and self.air_client.attempt_completed):
+            success = state['status'] in ('active', 'clear', 'partial')
+            self.connectivity.result('alerts', success, message)

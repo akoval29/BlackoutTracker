@@ -47,6 +47,9 @@ class ScheduleController:
     def evaluate_schedule_notifications(self, now):
         if self.schedule_checked:
             for message in self.schedule_sounds.evaluate(self.schedule, now):
+                if message == 'power.schedule_unavailable':
+                    self.connectivity.result('schedule', False, message)
+                    continue
                 self.play_notification(message)
                 self.event_toast.enqueue(message_toast(message, f'Черга {self.group}'))
             _, threshold = self.text_outage_alerts.evaluate(
@@ -62,6 +65,8 @@ class ScheduleController:
         return visible
 
     def refresh_automatically(self):
+        if self.live_updates and self.live_updates.power_current():
+            return
         if self.preferences.get('auto_schedule_updates', True):
             self.refresh(automatic=True)
 
@@ -97,8 +102,9 @@ class ScheduleController:
         self.settings_panel.set_last_update('schedule', schedule.get('checked'))
         self.schedule_checked = True
         self.schedule_result = True
+        self.connectivity.result('schedule', True)
         if any(event['title'] == 'Змінено графік' for event in events):
-            self.play_notification('power.schedule_changed')
+            self.connectivity.notify_schedule_change()
         warning = schedule.get('warning', '')
         # The timer and chart already carry the emergency notice.
         if warning in ('Екстрені відключення: план може не діяти.',
@@ -115,12 +121,10 @@ class ScheduleController:
     def failed(self, message):
         if self.schedule_worker is not None and (self.schedule_worker.region, self.schedule_worker.group, self.schedule_worker.operator) != (self.region, self.group, self.preferences.get('operator')):
             return
-        first_failure = not (self.schedule_checked and self.offline)
         self.offline = True
         self.schedule_checked = True
         self.schedule_result = False
-        if first_failure and self.region and self.group and self.preferences.get('auto_schedule_updates', True):
-            self.event_toast.enqueue(message_toast('power.schedule_fetch_failed', f'Черга {self.group}'))
+        self.connectivity.result('schedule', False, 'power.schedule_fetch_failed')
         retry = (f'Повторимо через {SCHEDULE_REFRESH_MINUTES} хв.' if self.preferences.get('auto_schedule_updates', True)
                  else 'Автооновлення вимкнено. Спробуйте оновити вручну.')
         self.warning.setText('Не вдалося оновити графік. Показано збережену копію.' if self.schedule
@@ -138,3 +142,5 @@ class ScheduleController:
             self.quit_app()
         elif old_selection != (self.region, self.group, self.preferences.get('operator')):
             self.refresh_automatically()
+        elif self.live_updates:
+            self.live_updates.consume()

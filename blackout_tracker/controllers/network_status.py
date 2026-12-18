@@ -39,6 +39,8 @@ class NetworkStatusMixin:
         self.network_panel.error.hide()
         self.preferences = updated
         self.network_monitor.set_enabled(enabled)
+        if not enabled:
+            self.connectivity.network_result()
 
     def set_network_schedule(self, seconds):
         updated = dict(self.preferences, network_check_seconds=seconds)
@@ -57,14 +59,6 @@ class NetworkStatusMixin:
         if not hasattr(self, '_network_sounds'):
             self._network_sounds = NetworkSounds()
         message = self._network_sounds.evaluate(self.network_monitor.state)
-        if self.network_monitor.state == 'offline' and not self._network_sounds.offline:
-            if not getattr(self, '_network_unverified', False):
-                self._network_unverified = True
-                self.event_toast.enqueue([{'toast_kind': 'network',
-                    'title': 'Не вдалося перевірити доступ до інтернету',
-                    'description': 'Google і Cloudflare не відповіли. Причина невідома.'}])
-        elif self.network_monitor.state in ('online', 'disconnected', 'disabled'):
-            self._network_unverified = False
         if message:
             entry = load_registry()['messages'][message]
             self.event_toast.enqueue([{'toast_kind': 'network',

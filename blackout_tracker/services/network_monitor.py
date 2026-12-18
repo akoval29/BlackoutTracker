@@ -10,30 +10,35 @@ from PySide6.QtNetwork import QHostInfo, QNetworkAccessManager, QNetworkInterfac
 from blackout_tracker.power.schedule import KYIV_TIMEZONE
 
 
+LOSS_THRESHOLD = 3
+RETRY_SECONDS = 5
+RECOVERY_SECONDS = 10
+
 STATES = {
     'idle': ('Інтернет', '#9fb5d0', 'З’єднання ще не перевірено'),
     'disabled': ('Інтернет', '#9fb5d0', 'Моніторинг інтернету вимкнено'),
     'checking': ('Перевірка', '#9fb5d0', 'Перевіряємо з’єднання'),
     'online': ('Інтернет', '#86e9cf', 'Інтернет доступний'),
     'limited': ('Обмежено', '#ffbd78', 'Не всі перевірки з’єднання пройшли успішно'),
-    'offline': ('Немає відповіді', '#ffbd78', 'Не вдалося перевірити доступ до інтернету'),
+    'offline': ('Немає інтернету', '#ff9b9b', 'Інтернет недоступний. Google і Cloudflare не відповіли тричі поспіль'),
     'disconnected': ('Немає мережі', '#ff9b9b', 'Немає активного мережевого підключення'),
 }
 
 
 def classify(results, failures):
-    """One failed cycle is inconclusive; ICMP never determines internet status."""
+    """Require consecutive failures of both HTTPS probes. Ignore ICMP."""
     good = sum(results.get(key, {}).get('status') == 'ok' for key in ('cloudflare', 'google'))
     if good == 2 and results.get('dns', {}).get('status') == 'ok':
         return 'online'
     reachable = any(results.get(key, {}).get('status') == 'warn' for key in ('cloudflare', 'google'))
-    if good or reachable or failures < 2:
+    if good or reachable or failures < LOSS_THRESHOLD:
         return 'limited'
     return 'disconnected' if results.get('adapter', {}).get('status') == 'fail' else 'offline'
 
 
 class NetworkMonitor(QObject):
     changed = Signal()
+    completed = Signal()
     connectivity_lost = Signal()
 
     def __init__(self, parent=None):
@@ -46,13 +51,16 @@ class NetworkMonitor(QObject):
         self.enabled = True
         self.interval_seconds = 60
         self.failures = 0
+        self.outage = False
         self.generation = 0
         self.replies = []
         self.processes = []
         self.lookup = None
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
-        self.timer.timeout.connect(self.refresh)
+        self.timer.timeout.connect(self.periodic)
+        self.live_seen = float('-inf')
+        self.last_probe = float('-inf')
         self.deadline = QTimer(self)
         self.deadline.setSingleShot(True)
         self.deadline.timeout.connect(self.finish)
@@ -61,8 +69,19 @@ class NetworkMonitor(QObject):
         if self.enabled:
             self.timer.start(1500)
 
+    def periodic(self):
+        now = time.monotonic()
+        if (self.state == 'online' and now - self.live_seen < 40
+                and now - self.last_probe < min(300, self.interval_seconds * 5) - 1):
+            self.timer.start(self.interval_seconds * 1000)
+            return
+        self.refresh()
+
     def configure_schedule(self, seconds):
         self.interval_seconds = seconds
+        if (self.failures or self.outage) and self.timer.isActive():
+            self.changed.emit()
+            return
         self.timer.stop()
         if self.enabled and not self.busy and self.checked is None:
             self.state = 'checking'
@@ -76,6 +95,7 @@ class NetworkMonitor(QObject):
         self.enabled = enabled
         self.stop()
         self.failures = 0
+        self.outage = False
         self.results = {}
         self.checked = None
         self.state = 'checking' if enabled else 'disabled'
@@ -144,6 +164,8 @@ class NetworkMonitor(QObject):
         started = time.monotonic()
 
         def done():
+            if not isValid(self) or not isValid(reply):
+                return
             code = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
             body = bytes(reply.read(4096))
             ok = reply.error() == QNetworkReply.NetworkError.NoError and (
@@ -231,9 +253,20 @@ class NetworkMonitor(QObject):
         if router_timeout or self.state in ('offline', 'disconnected'):
             self.connectivity_lost.emit()
         self.checked = datetime.now(KYIV_TIMEZONE)
+        self.last_probe = time.monotonic()
         if self.enabled:
-            self.timer.start(self.interval_seconds * 1000)
+            if self.state in ('offline', 'disconnected'):
+                self.outage = True
+            elif self.state == 'online':
+                self.outage = False
+            delay = self.interval_seconds
+            if self.outage:
+                delay = min(delay, RECOVERY_SECONDS)
+            elif self.failures:
+                delay = RETRY_SECONDS
+            self.timer.start(delay * 1000)
         self.changed.emit()
+        self.completed.emit()
 
     def stop(self):
         self.busy = False

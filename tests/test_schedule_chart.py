@@ -5,7 +5,7 @@ from blackout_tracker.ui.widgets.schedule_image import totals, duration, schedul
 from datetime import datetime
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 from blackout_tracker.ui.widgets.schedule_chart import day_segments, ScheduleChart, ScheduleIntervalBlock
 
 
@@ -166,6 +166,31 @@ class ScheduleWaveTests(unittest.TestCase):
                 self.assertNotIn(interval.toolTip(), [label.text() for label in chart.findChildren(QLabel)])
             show('scheduled')
             self.assertEqual(chart.today_blocks[0][0].background.name(), '#254b3e')
+        finally:
+            chart.close()
+            chart.deleteLater()
+
+    def test_seven_intervals_fit_without_scrolling(self):
+        chart = ScheduleChart()
+        try:
+            day = dict(date='2026-12-18', status='scheduled',
+                       intervals=[[330, 480, 'off'], [540, 720, 'off'], [960, 1140, 'off']])
+            chart.set_schedule({'days': [day]}, datetime(2026, 12, 18, 19))
+            # Qt's offscreen fallback font can be wider than Segoe UI.
+            block = chart.today_blocks[0][0]
+            block.ensurePolished()
+            width = max(392, 7 * (block.fontMetrics().horizontalAdvance('00:00') + 5) + 24)
+            chart.setFixedWidth(width)
+            chart.show()
+            self.app.processEvents()
+            scroll = chart.findChild(QScrollArea)
+            self.assertEqual(scroll.viewport().width(), width)
+            self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
+            self.assertEqual(len(chart.today_blocks), 7)
+            for block, _, _ in chart.today_blocks:
+                self.assertLessEqual(block.minimumSizeHint().width(), block.width())
+                for line in block.text().splitlines():
+                    self.assertGreaterEqual(block.width(), block.fontMetrics().horizontalAdvance(line) + 4)
         finally:
             chart.close()
             chart.deleteLater()

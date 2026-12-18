@@ -10,12 +10,127 @@ from PySide6.QtWidgets import QApplication, QPushButton
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QFont, QFontDatabase
 from blackout_tracker.services.network_monitor import NetworkMonitor, classify
+from blackout_tracker.controllers.connectivity import ConnectivityCoordinator
+from blackout_tracker.alerts.client import AirAlertsClient
 from blackout_tracker.ui.main_window import MainWindow
 from blackout_tracker.ui.theme import APP_STYLESHEET
 from blackout_tracker.core.settings import load_settings, normalize_settings
 
 
 class NetworkTests(unittest.TestCase):
+    def coordinated_window(self):
+        monitor = NetworkMonitor()
+        self.addCleanup(monitor.stop)
+        monitor.refresh = Mock(side_effect=lambda: setattr(monitor, 'busy', True))
+        host = SimpleNamespace(network_monitor=monitor, quitting=False, network_button=QPushButton(),
+                               event_toast=Mock(), audio_player=Mock(), air_client=Mock(),
+                               preferences=normalize_settings({'alert_location_uid': '14', 'audio_language': 'ua'}),
+                               group='6.1', region='kyiv-region', refresh_automatically=Mock())
+        monitor.changed.connect(lambda: MainWindow.update_network_indicator(host))
+        host.connectivity = ConnectivityCoordinator(host)
+        return host
+
+    def complete_probe(self, host, online):
+        monitor = host.network_monitor
+        monitor.busy = True
+        monitor.pending = set()
+        monitor.results = {key: {'status': 'ok'} for key in ('dns', 'cloudflare', 'google')} if online else {}
+        monitor.finish()
+
+    def test_shared_outage_suppresses_service_noise_and_rechecks_both(self):
+        host = self.coordinated_window()
+        c = host.connectivity
+        c.result('schedule', False, 'power.schedule_fetch_failed')
+        c.result('alerts', False, 'data.alerts_unavailable')
+        host.network_monitor.refresh.assert_called_once()
+        host.event_toast.enqueue.assert_not_called()
+        for _ in range(3):
+            self.complete_probe(host, False)
+        host.event_toast.enqueue.assert_called_once()
+        self.complete_probe(host, True)
+        host.air_client.refresh_after_recovery.assert_called_once()
+        host.refresh_automatically.assert_called_once()
+        c.result('schedule', True)
+        c.result('alerts', True, 'data.alerts_resumed')
+        self.complete_probe(host, True)
+        host.refresh_automatically.assert_called_once()
+        self.assertEqual([x.kwargs['tag'] for x in host.audio_player.enqueue.call_args_list],
+                         ['network', 'network'])
+        self.assertEqual(host.event_toast.enqueue.call_count, 2)
+
+    def test_schedule_first_waits_for_network_then_alerts(self):
+        host = self.coordinated_window()
+        c = host.connectivity
+        c.result('schedule', False, 'power.schedule_fetch_failed')
+        c.result('alerts', False, 'data.alerts_unavailable')
+        self.complete_probe(host, True)
+        self.assertEqual(c.reported, {'schedule', 'alerts'})
+        for _ in range(3):
+            self.complete_probe(host, False)
+        host.audio_player.enqueue.reset_mock()
+        host.event_toast.enqueue.reset_mock()
+        c.result('schedule', True)
+        self.assertTrue(host.network_monitor.busy)
+        host.audio_player.enqueue.assert_not_called()
+        self.complete_probe(host, True)
+        host.refresh_automatically.assert_not_called()
+        host.air_client.refresh_after_recovery.assert_called_once()
+        host.audio_player.enqueue.assert_called_once()
+        c.result('alerts', True, 'data.alerts_resumed')
+        self.assertEqual([x.kwargs['tag'] for x in host.audio_player.enqueue.call_args_list],
+                         ['network', 'air-data', 'schedule-data'])
+        self.assertEqual([x.args[0][0]['toast_kind'] for x in host.event_toast.enqueue.call_args_list],
+                         ['network', 'alert_data_resumed', 'schedule_data_resumed'])
+
+    def test_service_still_down_after_reconnect_is_announced_separately(self):
+        host = self.coordinated_window()
+        host.preferences['auto_schedule_updates'] = False
+        for _ in range(3):
+            self.complete_probe(host, False)
+        host.connectivity.result('alerts', False, 'data.alerts_unavailable')
+        self.complete_probe(host, True)
+        host.refresh_automatically.assert_not_called()
+        host.connectivity.result('alerts', False)
+        self.complete_probe(host, True)
+        self.assertEqual(host.audio_player.enqueue.call_args.kwargs['tag'], 'air-data')
+
+    def test_slow_alert_server_cannot_block_schedule_resumption_indefinitely(self):
+        host = self.coordinated_window()
+        c = host.connectivity
+        c.reported.update(('schedule', 'alerts'))
+        for _ in range(3):
+            self.complete_probe(host, False)
+        self.complete_probe(host, True)
+        c.result('schedule', True)
+        self.assertTrue(c.wait.isActive())
+        self.assertEqual(c.wait.interval(), 10000)
+        self.assertEqual(host.audio_player.enqueue.call_args.kwargs['tag'], 'network')
+        c.wait.stop()
+        c.wait.timeout.emit()
+        self.assertEqual(host.audio_player.enqueue.call_args.kwargs['tag'], 'schedule-data')
+        self.assertEqual(c.reported, {'alerts'})
+
+    def test_monitor_disabled_leaves_independent_service_notifications(self):
+        host = self.coordinated_window()
+        host.network_monitor.set_enabled(False)
+        host.connectivity.result('alerts', False, 'data.alerts_unavailable')
+        host.connectivity.result('alerts', True, 'data.alerts_resumed')
+        host.network_monitor.refresh.assert_not_called()
+        self.assertEqual([x.kwargs['tag'] for x in host.audio_player.enqueue.call_args_list],
+                         ['air-data', 'air-data'])
+
+    def test_recovery_bypasses_poll_interval_but_respects_server_backoff(self):
+        client = AirAlertsClient('https://example.test/alerts')
+        client.uid = '14'
+        client.next_request_at = client.retry_at = float('inf')
+        with patch.object(client.network, 'get') as get:
+            client.refresh_after_recovery()
+            get.assert_not_called()
+            client.retry_at = 0
+            client.refresh_after_recovery()
+            client.refresh_after_recovery()
+            get.assert_called_once()
+
     def test_service_failures_do_not_change_internet_status_or_trigger_network_audio(self):
         host = SimpleNamespace(network_monitor=SimpleNamespace(state='online', checked=None, enabled=True),
                                network_button=QPushButton(), event_toast=Mock(), audio_player=Mock(),
@@ -24,6 +139,12 @@ class NetworkTests(unittest.TestCase):
                                air_client=SimpleNamespace(endpoint='https://example.test', attempt_completed=True),
                                air_service_status='clear', warning=Mock(), tick=Mock())
         host.unavailable_services = lambda: MainWindow.unavailable_services(host)
+        host.quitting = False
+        host.preferences['audio_language'] = 'ua'
+        host.network_monitor = NetworkMonitor()
+        host.network_monitor.state = 'online'
+        host.network_monitor.refresh = Mock()
+        host.connectivity = ConnectivityCoordinator(host)
         MainWindow.update_network_indicator(host)
         for _ in range(2):
             MainWindow.failed(host, 'HTTP 503')
@@ -49,16 +170,15 @@ class NetworkTests(unittest.TestCase):
         host.event_toast.enqueue.assert_called_once()
         host.audio_player.enqueue.assert_not_called()
 
-    def test_unreachable_probe_sites_do_not_announce_internet_loss_or_recovery(self):
+    def test_confirmed_loss_and_recovery_are_announced_once(self):
         host = SimpleNamespace(network_monitor=SimpleNamespace(state='online', checked=None, enabled=True),
                                network_button=QPushButton(), event_toast=Mock(), audio_player=Mock(),
                                preferences={'audio_language': 'ua'})
         for state in ('online', 'limited', 'offline', 'offline', 'online'):
             host.network_monitor.state = state
             MainWindow.update_network_indicator(host)
-        host.event_toast.enqueue.assert_called_once()
-        self.assertIn('Не вдалося перевірити', host.event_toast.enqueue.call_args.args[0][0]['title'])
-        host.audio_player.enqueue.assert_not_called()
+        self.assertEqual(host.event_toast.enqueue.call_count, 2)
+        self.assertEqual(host.audio_player.enqueue.call_count, 2)
 
     def test_late_dns_callback_after_window_cleanup(self):
         monitor = NetworkMonitor()
@@ -109,18 +229,20 @@ class NetworkTests(unittest.TestCase):
     def test_offline_requires_confirmation_and_recovers(self):
         monitor = NetworkMonitor()
         try:
-            for expected in ('limited', 'offline'):
+            for expected, delay in (('limited', 5000), ('limited', 5000), ('offline', 10000)):
                 monitor.busy = True
                 monitor.pending = set()
                 monitor.results = {'adapter': {'status': 'ok'}}
                 monitor.finish()
                 self.assertEqual(monitor.state, expected)
+                self.assertEqual(monitor.timer.interval(), delay)
             monitor.busy = True
             monitor.results.update({key: {'status': 'ok'} for key in ('dns', 'cloudflare', 'google')})
             monitor.finish()
             self.assertEqual(monitor.state, 'online')
             self.assertEqual(monitor.failures, 0)
-            self.assertEqual(classify({'adapter': {'status': 'fail'}}, 2), 'disconnected')
+            self.assertEqual(classify({'adapter': {'status': 'fail'}}, 2), 'limited')
+            self.assertEqual(classify({'adapter': {'status': 'fail'}}, 3), 'disconnected')
         finally:
             monitor.stop()
 
@@ -134,6 +256,18 @@ class NetworkTests(unittest.TestCase):
         monitor.stop()
         monitor.record(3, 'dns', 'ok', 'late')
         self.assertEqual(monitor.results, {})
+
+    def test_response_interrupts_retries_and_restores_configured_interval(self):
+        monitor = NetworkMonitor()
+        self.addCleanup(monitor.stop)
+        monitor.pending = set()
+        for response, failures in ((False, 1), (False, 2), (True, 0), (False, 1)):
+            monitor.busy = True
+            monitor.results = {'google': {'status': 'ok'}} if response else {}
+            monitor.finish()
+            monitor.configure_schedule(120)
+            self.assertEqual(monitor.failures, failures)
+            self.assertEqual(monitor.timer.interval(), 120000 if response else 5000)
 
     def test_single_switch_cancels_and_resumes_periodic_checks(self):
         monitor = NetworkMonitor()
@@ -154,6 +288,7 @@ class NetworkTests(unittest.TestCase):
                 refresh.assert_called_once_with(detailed=True)
             monitor.busy = True
             monitor.pending = set()
+            monitor.results = {'google': {'status': 'ok'}}
             monitor.finish()
             self.assertEqual(monitor.timer.interval(), 120000)
             self.assertTrue(monitor.timer.isActive())
@@ -197,7 +332,7 @@ class NetworkTests(unittest.TestCase):
                 window.network_monitor.state = 'offline'
                 window.network_monitor.changed.emit()
                 self.assertIn('Інтернет', window.network_button.text())
-                self.assertIn('Не вдалося перевірити', window.network_button.toolTip())
+                self.assertIn('Інтернет недоступний', window.network_button.toolTip())
                 self.assertLessEqual(window.network_button.geometry().right(), window.main_panel.width())
                 window.grab().save(str(folder / 'diagnostics.png'))
                 self.assertEqual(window.network_panel.interval.value(), 60)

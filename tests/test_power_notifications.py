@@ -60,11 +60,11 @@ class AlertTests(unittest.TestCase):
     def test_missing_preferences_get_defaults_and_bad_interval_rejected(self):
         defaults = normalize_settings({'group': '2.2'}, '2.2')
         self.assertTrue(defaults['overlay_topmost'])
-        self.assertEqual(defaults['refresh_minutes'], 15)
+        self.assertEqual(defaults['refresh_minutes'], 10)
         self.assertTrue(defaults['notify_5_minutes'])
         for interval in (0, 31, True, '5', None):
-            self.assertEqual(normalize_settings({'refresh_minutes': interval})['refresh_minutes'], 15)
-        self.assertEqual(normalize_settings({'refresh_minutes': 5})['refresh_minutes'], 15)
+            self.assertEqual(normalize_settings({'refresh_minutes': interval})['refresh_minutes'], 10)
+        self.assertEqual(normalize_settings({'refresh_minutes': 5})['refresh_minutes'], 10)
 
     def test_two_independent_thresholds_and_no_late_ten_minute_alert(self):
         ten = self.now - timedelta(minutes=5)
